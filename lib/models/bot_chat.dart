@@ -130,7 +130,9 @@ class BotAction {
 
   /// 'done', 'undone' or 'error'.
   final String status;
-  final List<({String table, String id})> rows;
+  /// Rows the action touched. [restore] set: an edit, undone by writing
+  /// those old values back; null: an insert, undone by deleting the row.
+  final List<({String table, String id, Map<String, dynamic>? restore})> rows;
   final Map<String, dynamic> raw;
 
   BotAction({
@@ -149,7 +151,14 @@ class BotAction {
     status: (json['status'] ?? 'done').toString(),
     rows: [
       for (final r in (json['rows'] as List?) ?? const [])
-        if (r is Map) (table: '${r['table']}', id: '${r['id']}'),
+        if (r is Map)
+          (
+            table: '${r['table']}',
+            id: '${r['id']}',
+            restore: r['restore'] is Map
+                ? Map<String, dynamic>.from(r['restore'] as Map)
+                : null,
+          ),
     ],
     raw: json,
   );

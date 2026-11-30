@@ -420,7 +420,79 @@ def todos_text(rows: list[dict], categories: dict[str, str], now: datetime | Non
 # --- Actions (run by worker.py) ---
 
 ACTIONS = {"add_todos", "create_event", "add_shopping_items", "add_expenses", "log_sleep",
-           "save_pantry", "log_habit"}
+           "save_pantry", "log_habit", "log_weight", "log_meter",
+           "complete_todo", "pin_todo", "move_todo", "archive_todo"}
+
+# Questions that need live data. If the model answers one of these without
+# calling any tool (the 9B sometimes invents news or numbers), bot_chat
+# sends it back once, naming the tool.
+NEEDS_TOOL = [
+    (re.compile(r"not[íi]cia|news|manchete", re.I), "get_news"),
+    (re.compile(r"cozinha|despensa|geladeira|cozinho|cozinhar|receita", re.I), "get_pantry"),
+    (re.compile(r"h[áa]bito", re.I), "get_habits"),
+    (re.compile(r"reuni[ãa]o|reuni[õo]es|meeting", re.I), "list_meetings"),
+    (re.compile(r"\b(sono|dormi|dormindo|peso|academia|treino|consumo)\b", re.I), "get_trends"),
+    (re.compile(r"afazer|tarefa|pend[êe]ncia|prioridade|to-?do", re.I), "get_todos"),
+]
+
+
+def needed_tool(text: str, available: set[str]) -> str | None:
+    for pattern, name in NEEDS_TOOL:
+        if name in available and pattern.search(text or ""):
+            return name
+    return None
+
+
+# Read tools answered by worker.py through ToolContext.read (bot_data.py).
+READS = {"get_pantry", "get_recipes", "get_trends", "get_news"}
+
+READ_TOOLS = [
+    tool("get_pantry",
+         "O que tem na cozinha/despensa dele (salvo pelo app). Use para 'o que tem na cozinha', "
+         "'o que eu cozinho hoje', receitas e sucos com o que tem.",
+         {"days": {"type": "integer",
+                   "description": "Juntar os últimos N dias salvos (padrão 1 = o mais recente)"}},
+         required=[]),
+    tool("get_recipes",
+         "As receitas salvas no app (nome, tempo, ingredientes). Use junto com get_pantry para "
+         "sugerir o que cozinhar; você também pode inventar receitas com o que tem.",
+         {"query": {"type": "string", "description": "Parte do nome; vazio = todas"}},
+         required=[]),
+    tool("get_trends",
+         "Histórico e tendência de sono, peso, academia, água ou energia (luz) num período: "
+         "médias, mínimos/máximos, comparação com a semana anterior, consumo e custo.",
+         {"metric": {"type": "string", "enum": ["sleep", "weight", "gym", "water", "energy"]},
+          "days": {"type": "integer", "description": "Últimos N dias (padrão 30)"}},
+         required=["metric"]),
+    tool("get_news",
+         "Notícias de hoje do g1 Maranhão (as mesmas da folha impressa de afazeres). Ao "
+         "mostrar, liste com o link de cada uma.",
+         {"limit": {"type": "integer", "description": "Quantas (padrão 8)"}},
+         required=[]),
+]
+
+EDIT_TOOLS = [
+    tool("log_weight", "Registra o peso dele agora (aba Peso). 'Pesei 82,4' -> 82.4.",
+         {"weight_kg": {"type": "number"}}),
+    tool("log_meter",
+         "Registra a leitura do medidor de luz (kWh) ou água (m³): o número acumulado do "
+         "visor, não o consumo. 'Luz deu 12345' -> energy, 12345.",
+         {"kind": {"type": "string", "enum": ["energy", "water"]},
+          "value": {"type": "number"}}),
+    tool("complete_todo", "Marca um afazer aberto como feito ('já paguei a luz').",
+         {"todo": {"type": "string", "description": "O texto do afazer, como na lista"}}),
+    tool("pin_todo", "Fixa um afazer para hoje (topo da lista), ou desafixa com pinned=false.",
+         {"todo": {"type": "string", "description": "O texto do afazer, como na lista"},
+          "pinned": {"type": "boolean", "description": "Padrão true"}},
+         required=["todo"]),
+    tool("move_todo", "Move um afazer para o topo ou para o fim da lista.",
+         {"todo": {"type": "string", "description": "O texto do afazer, como na lista"},
+          "position": {"type": "string", "enum": ["top", "bottom"]}}),
+    tool("archive_todo",
+         "Apaga (arquiva) um afazer que não faz mais sentido. Só quando ele pedir para "
+         "apagar/remover/tirar da lista.",
+         {"todo": {"type": "string", "description": "O texto do afazer, como na lista"}}),
+]
 
 
 PERIOD_GOAL = {"daily": "por dia", "weekly": "por semana", "monthly": "por mês"}
@@ -542,13 +614,17 @@ class ToolContext:
     # Habit rows (for log_habit's enum and goals) and get_habits() -> text.
     habits: list[dict] = field(default_factory=list)
     get_habits: Callable[[], str] | None = None
+    # read(name, args) -> text, for READS (pantry, recipes, trends, news).
+    read: Callable[[str, dict], str] | None = None
 
     def tools(self) -> list[dict]:
         out = list(TOOLS)
         if self.get_habits:
             out.append(GET_HABITS)
+        if self.read:
+            out += READ_TOOLS
         if self.act:
-            out += action_tools(self.categories)
+            out += action_tools(self.categories) + EDIT_TOOLS
             if self.habits:
                 out.append(log_habit_tool(self.habits))
         return out
@@ -562,6 +638,8 @@ def run(name: str, args: dict, ctx: ToolContext) -> str:
             if ctx.act is None:
                 return "Não dá para alterar o app por aqui agora."
             return ctx.act(name, args)
+        if name in READS:
+            return ctx.read(name, args) if ctx.read else "Indisponível agora."
         if name == "get_habits":
             return ctx.get_habits() if ctx.get_habits else "Hábitos indisponíveis agora."
         if name == "get_todos":

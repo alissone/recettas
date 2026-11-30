@@ -36,7 +36,7 @@ class BotChatRepository {
 
   /// Runs after an action is undone, so offline-first lists catch up
   /// (main.dart: TodoRepository sync). No-op on the web build.
-  static Future<void> Function() afterUndo = () async {};
+  static Future<void> Function() refreshLists = () async {};
 
   static Future<(List<Todo>, List<TodoCategory>)> _loadTodosFromServer() async {
     final results = await Future.wait([
@@ -136,6 +136,36 @@ class BotChatRepository {
       return null;
     }
   }
+
+  /// Morning briefing settings (migration 051): ('HH:MM' or null = off,
+  /// Sunday review on). Null when 051 isn't there yet.
+  Future<({String? time, bool review})?> briefingSettings() async {
+    try {
+      final row = await _client
+          .from('profiles')
+          .select('briefing_time, weekly_review')
+          .eq('id', _client.auth.currentUser!.id)
+          .maybeSingle();
+      if (row == null) return (time: null, review: false);
+      return (
+        time: row['briefing_time'] as String?,
+        review: row['weekly_review'] == true,
+      );
+    } on PostgrestException {
+      return null;
+    }
+  }
+
+  Future<void> saveBriefing({String? time, required bool review}) => _client
+      .from('profiles')
+      .update({'briefing_time': time, 'weekly_review': review})
+      .eq('id', _client.auth.currentUser!.id);
+
+  /// "Enviar agora": the PC posts a briefing within a minute.
+  Future<void> requestBriefingNow() => _client
+      .from('profiles')
+      .update({'briefing_now': true})
+      .eq('id', _client.auth.currentUser!.id);
 
   /// Sets the app-wide model; also kept on the chat (049) so a server
   /// without 050 still follows it there.
@@ -257,7 +287,12 @@ class BotChatRepository {
   Future<void> undoAction(BotMessage reply, BotAction action) async {
     final byTable = <String, List<String>>{};
     for (final r in action.rows) {
-      byTable.putIfAbsent(r.table, () => []).add(r.id);
+      if (r.restore != null) {
+        // An edit (completed, pinned, moved, archived): put it back.
+        await _client.from(r.table).update(r.restore!).eq('id', r.id);
+      } else {
+        byTable.putIfAbsent(r.table, () => []).add(r.id);
+      }
     }
     for (final e in byTable.entries) {
       await _client.from(e.key).delete().inFilter('id', e.value);
@@ -272,7 +307,7 @@ class BotChatRepository {
         })
         .eq('id', reply.id);
     try {
-      await afterUndo();
+      await refreshLists();
     } catch (_) {}
   }
 

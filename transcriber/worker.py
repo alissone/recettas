@@ -71,6 +71,8 @@ except Exception as _e:  # noqa: BLE001 - the worker still transcribes without i
 
 try:
     import bot_chat
+    import bot_data
+    import briefing
     import bot_tools
 except Exception as _e:  # noqa: BLE001
     print(f"Chat com o assistente indisponível: {_e}", flush=True)
@@ -776,6 +778,20 @@ async def speak_reply(sb: AsyncClient, text: str, chat: dict, chat_id: str,
 TODO_COLUMNS = "title, is_completed, category_id, sort_order, created_at, completed_at, today_on"
 
 
+async def chat_read(sb: AsyncClient, user_id: str, name: str, args: dict) -> str:
+    """bot_tools.READS: pantry, recipes, trends, news (bot_data.py)."""
+    if name == "get_pantry":
+        return await bot_data.pantry_text(sb, user_id, args.get("days") or 1)
+    if name == "get_recipes":
+        return await bot_data.recipes_text(sb, user_id, args.get("query") or "")
+    if name == "get_trends":
+        return await bot_data.trends_text(sb, user_id, args.get("metric") or "",
+                                          args.get("days") or 30)
+    if name == "get_news":
+        return await bot_data.news_text(args.get("limit") or 8)
+    return f"Ferramenta desconhecida: {name}"
+
+
 async def fetch_todos_text(sb: AsyncClient, user_id: str, order: str = "app",
                            limit: int = 40) -> str:
     """The user's todo list for the chat model (bot_tools.get_todos): their
@@ -793,19 +809,8 @@ async def fetch_todos_text(sb: AsyncClient, user_id: str, order: str = "app",
                                 limit=limit, order=order)
 
 
-HABIT_LOG_DAYS = 40  # logs fetched for the chat: covers this month and a past day
-
-
 async def fetch_habits(sb: AsyncClient, user_id: str) -> tuple[list[dict], list[dict]]:
-    """The user's active habits (app order) and their recent logs."""
-    habits = await (sb.table("habits")
-                    .select("id, name, goal_type, goal_target, goal_unit, period")
-                    .eq("user_id", user_id).eq("is_archived", False)
-                    .order("sort_order").execute())
-    since = (datetime.now().astimezone().date() - timedelta(days=HABIT_LOG_DAYS)).isoformat()
-    logs = await (sb.table("habit_logs").select("habit_id, log_date, value")
-                  .eq("user_id", user_id).gte("log_date", since).execute())
-    return habits.data, logs.data
+    return await bot_data.fetch_habits(sb, user_id)
 
 
 def _find_habit(habits: list[dict], name: str) -> dict | None:
@@ -877,6 +882,17 @@ async def chat_action(sb: AsyncClient, user_id: str, owner_id: str, cats: list[d
     sent back to the model to ask about instead of being saved. Returns the
     text the model sees."""
     now = datetime.now().astimezone()
+    if name in ("log_weight", "log_meter") or name in bot_data.TODO_EDITS:
+        if name == "log_weight":
+            text, action = await bot_data.log_weight(sb, user_id, args)
+        elif name == "log_meter":
+            text, action = await bot_data.log_meter(sb, user_id, args)
+        else:
+            text, action = await bot_data.edit_todo(sb, user_id, name, args)
+        if action:
+            actions.append(action)
+            log(f"Chat: {action['summary']}")
+        return text
     if name == "log_habit":
         return await log_habit(sb, user_id, args, habits[0], habits[1], actions, said)
     if name == "save_pantry":
@@ -973,7 +989,8 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
                 fetch_todos_text(sb, chat["user_id"], order, limit)),
             act=act, categories=[c["name"] for c in cats.data],
             habits=habits[0],
-            get_habits=lambda: bot_tools.habits_text(habits[0], habits[1], today))
+            get_habits=lambda: bot_tools.habits_text(habits[0], habits[1], today),
+            read=lambda name, args: on_loop(chat_read(sb, chat["user_id"], name, args), 60))
         try:
             text = await asyncio.to_thread(
                 bot_chat.answer, llm, history.data, None, spoken, ctx, on_tool)
@@ -991,7 +1008,7 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
         if not still.data:
             # Nobody will see this reply: take back what it did.
             for a in actions:
-                await agent.undo(sb, a)
+                await bot_data.undo(sb, a)
             log(f"Chat: cancelado no app {msg_id}")
             return
         reply = {
@@ -1022,7 +1039,7 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
         # No reply to undo them from: don't leave half a request saved.
         for a in actions:
             try:
-                await agent.undo(sb, a)
+                await bot_data.undo(sb, a)
             except Exception as undo_error:  # noqa: BLE001
                 log(f"Chat: não consegui desfazer {a['summary']}: {undo_error}")
         await sb.table(BOT_TABLE).update({
@@ -1030,6 +1047,99 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
             "error_message": str(e)[:ERROR_TAIL_CHARS],
             "updated_at": now_iso(),
         }).eq("id", msg_id).eq("status", "processing").execute()
+
+
+# --- Messages the assistant sends on its own (briefing.py, migration 051) ---
+
+BRIEFING_LATE_HOURS = 4   # PC was off at briefing time: still send up to this late
+_proactive_warned = False
+
+
+async def briefing_chat(sb: AsyncClient, user_id: str) -> dict:
+    """The user's "Resumo do dia" chat, created the first time."""
+    res = await (sb.table("bot_chats").select("id, user_id, tts_voice")
+                 .eq("user_id", user_id).eq("kind", "briefing").limit(1).execute())
+    if res.data:
+        return res.data[0]
+    latest = await (sb.table("bot_chats").select("tts_voice").eq("user_id", user_id)
+                    .order("updated_at", desc=True).limit(1).execute())
+    voice = latest.data[0].get("tts_voice") if latest.data else None
+    row = {"user_id": user_id, "title": "Resumo do dia", "kind": "briefing",
+           **({"tts_voice": voice} if voice else {})}
+    res = await sb.table("bot_chats").insert(row).execute()
+    return res.data[0]
+
+
+async def post_assistant(sb: AsyncClient, chat: dict, text: str, model: str) -> None:
+    """An assistant message nobody asked for, with Kokoro audio."""
+    reply_id = str(uuid.uuid4())
+    audio = await speak_reply(sb, text, chat, chat["id"], reply_id)
+    await sb.table(BOT_TABLE).insert({
+        "id": reply_id, "chat_id": chat["id"], "user_id": chat["user_id"],
+        "role": "assistant", "content": text, "model": model, **audio,
+    }).execute()
+
+
+def _clock(value: str | None, now: datetime) -> datetime | None:
+    try:
+        h, m = (int(x) for x in (value or "").split(":"))
+        return now.replace(hour=h, minute=m, second=0, microsecond=0)
+    except ValueError:
+        return None
+
+
+async def run_proactive(sb: AsyncClient) -> None:
+    """Morning briefing at each user's time (or at once for "Enviar agora"),
+    and on Sundays the review of old todos right after it."""
+    global _proactive_warned, _bot_last_used
+    if bot_chat is None:
+        return
+    try:
+        res = await (sb.table("profiles")
+                     .select("id, briefing_time, weekly_review, briefing_now, "
+                             "briefing_sent_on, review_sent_on")
+                     .or_("briefing_time.not.is.null,briefing_now.eq.true").execute())
+    except Exception as e:  # noqa: BLE001
+        if not column_missing(e):
+            raise
+        if not _proactive_warned:
+            _proactive_warned = True
+            log("Resumo da manhã desligado: rode migrations/051_assistant_briefing.sql")
+        return
+    now = datetime.now().astimezone()
+    today = now.date().isoformat()
+    for p in res.data:
+        at = _clock(p.get("briefing_time"), now)
+        in_window = at is not None and at <= now < at + timedelta(hours=BRIEFING_LATE_HOURS)
+        send = p.get("briefing_now") or (in_window and p.get("briefing_sent_on") != today)
+        review = (p.get("weekly_review") and now.weekday() == 6 and in_window
+                  and p.get("review_sent_on") != today)
+        if not (send or review):
+            continue
+        # Mark first: a failure is logged, not retried every minute.
+        await sb.table("profiles").update({
+            "briefing_now": False,
+            **({"briefing_sent_on": today} if send and not p.get("briefing_now") else {}),
+            **({"review_sent_on": today} if review else {}),
+        }).eq("id", p["id"]).execute()
+        uid = p["id"]
+        try:
+            llm, name = await assistant_llm(await assistant_model(sb, uid))
+            chat = await briefing_chat(sb, uid)
+            if send:
+                log(f"Resumo da manhã para {uid} ({name})...")
+                text = await briefing.briefing_text(sb, uid, llm)
+                await post_assistant(sb, chat, text, answered_by(llm, name))
+            if review:
+                log(f"Revisão semanal para {uid} ({name})...")
+                text = await briefing.review_text(sb, uid, llm)
+                if text:
+                    await post_assistant(sb, chat, text, answered_by(llm, name))
+            log("Resumo enviado")
+        except Exception as e:  # noqa: BLE001 - next one tomorrow
+            log(f"Erro no resumo de {uid}: {e}")
+        finally:
+            _bot_last_used = time.monotonic()
 
 
 # --- Main loop ---
@@ -1057,6 +1167,7 @@ async def process_pending(sb: AsyncClient, client: anthropic.Anthropic) -> None:
             await run_agents(sb, pending.data)
 
     await process_bot_messages(sb)
+    await run_proactive(sb)
 
     for status_column in TASKS:
         requested = await (

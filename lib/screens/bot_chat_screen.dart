@@ -59,6 +59,15 @@ class _BotChatScreenState extends State<BotChatScreen> {
   late String _voice = widget.chat.ttsVoice;
   late String _model = BotModel.byId(widget.chat.model).id;
 
+  static const _todoTools = {
+    'add_todos',
+    'create_event',
+    'complete_todo',
+    'pin_todo',
+    'move_todo',
+    'archive_todo',
+  };
+
   @override
   void initState() {
     super.initState();
@@ -71,6 +80,16 @@ class _BotChatScreenState extends State<BotChatScreen> {
         .listen(
           (messages) {
             if (!mounted) return;
+            // A new reply that changed todos: let the offline-first list
+            // pull it now instead of on its next sync.
+            final known = {for (final m in _messages) m.id};
+            final touched = messages.any(
+              (m) =>
+                  !_loading &&
+                  !known.contains(m.id) &&
+                  m.actions.any((a) => _todoTools.contains(a.tool)),
+            );
+            if (touched) unawaited(BotChatRepository.refreshLists());
             setState(() {
               _messages = messages;
               _loading = false;
@@ -211,6 +230,124 @@ class _BotChatScreenState extends State<BotChatScreen> {
     } catch (e) {
       if (mounted) setState(() => _model = before);
       _snack('Não foi possível mudar (rodou a migração 050?): $e');
+    }
+  }
+
+  Future<void> _editBriefing() async {
+    final current = await _repo.briefingSettings();
+    if (!mounted) return;
+    if (current == null) {
+      _snack('Rode a migração 051 para ligar o resumo da manhã.');
+      return;
+    }
+    var on = current.time != null;
+    var time = current.time ?? '07:00';
+    var review = current.review;
+    final save = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: AppTheme.creamBackground,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppTheme.radiusLarge),
+        ),
+      ),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setSheet) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 20, 20, 4),
+                child: Text('Resumo da manhã', style: AppTheme.sectionTitle),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(
+                  'O PC manda, na conversa "Resumo do dia", um resumo falado: '
+                  'agenda e prioridades, hábitos, sono, pendências das '
+                  'reuniões e notícias. Usa o modelo escolhido aqui.',
+                  style: AppTheme.caption.copyWith(fontWeight: FontWeight.w400),
+                ),
+              ),
+              SwitchListTile(
+                value: on,
+                activeThumbColor: AppTheme.primaryOrange,
+                title: const Text('Todo dia'),
+                onChanged: (v) => setSheet(() => on = v),
+              ),
+              ListTile(
+                enabled: on,
+                leading: const Icon(Icons.schedule),
+                title: const Text('Horário'),
+                trailing: Text(time, style: AppTheme.sectionTitle),
+                onTap: () async {
+                  final parts = time.split(':');
+                  final picked = await showTimePicker(
+                    context: context,
+                    initialTime: TimeOfDay(
+                      hour: int.parse(parts[0]),
+                      minute: int.parse(parts[1]),
+                    ),
+                  );
+                  if (picked != null) {
+                    setSheet(
+                      () => time =
+                          '${picked.hour.toString().padLeft(2, '0')}:'
+                          '${picked.minute.toString().padLeft(2, '0')}',
+                    );
+                  }
+                },
+              ),
+              SwitchListTile(
+                value: review,
+                activeThumbColor: AppTheme.primaryOrange,
+                title: const Text('Revisão semanal (domingo)'),
+                subtitle: const Text(
+                  'Os afazeres parados há mais de 3 semanas, com uma sugestão '
+                  'para cada; responda que ele apaga, fixa ou agenda.',
+                ),
+                onChanged: on ? (v) => setSheet(() => review = v) : null,
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                child: Row(
+                  children: [
+                    TextButton.icon(
+                      onPressed: () async {
+                        Navigator.pop(context, false);
+                        try {
+                          await _repo.requestBriefingNow();
+                          _snack('Pedido enviado: chega em "Resumo do dia".');
+                        } catch (e) {
+                          _snack('Não foi possível pedir: $e');
+                        }
+                      },
+                      icon: const Icon(Icons.send_outlined),
+                      label: const Text('Enviar agora'),
+                    ),
+                    const Spacer(),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppTheme.primaryOrange,
+                      ),
+                      onPressed: () => Navigator.pop(context, true),
+                      child: const Text('Salvar'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (save != true) return;
+    try {
+      await _repo.saveBriefing(time: on ? time : null, review: on && review);
+      _snack(on ? 'Resumo todo dia às $time' : 'Resumo da manhã desligado');
+    } catch (e) {
+      _snack('Não foi possível salvar: $e');
     }
   }
 
@@ -421,6 +558,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
               'model' => _pickModel(),
               'stt' => _pickStt(),
               'voice' => _pickVoice(),
+              'briefing' => _editBriefing(),
               'rename' => _rename(),
               _ => _delete(),
             },
@@ -450,6 +588,14 @@ class _BotChatScreenState extends State<BotChatScreen> {
                   leading: const Icon(Icons.record_voice_over_outlined),
                   title: const Text('Voz do assistente'),
                   subtitle: Text(KokoroVoice.byId(_voice).name),
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'briefing',
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.wb_sunny_outlined),
+                  title: Text('Resumo da manhã'),
                 ),
               ),
               const PopupMenuDivider(),
@@ -753,6 +899,12 @@ class _ActionLineState extends State<_ActionLine> {
     'log_sleep': Icons.bedtime_outlined,
     'save_pantry': Icons.kitchen_outlined,
     'log_habit': Icons.task_alt,
+    'log_weight': Icons.monitor_weight_outlined,
+    'log_meter': Icons.speed_outlined,
+    'complete_todo': Icons.check_circle_outline,
+    'pin_todo': Icons.push_pin_outlined,
+    'move_todo': Icons.swap_vert,
+    'archive_todo': Icons.delete_outline,
   };
 
   Future<void> _undo() async {

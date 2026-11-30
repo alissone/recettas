@@ -78,7 +78,15 @@ ele pedir detalhes que o resumo não tem.
 add_shopping_items (o que ainda precisa comprar), add_expenses (o que ele já \
 gastou, com valor), log_sleep (dormiu/acordou), save_pantry (o que tem na \
 cozinha) e log_habit (fez um dos hábitos dele: "meditei", "bebi 3 copos", \
-"fui na academia"; get_habits mostra a lista e o que falta). Só registre o que ele pediu ou afirmou claramente; se faltar algo \
+"fui na academia"; get_habits mostra a lista e o que falta), log_weight \
+(peso) e log_meter (leitura do medidor de luz ou água). E pode mexer nos \
+afazeres que já existem: complete_todo, pin_todo (fixar para hoje), \
+move_todo (topo/fim) e archive_todo (apagar, só se ele pedir).
+- Outras consultas: get_pantry (o que tem na cozinha) e get_recipes; para \
+"o que eu cozinho?", olhe a cozinha e sugira pratos e sucos práticos com o \
+que tem, comprando o mínimo (ofereça mandar o que faltar para as compras); \
+get_trends (sono, peso, academia, água, luz: médias e tendências); get_news \
+(notícias do dia, com os links). Só registre o que ele pediu ou afirmou claramente; se faltar algo \
 essencial (o valor de um gasto, o dia de um evento), pergunte antes. Datas: \
 escreva o dia como ele falou, em inglês ("tomorrow", "friday", "25"). Depois \
 diga em uma frase o que foi feito; dá para desfazer pelo app. Nunca diga \
@@ -151,6 +159,9 @@ def answer(llm: LocalLLM, history: list[dict], now: datetime | None = None,
     messages = build_messages(history, now or datetime.now().astimezone(), spoken)
     ctx = ctx or bot_tools.ToolContext()
     tools = ctx.tools()
+    available = {t["function"]["name"] for t in tools}
+    asked = (history[-1].get("content") or "") if history else ""
+    used_tool = nudged = False
     for round_ in range(MAX_TOOL_ROUNDS + 1):
         last = round_ == MAX_TOOL_ROUNDS
         reply = llm.complete(
@@ -160,8 +171,21 @@ def answer(llm: LocalLLM, history: list[dict], now: datetime | None = None,
             think=BOT_THINK or False,
             max_tokens=BOT_MAX_TOKENS,
         )
+        if not reply.tool_calls and not used_tool and not nudged and not last:
+            # Answered a live-data question from thin air: once, point it at the tool.
+            # Skipped when the message already carries the data (quick buttons).
+            need = None if history and history[-1].get("context") else \
+                bot_tools.needed_tool(asked, available)
+            if need:
+                nudged = True
+                messages.append({"role": "user", "content":
+                                 f"(Nota do app) Você respondeu sem consultar os dados. Chame a ferramenta "
+                                 f"{need} agora e responda só com o que ela trouxer; não "
+                                 "invente nada."})
+                continue
         if not reply.tool_calls or last:
             break
+        used_tool = True
         calls = [(c.id or f"call_{round_}_{i}", c) for i, c in enumerate(reply.tool_calls)]
         messages.append({
             "role": "assistant",

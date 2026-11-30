@@ -76,11 +76,14 @@ ele pedir detalhes que o resumo não tem.
 - Você também pode registrar coisas no app quando ele pedir: add_todos \
 (tarefas sem data), create_event (lembrete/compromisso num dia), \
 add_shopping_items (o que ainda precisa comprar), add_expenses (o que ele já \
-gastou, com valor), log_sleep (dormiu/acordou) e save_pantry (o que tem na \
-cozinha). Só registre o que ele pediu ou afirmou claramente; se faltar algo \
+gastou, com valor), log_sleep (dormiu/acordou), save_pantry (o que tem na \
+cozinha) e log_habit (fez um dos hábitos dele: "meditei", "bebi 3 copos", \
+"fui na academia"; get_habits mostra a lista e o que falta). Só registre o que ele pediu ou afirmou claramente; se faltar algo \
 essencial (o valor de um gasto, o dia de um evento), pergunte antes. Datas: \
 escreva o dia como ele falou, em inglês ("tomorrow", "friday", "25"). Depois \
-diga em uma frase o que foi feito; dá para desfazer pelo app.
+diga em uma frase o que foi feito; dá para desfazer pelo app. Nunca diga \
+que anotou, registrou ou marcou algo sem ter chamado a ferramenta nesta \
+mensagem e recebido "Feito".
 - Afazeres: a ordem do app importa (mais acima = mais importante); "fixado \
 para hoje" foi marcado para hoje e "!" no fim indica urgência (até "!!!!"). A \
 data de criação ajuda a ver o que está parado há tempo.

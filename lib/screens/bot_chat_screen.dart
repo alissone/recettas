@@ -752,6 +752,7 @@ class _ActionLineState extends State<_ActionLine> {
     'add_expenses': Icons.payments_outlined,
     'log_sleep': Icons.bedtime_outlined,
     'save_pantry': Icons.kitchen_outlined,
+    'log_habit': Icons.task_alt,
   };
 
   Future<void> _undo() async {

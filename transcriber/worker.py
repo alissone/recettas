@@ -37,11 +37,12 @@ import time
 import asyncio
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import anthropic
@@ -792,13 +793,92 @@ async def fetch_todos_text(sb: AsyncClient, user_id: str, order: str = "app",
                                 limit=limit, order=order)
 
 
+HABIT_LOG_DAYS = 40  # logs fetched for the chat: covers this month and a past day
+
+
+async def fetch_habits(sb: AsyncClient, user_id: str) -> tuple[list[dict], list[dict]]:
+    """The user's active habits (app order) and their recent logs."""
+    habits = await (sb.table("habits")
+                    .select("id, name, goal_type, goal_target, goal_unit, period")
+                    .eq("user_id", user_id).eq("is_archived", False)
+                    .order("sort_order").execute())
+    since = (datetime.now().astimezone().date() - timedelta(days=HABIT_LOG_DAYS)).isoformat()
+    logs = await (sb.table("habit_logs").select("habit_id, log_date, value")
+                  .eq("user_id", user_id).gte("log_date", since).execute())
+    return habits.data, logs.data
+
+
+def _find_habit(habits: list[dict], name: str) -> dict | None:
+    key = name.strip().casefold()
+    for h in habits:
+        if h["name"].strip().casefold() == key:
+            return h
+    hits = [h for h in habits if key and (key in h["name"].casefold()
+                                          or h["name"].casefold() in key)]
+    return hits[0] if len(hits) == 1 else None
+
+
+OTHER_DAY = re.compile(
+    r"\b(ontem|anteontem|yesterday|segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo|"
+    r"monday|tuesday|wednesday|thursday|friday|saturday|sunday|dia \d{1,2})\b", re.I)
+
+
+async def log_habit(sb: AsyncClient, user_id: str, args: dict, habits: list[dict],
+                    logs: list[dict], actions: list[dict], said: str = "") -> str:
+    """log_habit from the chat: complete the habit's goal for the period
+    (or log the amount said) on today or the day said. said: the user's
+    message; small models tend to drop "ontem", so a call without a date
+    for a message that names another day is sent back instead of saved."""
+    if not args.get("date") and OTHER_DAY.search(said):
+        return ("Não registrei: a mensagem cita outro dia. Chame log_habit de novo com "
+                "date ('yesterday', 'friday', YYYY-MM-DD), ou date='today' se foi hoje.")
+    h = _find_habit(habits, str(args.get("habit") or ""))
+    if h is None:
+        return ("Não achei esse hábito. Hábitos: "
+                + ", ".join(x["name"] for x in habits) + ". Pergunte qual é.")
+    today = datetime.now().astimezone().date()
+    day = today
+    if args.get("date"):
+        day = agent.resolve_day(args["date"], today, future=False)
+        if day is None or day > today:
+            return f"Dia inválido: {args['date']}. Pergunte o dia ao usuário."
+    goal = float(h.get("goal_target") or 1)
+    done = bot_tools.habit_done(h, logs, day)
+    unit = bot_tools.habit_unit(h)
+    try:
+        value = float(args["amount"]) if args.get("amount") not in (None, "") else goal - done
+    except (TypeError, ValueError):
+        return f"Quantidade inválida: {args.get('amount')}"
+    if value <= 0:
+        return (f"{h['name']} já estava completo ({bot_tools._num(done)}/"
+                f"{bot_tools._num(goal)} {unit}); nada registrado.")
+    res = await sb.table("habit_logs").insert({
+        "user_id": user_id, "habit_id": h["id"], "log_date": day.isoformat(),
+        "value": round(value, 2),
+    }).execute()
+    logs.append({"habit_id": h["id"], "log_date": day.isoformat(), "value": value})
+    total = done + value
+    summary = (f"Hábito: {h['name']} +{bot_tools._num(round(value, 2))} {unit}"
+               + (" ✓" if total >= goal else f" ({bot_tools._num(total)}/{bot_tools._num(goal)})")
+               + ("" if day == today else f" em {day:%d/%m}"))
+    actions.append({"id": uuid.uuid4().hex[:12], "tool": "log_habit",
+                    "args": {"habit": h["name"], "value": value, "date": day.isoformat()},
+                    "summary": summary, "status": "done",
+                    "rows": [{"table": "habit_logs", "id": r["id"]} for r in res.data]})
+    log(f"Chat: {summary}")
+    return f"Feito: {summary}"
+
+
 async def chat_action(sb: AsyncClient, user_id: str, owner_id: str, cats: list[dict],
-                      name: str, args: dict, actions: list[dict]) -> str:
+                      name: str, args: dict, actions: list[dict],
+                      habits: tuple[list[dict], list[dict]] = ([], []), said: str = "") -> str:
     """Run one action tool from the chat (bot_tools.ACTIONS). Same checks and
     inserts as the voice-note assistant; anything the checks don't like is
     sent back to the model to ask about instead of being saved. Returns the
     text the model sees."""
     now = datetime.now().astimezone()
+    if name == "log_habit":
+        return await log_habit(sb, user_id, args, habits[0], habits[1], actions, said)
     if name == "save_pantry":
         items, seen = [], set()
         for it in args.get("items") or []:
@@ -873,9 +953,17 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
             # Called from the model's thread; the Supabase client lives on the loop.
             return asyncio.run_coroutine_threadsafe(coro, loop).result(timeout)
 
+        try:
+            habits = await fetch_habits(sb, chat["user_id"])
+        except Exception as e:  # noqa: BLE001 - the chat still works without them
+            log(f"Chat: hábitos indisponíveis ({e})")
+            habits = ([], [])
+        today = datetime.now().astimezone().date()
+        said = (history.data[-1].get("content") or "") if history.data else ""
+
         def act(name: str, args: dict) -> str:
             return on_loop(chat_action(sb, chat["user_id"], owner_id, cats.data, name, args,
-                                       actions))
+                                       actions, habits, said))
 
         def on_tool(name: str, args: dict) -> None:
             log(f"Chat: {name}({json.dumps(args, ensure_ascii=False)})")
@@ -883,7 +971,9 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
         ctx = bot_tools.ToolContext(
             get_todos=lambda order="app", limit=40: on_loop(
                 fetch_todos_text(sb, chat["user_id"], order, limit)),
-            act=act, categories=[c["name"] for c in cats.data])
+            act=act, categories=[c["name"] for c in cats.data],
+            habits=habits[0],
+            get_habits=lambda: bot_tools.habits_text(habits[0], habits[1], today))
         try:
             text = await asyncio.to_thread(
                 bot_chat.answer, llm, history.data, None, spoken, ctx, on_tool)

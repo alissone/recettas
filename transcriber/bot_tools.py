@@ -420,7 +420,91 @@ def todos_text(rows: list[dict], categories: dict[str, str], now: datetime | Non
 # --- Actions (run by worker.py) ---
 
 ACTIONS = {"add_todos", "create_event", "add_shopping_items", "add_expenses", "log_sleep",
-           "save_pantry"}
+           "save_pantry", "log_habit"}
+
+
+PERIOD_GOAL = {"daily": "por dia", "weekly": "por semana", "monthly": "por mês"}
+
+
+def log_habit_tool(habits: list[dict]) -> dict:
+    """habits: rows from worker.fetch_habits (name, goal, unit, period)."""
+    name: dict = {"type": "string", "description": "O nome do hábito, exatamente como na lista"}
+    if habits:
+        name["enum"] = [h["name"] for h in habits]
+    goals = "; ".join(f"{h['name']}: meta {_num(float(h.get('goal_target') or 1))} "
+                      f"{habit_unit(h)} {PERIOD_GOAL.get(h.get('period'), 'por dia')}"
+                      for h in habits)
+    return tool(
+        "log_habit",
+        "Marca que o usuário fez um dos hábitos dele (aba Eu > Hábitos). Sem 'amount', "
+        "completa a meta do período; com 'amount', registra só essa quantidade, na unidade "
+        f"do hábito. Hábitos: {goals}.",
+        {"habit": name,
+         "amount": {"type": "number",
+                    "description": "OBRIGATÓRIO quando ele disse quanto fez ('corri 3 km' -> 3, "
+                                   "'20 minutos' -> 20, '2 copos' -> 2), na unidade do hábito. "
+                                   "Omita só quando ele disse que fez/completou sem quantidade."},
+         "date": {"type": "string",
+                  "description": "OBRIGATÓRIO quando não foi hoje: 'ontem' -> 'yesterday', "
+                                 "'anteontem' -> '-2', 'sexta' -> 'friday' (a última), ou "
+                                 "YYYY-MM-DD. Omita só se foi hoje."}},
+        required=["habit"])
+
+
+GET_HABITS = tool(
+    "get_habits",
+    "Lê os hábitos do usuário (aba Eu > Hábitos) com a meta e quanto já fez no período "
+    "atual (hoje, esta semana ou este mês). Use para 'o que falta dos meus hábitos', ou "
+    "antes de log_habit se não tiver certeza de qual é o hábito.",
+    {}, required=[])
+
+
+# --- Habits (rows from worker.py) ---
+
+def habit_period(h: dict, day: date) -> tuple[date, date]:
+    """[start, end) of the habit's period containing day; weeks start on
+    Monday (same as lib/models/habit.dart)."""
+    period = h.get("period") or "daily"
+    if period == "weekly":
+        start = day - timedelta(days=day.weekday())
+        return start, start + timedelta(days=7)
+    if period == "monthly":
+        start = day.replace(day=1)
+        nxt = (start + timedelta(days=32)).replace(day=1)
+        return start, nxt
+    return day, day + timedelta(days=1)
+
+
+def habit_unit(h: dict) -> str:
+    if h.get("goal_type") == "duration":
+        return "min"
+    return h.get("goal_unit") or "vezes"
+
+
+def _num(v: float) -> str:
+    return f"{v:g}"
+
+
+def habit_done(h: dict, logs: list[dict], day: date) -> float:
+    start, end = habit_period(h, day)
+    return sum(float(l["value"]) for l in logs
+               if l["habit_id"] == h["id"] and start.isoformat() <= l["log_date"] < end.isoformat())
+
+
+PERIOD_PT = {"daily": "hoje", "weekly": "esta semana", "monthly": "este mês"}
+
+
+def habits_text(habits: list[dict], logs: list[dict], today: date) -> str:
+    if not habits:
+        return "O usuário não tem hábitos cadastrados."
+    lines = [f"Hábitos (hoje é {today:%d/%m}):"]
+    for h in habits:
+        goal = float(h.get("goal_target") or 1)
+        done = habit_done(h, logs, today)
+        state = "completo" if done >= goal else f"faltam {_num(goal - done)}"
+        lines.append(f"- {h['name']}: {_num(done)}/{_num(goal)} {habit_unit(h)} "
+                     f"{PERIOD_PT.get(h.get('period'), 'hoje')} ({state})")
+    return "\n".join(lines)
 
 SAVE_PANTRY = tool(
     "save_pantry",
@@ -455,9 +539,19 @@ class ToolContext:
         lambda *_: "A lista de afazeres não está disponível agora.")
     act: Callable[[str, dict], str] | None = None
     categories: list[str] = field(default_factory=list)
+    # Habit rows (for log_habit's enum and goals) and get_habits() -> text.
+    habits: list[dict] = field(default_factory=list)
+    get_habits: Callable[[], str] | None = None
 
     def tools(self) -> list[dict]:
-        return TOOLS + (action_tools(self.categories) if self.act else [])
+        out = list(TOOLS)
+        if self.get_habits:
+            out.append(GET_HABITS)
+        if self.act:
+            out += action_tools(self.categories)
+            if self.habits:
+                out.append(log_habit_tool(self.habits))
+        return out
 
 
 def run(name: str, args: dict, ctx: ToolContext) -> str:
@@ -468,6 +562,8 @@ def run(name: str, args: dict, ctx: ToolContext) -> str:
             if ctx.act is None:
                 return "Não dá para alterar o app por aqui agora."
             return ctx.act(name, args)
+        if name == "get_habits":
+            return ctx.get_habits() if ctx.get_habits else "Hábitos indisponíveis agora."
         if name == "get_todos":
             order = "oldest" if args.get("order") == "oldest" else "app"
             return ctx.get_todos(order, args.get("limit") or 40)

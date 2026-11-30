@@ -16,6 +16,9 @@ class BotChat {
   final SttEngine stt;
   final String ttsVoice;
 
+  /// Local model that answers (migration 049); null = the PC's default.
+  final String? model;
+
   BotChat({
     required this.id,
     required this.title,
@@ -25,6 +28,7 @@ class BotChat {
     this.updatedAt,
     this.stt = SttEngine.parakeet,
     this.ttsVoice = KokoroVoice.defaultId,
+    this.model,
   });
 
   factory BotChat.fromJson(Map<String, dynamic> json) => BotChat(
@@ -36,6 +40,7 @@ class BotChat {
     updatedAt: _time(json['updated_at']),
     stt: SttEngine.from(json['stt_engine'], json['stt_language']),
     ttsVoice: (json['tts_voice'] ?? KokoroVoice.defaultId).toString(),
+    model: json['model'],
   );
 
   /// Same rule as ChatRoom.sortTime, so both kinds sort together.
@@ -66,6 +71,9 @@ class BotMessage {
   final String? audioPath;
   final double? audioSeconds;
 
+  /// Replies: the model that wrote it (migration 049).
+  final String? model;
+
   BotMessage({
     required this.id,
     required this.chatId,
@@ -77,6 +85,7 @@ class BotMessage {
     required this.createdAt,
     this.audioPath,
     this.audioSeconds,
+    this.model,
   });
 
   factory BotMessage.fromJson(Map<String, dynamic> json) => BotMessage(
@@ -90,6 +99,7 @@ class BotMessage {
     createdAt: _time(json['created_at']) ?? DateTime.now(),
     audioPath: json['audio_path'],
     audioSeconds: (json['audio_seconds'] as num?)?.toDouble(),
+    model: json['model'],
   );
 
   bool get isMine => role == 'user';
@@ -119,6 +129,42 @@ enum SttEngine {
     if (engine != 'whisper') return parakeet;
     return language == 'en' ? whisperEn : whisperPt;
   }
+}
+
+/// Local models the PC can answer with (C:\dev\locallama). Must match
+/// BOT_MODELS in transcriber/bot_chat.py.
+class BotModel {
+  final String id;
+  final String name;
+  final String hint;
+
+  const BotModel(this.id, this.name, this.hint);
+
+  static const defaultId = 'qwen3.5-9b';
+
+  static const all = [
+    BotModel(
+      'qwen3.5-9b',
+      'Qwen 3.5 9B',
+      'Padrão · rápido, cabe inteiro na GPU',
+    ),
+    BotModel('gemma4-12b', 'Gemma 4 12B', 'Denso · rápido'),
+    BotModel(
+      'qwen3.6-35b-a3b',
+      'Qwen 3.6 35B-A3B',
+      'MoE · bem mais esperto, ~1 min para carregar',
+    ),
+    BotModel('qwen3.8-27b', 'Qwen 3.8 27B', 'Denso · esperto, mais lento'),
+    BotModel(
+      'qwen3.8-flash-next',
+      'Qwen 3.8 Flash Next',
+      'MoE 125B via Strata · o melhor; precisa do Strata no PC',
+    ),
+  ];
+
+  /// Unknown or null: what the PC uses by default.
+  static BotModel byId(String? id) =>
+      all.firstWhere((m) => m.id == id, orElse: () => all.first);
 }
 
 /// Kokoro voices offered in the app (Brazilian Portuguese and English).

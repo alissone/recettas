@@ -353,7 +353,7 @@ class _TodoContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final header = _header;
-    final body = card.body.trim();
+    final body = TodoCard.hideFinalDot(card.body.trim());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

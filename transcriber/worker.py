@@ -604,18 +604,25 @@ def bot_idle_left() -> float | None:
     return bot_chat.BOT_IDLE_SECONDS - (time.monotonic() - _bot_last_used)
 
 
-async def bot_llm():
-    """The chat model, loading it if needed (raises if it won't start)."""
+async def bot_llm(wanted: str | None):
+    """The chat's model, loading it if needed (swapping out another one).
+    If it won't start, falls back to the default (9B). Returns (llm, name)."""
     global _bot_server
+    name = bot_chat.pick_model(wanted)
+    if _bot_server is not None and _bot_server.name != name:
+        await stop_bot_server()
     if _bot_server is None:
-        srv = bot_chat.server()
-        log(f"Carregando modelo do chat ({bot_chat.BOT_MODEL})...")
+        srv = bot_chat.server(name)
+        log(f"Carregando modelo do chat ({name})...")
         try:
             await asyncio.to_thread(srv.start)
         except LocalLLMError as e:
-            raise RuntimeError(f"Modelo local ({bot_chat.BOT_MODEL}) não subiu: {e}") from e
+            if name == bot_chat.BOT_MODEL:
+                raise RuntimeError(f"Modelo local ({name}) não subiu: {e}") from e
+            log(f"{name} não subiu ({e}); usando {bot_chat.BOT_MODEL}")
+            return await bot_llm(bot_chat.BOT_MODEL)
         _bot_server = srv
-    return _bot_server.llm
+    return _bot_server.llm, _bot_server.name
 
 
 async def process_bot_messages(sb: AsyncClient) -> None:
@@ -640,14 +647,26 @@ async def process_bot_messages(sb: AsyncClient) -> None:
         _bot_last_used = time.monotonic()
 
 
+# Columns of bot_chats per migration; older servers just get fewer settings.
+BOT_CHAT_COLUMNS = [
+    "user_id, stt_engine, stt_language, tts_voice, model",  # 049
+    "user_id, stt_engine, stt_language, tts_voice",         # 048
+    "user_id",                                             # 047
+]
+
+
+def column_missing(e: Exception) -> bool:
+    return "does not exist" in str(e) or "42703" in str(e)
+
+
 async def bot_chat_settings(sb: AsyncClient, chat_id: str) -> dict:
-    try:
-        res = await sb.table("bot_chats").select(
-            "user_id, stt_engine, stt_language, tts_voice").eq("id", chat_id).execute()
-    except Exception as e:  # noqa: BLE001 - migration 048 not run: text only
-        if "does not exist" not in str(e) and "42703" not in str(e):
-            raise
-        res = await sb.table("bot_chats").select("user_id").eq("id", chat_id).execute()
+    for columns in BOT_CHAT_COLUMNS:
+        try:
+            res = await sb.table("bot_chats").select(columns).eq("id", chat_id).execute()
+            break
+        except Exception as e:  # noqa: BLE001
+            if not column_missing(e) or columns == BOT_CHAT_COLUMNS[-1]:
+                raise
     if not res.data:
         raise RuntimeError("conversa apagada")
     return res.data[0]
@@ -713,7 +732,7 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
             await sb.table(BOT_TABLE).update({
                 "content": transcript, "updated_at": now_iso(),
             }).eq("id", msg_id).execute()
-        llm = await bot_llm()
+        llm, model = await bot_llm(chat.get("model"))
         history = await (
             sb.table(BOT_TABLE).select("role, content, context, status")
             .eq("chat_id", msg["chat_id"]).lte("created_at", msg["created_at"])
@@ -732,18 +751,25 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
         if not still.data:
             log(f"Chat: cancelado no app {msg_id}")
             return
-        await sb.table(BOT_TABLE).insert({
+        reply = {
             "id": reply_id,
             "chat_id": msg["chat_id"],
             "user_id": chat["user_id"],
             "role": "assistant",
             "content": text,
             **audio,
-        }).execute()
+        }
+        try:
+            # Which model answered, for the caption in the app (049).
+            await sb.table(BOT_TABLE).insert({**reply, "model": model}).execute()
+        except Exception as e:  # noqa: BLE001
+            if not column_missing(e):
+                raise
+            await sb.table(BOT_TABLE).insert(reply).execute()
         await sb.table(BOT_TABLE).update({
             "status": "done", "error_message": None, "updated_at": now_iso(),
         }).eq("id", msg_id).execute()
-        log(f"Chat: pronto {msg_id} ({len(text)} caracteres"
+        log(f"Chat: pronto {msg_id} ({model}, {len(text)} caracteres"
             + (f", {audio['audio_seconds']}s de áudio)" if audio else ")"))
     except Exception as e:  # noqa: BLE001 - reported on the message
         log(f"Erro (chat) {msg_id}: {e}")
@@ -776,6 +802,9 @@ async def process_pending(sb: AsyncClient, client: anthropic.Anthropic) -> None:
             .in_("agent_status", ["requested", "apply"]).order("updated_at").execute()
         )
         if pending.data:
+            if (any(n["agent_status"] == "requested" for n in pending.data)
+                    and _bot_server is not None and _bot_server.name != agent.AGENT_MODEL):
+                await stop_bot_server()  # one model in VRAM at a time
             await run_agents(sb, pending.data)
 
     await process_bot_messages(sb)

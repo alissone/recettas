@@ -27,7 +27,12 @@ from datetime import datetime
 import agent
 from locallm import LocalLLM
 
+# Default model, and the fallback when the chat's own choice won't start.
 BOT_MODEL = os.environ.get("BOT_MODEL") or agent.AGENT_MODEL
+# What the app can pick per chat (bot_chats.model, migration 049); must
+# match lib/models/bot_chat.dart and C:\dev\locallama\locallm.py MODELS.
+BOT_MODELS = ["qwen3.5-9b", "gemma4-12b", "qwen3.6-35b-a3b", "qwen3.8-27b",
+              "qwen3.8-flash-next"]
 BOT_CTX = int(os.environ.get("BOT_CTX") or 16384)
 # "", "low", "medium", "high": thinking answers better but takes longer.
 BOT_THINK = os.environ.get("BOT_THINK") or ""
@@ -118,16 +123,24 @@ def answer(llm: LocalLLM, history: list[dict], now: datetime | None = None,
     return text
 
 
-def server() -> agent.ModelServer:
-    return agent.ModelServer(BOT_MODEL, ctx=BOT_CTX, timeout=600)
+def pick_model(name: str | None) -> str:
+    return name if name in BOT_MODELS else BOT_MODEL
+
+
+def server(name: str | None = None) -> agent.ModelServer:
+    return agent.ModelServer(pick_model(name), ctx=BOT_CTX, timeout=600)
 
 
 def main() -> None:
-    if len(sys.argv) < 2:
-        sys.exit('uso: bot_chat.py "mensagem"')
-    srv = server()
+    args = sys.argv[1:]
+    model = None
+    if len(args) >= 2 and args[0] == "--model":
+        model, args = args[1], args[2:]
+    if not args:
+        sys.exit('uso: bot_chat.py [--model qwen3.6-35b-a3b] "mensagem"')
+    srv = server(model)
     try:
-        print(answer(srv.start(), [{"role": "user", "content": " ".join(sys.argv[1:])}]))
+        print(answer(srv.start(), [{"role": "user", "content": " ".join(args)}]))
     finally:
         srv.stop()
 

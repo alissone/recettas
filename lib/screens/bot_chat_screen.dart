@@ -57,6 +57,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
   late String _title = widget.chat.title;
   late SttEngine _stt = widget.chat.stt;
   late String _voice = widget.chat.ttsVoice;
+  late String _model = BotModel.byId(widget.chat.model).id;
 
   @override
   void initState() {
@@ -141,6 +142,68 @@ class _BotChatScreenState extends State<BotChatScreen> {
     } catch (e) {
       if (mounted) setState(() => _stt = before);
       _snack('Não foi possível mudar (rodou a migração 048?): $e');
+    }
+  }
+
+  Future<void> _pickModel() async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppTheme.creamBackground,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppTheme.radiusLarge),
+        ),
+      ),
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 20, 20, 4),
+                child: Text(
+                  'Modelo do assistente',
+                  style: AppTheme.sectionTitle,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(
+                  'Roda no seu PC. Trocar de modelo carrega o novo na próxima '
+                  'pergunta; se ele não subir, responde o 9B.',
+                  style: AppTheme.caption.copyWith(fontWeight: FontWeight.w400),
+                ),
+              ),
+              for (final m in BotModel.all)
+                ListTile(
+                  leading: Icon(
+                    m.id == _model
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                    color: m.id == _model
+                        ? AppTheme.primaryOrange
+                        : AppTheme.mediumBrown,
+                  ),
+                  title: Text(m.name),
+                  subtitle: Text(m.hint),
+                  onTap: () => Navigator.pop(context, m.id),
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked == null || picked == _model) return;
+    final before = _model;
+    setState(() => _model = picked);
+    try {
+      await _repo.setModel(widget.chat.id, picked);
+    } catch (e) {
+      if (mounted) setState(() => _model = before);
+      _snack('Não foi possível mudar (rodou a migração 049?): $e');
     }
   }
 
@@ -348,12 +411,22 @@ class _BotChatScreenState extends State<BotChatScreen> {
           PopupMenuButton<String>(
             color: AppTheme.white,
             onSelected: (v) => switch (v) {
+              'model' => _pickModel(),
               'stt' => _pickStt(),
               'voice' => _pickVoice(),
               'rename' => _rename(),
               _ => _delete(),
             },
             itemBuilder: (_) => [
+              PopupMenuItem(
+                value: 'model',
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.memory_outlined),
+                  title: const Text('Modelo'),
+                  subtitle: Text(BotModel.byId(_model).name),
+                ),
+              ),
               PopupMenuItem(
                 value: 'stt',
                 child: ListTile(
@@ -779,6 +852,17 @@ class _BotBubble extends StatelessWidget {
                     child: Icon(
                       Icons.copy_rounded,
                       size: 14,
+                      color: AppTheme.mediumBrown,
+                    ),
+                  ),
+                ),
+              if (!mine && message.model != null)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Text(
+                    BotModel.byId(message.model).name,
+                    style: const TextStyle(
+                      fontSize: 10,
                       color: AppTheme.mediumBrown,
                     ),
                   ),

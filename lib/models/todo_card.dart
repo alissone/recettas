@@ -152,9 +152,9 @@ class TodoCard {
   /// Title shown for an event: its own title, or the first line of the
   /// notes when it has none.
   String get eventDisplayTitle {
-    if (eventTitle.isNotEmpty) return eventTitle;
+    if (eventTitle.isNotEmpty) return hideFinalDot(eventTitle);
     for (final line in body.split('\n')) {
-      if (line.trim().isNotEmpty) return line.trim();
+      if (line.trim().isNotEmpty) return hideFinalDot(line.trim());
     }
     return 'Evento sem título';
   }
@@ -172,10 +172,20 @@ class TodoCard {
       case TodoKind.move:
         return 0;
     }
-    final m = RegExp(r'(!+)\s*$').firstMatch(text);
+    // "Pagar boleto!!." counts the same as "Pagar boleto!!".
+    final m = RegExp(r'(!+)\s*\.?\s*$').firstMatch(text);
     if (m == null) return 0;
     final n = m.group(1)!.length;
     return n > 4 ? 4 : n;
+  }
+
+  /// [text] as shown on screen: a single "." closing the todo is left
+  /// out ("Comprar leite." -> "Comprar leite", "Urgente!!." -> "Urgente!!").
+  /// An ellipsis ("...") stays. Only the display changes, never the data.
+  static String hideFinalDot(String text) {
+    final t = text.trimRight();
+    if (!t.endsWith('.') || t.endsWith('..')) return text;
+    return t.substring(0, t.length - 1);
   }
 
   /// One-line label for places where the whole card doesn't fit (the

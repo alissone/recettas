@@ -1801,7 +1801,8 @@ class _TodoCardBody extends StatelessWidget {
   Widget build(BuildContext context) {
     switch (card.kind) {
       case TodoKind.todo:
-        return _markdown(context, card.body, _baseStyle);
+        return _markdown(
+            context, TodoCard.hideFinalDot(card.body), _baseStyle);
       case TodoKind.move:
         return _buildMove(context);
       case TodoKind.event:
@@ -1962,15 +1963,15 @@ class _TodoCardBody extends StatelessWidget {
     ].join(' · ');
     // Untitled event: the first line of the content becomes the title and
     // the remaining lines stay as the content.
-    var title = card.eventTitle;
-    var body = card.body.trim();
+    var title = TodoCard.hideFinalDot(card.eventTitle);
+    var body = TodoCard.hideFinalDot(card.body.trim());
     if (title.isEmpty) {
       final lines = body.split('\n');
       final firstIdx = lines.indexWhere((l) => l.trim().isNotEmpty);
       if (firstIdx == -1) {
         title = 'Evento sem título';
       } else {
-        title = lines[firstIdx].trim();
+        title = TodoCard.hideFinalDot(lines[firstIdx].trim());
         body = lines.sublist(firstIdx + 1).join('\n').trim();
       }
     }

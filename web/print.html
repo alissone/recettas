@@ -501,6 +501,9 @@ const CHECK = /^\s*[-*+] \[([ xX])\] ?(.*)$/;
 /** A body as one main line plus up to a few sub-lines (checklists keep
  *  their boxes). */
 function bodyParts(body) {
+  // A single "." closing the todo isn't shown (TodoCard.hideFinalDot).
+  body = body.trimEnd();
+  if (body.endsWith('.') && !body.endsWith('..')) body = body.slice(0, -1);
   const lines = body.split('\n').map(l => l.trimEnd()).filter(l => l.trim());
   const subs = lines.map(line => {
     const c = CHECK.exec(line);

@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -399,6 +400,28 @@ AGENT_CTX = int(os.environ.get("AGENT_CTX") or 8192)
 AGENT_LOAD_SECONDS = int(os.environ.get("AGENT_LOAD_SECONDS") or 180)
 
 
+# Models whose start script doesn't follow start-<name>.ps1 -Ctx N and run
+# llama-server in the foreground. Strata detaches (the script returns once
+# the server is launched), takes -Context 16k, and is stopped with -Stop.
+STRATA_LOAD_SECONDS = int(os.environ.get("STRATA_LOAD_SECONDS") or 900)
+LAUNCH: dict[str, dict] = {
+    "qwen3.8-flash-next": {"script": "start-qwen3.8-flash-next-strata.ps1",
+                           "strata": True, "load_seconds": STRATA_LOAD_SECONDS},
+}
+
+
+def strata_installed() -> bool:
+    local = Path(os.environ.get("LOCALAPPDATA", "")) / "Strata/terminal/current/bin/strata.cmd"
+    return bool(shutil.which("strata")) or local.exists()
+
+
+def _powershell(script: Path, *args: str, wait: bool = False):
+    cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), *args]
+    kw = dict(stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    return subprocess.run(cmd, **kw) if wait else subprocess.Popen(cmd, **kw)
+
+
 class ModelServer:
     """Starts the local model for a batch of notes and unloads it after, so it
     never sits in VRAM next to WhisperX. If a server is already running
@@ -409,37 +432,51 @@ class ModelServer:
         self.ctx = ctx
         self.llm = LocalLLM(name, timeout=timeout)
         self.proc: subprocess.Popen | None = None
+        self.spec = LAUNCH.get(name, {})
+        self.script = Path(LOCALLAMA_DIR) / (self.spec.get("script") or f"start-{name}.ps1")
+        # True once we started it, so stop() only ever stops our own server.
+        self.owned = False
 
     def start(self) -> LocalLLM:
         if self.llm.is_up():
             return self.llm
-        script = Path(LOCALLAMA_DIR) / f"start-{self.name}.ps1"
-        if not script.exists():
-            raise LocalLLMError(f"{script} não existe")
-        self.proc = subprocess.Popen(
-            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
-             "-Ctx", str(self.ctx)],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        )
-        deadline = time.monotonic() + AGENT_LOAD_SECONDS
+        if not self.script.exists():
+            raise LocalLLMError(f"{self.script} não existe")
+        strata = self.spec.get("strata", False)
+        if strata and not strata_installed():
+            raise LocalLLMError(
+                "Strata não está instalado no PC: rode uma vez "
+                f"{self.script.name} no PowerShell (baixa ~70 GB)")
+        if strata:
+            self.proc = _powershell(self.script, "-Context", f"{max(4, self.ctx // 1024)}k")
+        else:
+            self.proc = _powershell(self.script, "-Ctx", str(self.ctx))
+        self.owned = True
+        load_seconds = self.spec.get("load_seconds", AGENT_LOAD_SECONDS)
+        deadline = time.monotonic() + load_seconds
         while time.monotonic() < deadline:
-            if self.proc.poll() is not None:
-                self.proc = None
+            code = self.proc.poll() if self.proc else None
+            # llama-server runs inside the script: the script ending means it
+            # died. Strata's script ends normally once it has launched.
+            if code is not None and (not strata or code != 0):
+                self.proc, self.owned = None, False
                 raise LocalLLMError(f"o modelo local ({self.name}) fechou ao iniciar")
             if self.llm.is_up():
                 return self.llm
             time.sleep(1)
         self.stop()
-        raise LocalLLMError(f"o modelo local ({self.name}) não subiu em {AGENT_LOAD_SECONDS}s")
+        raise LocalLLMError(f"o modelo local ({self.name}) não subiu em {load_seconds}s")
 
     def stop(self) -> None:
-        if self.proc is None:
+        if not self.owned:
             return
-        # powershell -> llama-server: kill the whole tree to free the VRAM.
-        subprocess.run(["taskkill", "/T", "/F", "/PID", str(self.proc.pid)],
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        self.proc = None
+        if self.spec.get("strata"):
+            _powershell(self.script, "-Stop", wait=True)
+        elif self.proc is not None:
+            # powershell -> llama-server: kill the whole tree to free the VRAM.
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(self.proc.pid)],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.proc, self.owned = None, False
 
 
 # --- Executing against Supabase (called by worker.py) ---

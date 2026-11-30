@@ -26,6 +26,7 @@ class BotChatRepository {
   static const _uuid = Uuid();
   static const _sttKey = 'bot_last_stt';
   static const _voiceKey = 'bot_last_voice';
+  static const _modelKey = 'bot_last_model';
 
   /// Where the todo snapshot comes from. Defaults to Supabase (what the
   /// web build has); the app swaps in its local cache in main.dart, which
@@ -61,7 +62,8 @@ class BotChatRepository {
         );
   }
 
-  /// New chats start with the voice settings last picked in any chat.
+  /// New chats start with the voice and model settings last picked in
+  /// any chat.
   Future<BotChat> createChat({String title = 'Assistente'}) async {
     final base = {'user_id': _client.auth.currentUser!.id, 'title': title};
     final prefs = await SharedPreferences.getInstance();
@@ -74,19 +76,27 @@ class BotChatRepository {
       if (stt != null) 'stt_language': stt.language,
       if (voice != null) 'tts_voice': voice,
     };
-    Map<String, dynamic> row;
-    try {
-      row = await _client
-          .from('bot_chats')
-          .insert({...base, ...voiceFields})
-          .select()
-          .single();
-    } on PostgrestException {
-      if (voiceFields.isEmpty) rethrow;
-      // Migration 048 not run yet: a text-only chat.
-      row = await _client.from('bot_chats').insert(base).select().single();
+    final model = prefs.getString(_modelKey);
+    // Newest schema first; a server missing migration 049 (model) or 048
+    // (voice) still gets a chat, with fewer settings.
+    final attempts = [
+      {...base, ...voiceFields, if (model != null) 'model': model},
+      {...base, ...voiceFields},
+      base,
+    ];
+    for (var i = 0; i < attempts.length; i++) {
+      try {
+        final row = await _client
+            .from('bot_chats')
+            .insert(attempts[i])
+            .select()
+            .single();
+        return BotChat.fromJson(row);
+      } on PostgrestException {
+        if (i == attempts.length - 1) rethrow;
+      }
     }
-    return BotChat.fromJson(row);
+    throw StateError('unreachable');
   }
 
   Future<void> setStt(String chatId, SttEngine stt) async {
@@ -105,6 +115,12 @@ class BotChatRepository {
         .eq('id', chatId);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_voiceKey, voice);
+  }
+
+  Future<void> setModel(String chatId, String model) async {
+    await _client.from('bot_chats').update({'model': model}).eq('id', chatId);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_modelKey, model);
   }
 
   Future<void> renameChat(String chatId, String title) =>

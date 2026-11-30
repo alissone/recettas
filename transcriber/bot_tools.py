@@ -427,6 +427,8 @@ ACTIONS = {"add_todos", "create_event", "add_shopping_items", "add_expenses", "l
 # calling any tool (the 9B sometimes invents news or numbers), bot_chat
 # sends it back once, naming the tool.
 NEEDS_TOOL = [
+    (re.compile(r"o que (voc[êe] )?(sabe|pode|consegue) fazer|suas (fun[çc][õo]es|habilidades)"
+                r"|what can you do", re.I), "list_capabilities"),
     (re.compile(r"not[íi]cia|news|manchete", re.I), "get_news"),
     (re.compile(r"cozinha|despensa|geladeira|cozinho|cozinhar|receita", re.I), "get_pantry"),
     (re.compile(r"h[áa]bito", re.I), "get_habits"),
@@ -441,6 +443,68 @@ def needed_tool(text: str, available: set[str]) -> str | None:
         if name in available and pattern.search(text or ""):
             return name
     return None
+
+
+# Documents and slides (bot_files.py), run by worker.py through ToolContext.files.
+FILES = {"create_document", "create_slides", "edit_file", "list_files"}
+
+FILE_TOOLS = [
+    tool("create_document",
+         "Cria um documento (HTML + PDF, anexado à resposta e salvo no PC) sobre um tema: "
+         "relatório, resumo, plano, guia, lista. Antes, junte com as outras ferramentas os "
+         "dados que ele deve ter (reuniões, afazeres, gastos...).",
+         {"title": {"type": "string"},
+          "brief": {"type": "string",
+                    "description": "TUDO que o documento deve conter: assunto, seções, e os "
+                                   "dados/fatos já coletados (quem escreve não vê esta conversa)."}}),
+    tool("create_slides",
+         "Cria uma apresentação de slides (PDF 16:9 anexado, JSON salvo no PC para editar "
+         "depois).",
+         {"title": {"type": "string"},
+          "brief": {"type": "string",
+                    "description": "TUDO que os slides devem ter: público, tópicos, quantos "
+                                   "slides, dados e fatos (quem monta não vê esta conversa)."}}),
+    tool("edit_file",
+         "Altera um documento ou apresentação que você já criou e gera de novo (nova versão "
+         "anexada). 'muda o slide 3', 'acrescenta uma seção sobre X'.",
+         {"file": {"type": "string",
+                   "description": "id (de list_files) ou parte do título; vazio = o último criado"},
+          "instructions": {"type": "string", "description": "As mudanças, bem específicas"}},
+         required=["instructions"]),
+    tool("list_files",
+         "Lista os documentos e apresentações que você já criou (título, id, onde está no PC).",
+         {}, required=[]),
+]
+
+LIST_CAPABILITIES = tool(
+    "list_capabilities",
+    "O que você consegue fazer por ele, por área. Use quando ele perguntar o que você sabe "
+    "ou pode fazer, ou pedir ajuda/sugestões.", {}, required=[])
+
+# For list_capabilities: which area each tool belongs to.
+AREAS = [
+    ("Afazeres", ["get_todos", "add_todos", "create_event", "complete_todo", "pin_todo",
+                  "move_todo", "archive_todo"]),
+    ("Hábitos e saúde", ["get_habits", "log_habit", "log_sleep", "log_weight", "get_trends"]),
+    ("Compras, gastos e casa", ["add_shopping_items", "add_expenses", "log_meter"]),
+    ("Cozinha", ["get_pantry", "get_recipes", "save_pantry"]),
+    ("Reuniões", ["list_meetings", "read_meeting", "read_transcript"]),
+    ("Notícias", ["get_news"]),
+    ("Documentos e slides", ["create_document", "create_slides", "edit_file", "list_files"]),
+]
+
+
+def capabilities_text(tools: list[dict]) -> str:
+    by_name = {t["function"]["name"]: t["function"]["description"] for t in tools}
+    out = ["Ferramentas disponíveis agora, por área (organize isso para ele em tópicos "
+           "curtos, com um exemplo de pedido para cada área; não liste nomes de ferramentas):"]
+    for area, names in AREAS:
+        items = [f"  - {n}: {by_name[n].split('. ')[0]}" for n in names if n in by_name]
+        if items:
+            out.append(f"{area}:\n" + "\n".join(items))
+    out.append("Também: conversa livre, explicações, ideias e textos, e formatação rica no "
+               "chat (tabelas, gráficos, números de destaque).")
+    return "\n".join(out)
 
 
 # Read tools answered by worker.py through ToolContext.read (bot_data.py).
@@ -616,6 +680,8 @@ class ToolContext:
     get_habits: Callable[[], str] | None = None
     # read(name, args) -> text, for READS (pantry, recipes, trends, news).
     read: Callable[[str, dict], str] | None = None
+    # files(name, args) -> text, for FILES (documents and slides).
+    files: Callable[[str, dict], str] | None = None
 
     def tools(self) -> list[dict]:
         out = list(TOOLS)
@@ -627,7 +693,9 @@ class ToolContext:
             out += action_tools(self.categories) + EDIT_TOOLS
             if self.habits:
                 out.append(log_habit_tool(self.habits))
-        return out
+        if self.files:
+            out += FILE_TOOLS
+        return out + [LIST_CAPABILITIES]
 
 
 def run(name: str, args: dict, ctx: ToolContext) -> str:
@@ -638,6 +706,10 @@ def run(name: str, args: dict, ctx: ToolContext) -> str:
             if ctx.act is None:
                 return "Não dá para alterar o app por aqui agora."
             return ctx.act(name, args)
+        if name == "list_capabilities":
+            return capabilities_text(ctx.tools())
+        if name in FILES:
+            return ctx.files(name, args) if ctx.files else "Documentos indisponíveis agora."
         if name in READS:
             return ctx.read(name, args) if ctx.read else "Indisponível agora."
         if name == "get_habits":

@@ -133,6 +133,7 @@ async def recipes_text(sb, user_id: str, query: str = "", limit: int = 25) -> st
 
 
 async def _sleep(sb, user_id: str, since: datetime) -> str:
+    window = since
     # Always at least 14 days, so "this week vs the one before" is real data.
     since = min(since, _now() - timedelta(days=14))
     rows = (await sb.table("sleep_events").select("event_type, occurred_at")
@@ -178,9 +179,14 @@ async def _sleep(sb, user_id: str, since: datetime) -> str:
     if naps:
         out.append(f"Cochilos: {len(naps)}, somando {hm(sum(n[1] for n in naps))} "
                    f"(média {hm(avg([n[1] for n in naps]))}).")
-    out.append("Recentes: " + "; ".join(
+    # Every night of the asked period (for charts), dated by the wake-up day.
+    asked = [n for n in main if n[3] >= window][-31:]
+    if asked:
+        out.append("Cada noite do período (dia em que acordou: horas): " + "; ".join(
+            f"{d:%d/%m}: {_fmt(h, 2)}h" for d, h, _, _ in asked))
+    out.append("Últimos registros: " + "; ".join(
         f"{s:%d/%m %H:%M}–{w:%H:%M} ({hm(h)}{'' if h >= NIGHT_HOURS else ', cochilo'})"
-        for _, h, s, w in nights[-8:]))
+        for _, h, s, w in nights[-6:]))
     return "\n".join(out)
 
 

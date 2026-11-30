@@ -5,3 +5,9 @@ requests
 onnx-asr[hub]
 kokoro-onnx
 soundfile
+# Documents made by the assistant chat (bot_files.py runs C:\dev\document with this Python)
+markdown-it-py>=2.2.0
+mdit-py-plugins>=0.3.0
+PyYAML>=6.0
+Jinja2>=3.1
+Pygments>=2.15

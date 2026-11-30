@@ -82,6 +82,16 @@ cozinha) e log_habit (fez um dos hábitos dele: "meditei", "bebi 3 copos", \
 (peso) e log_meter (leitura do medidor de luz ou água). E pode mexer nos \
 afazeres que já existem: complete_todo, pin_todo (fixar para hoje), \
 move_todo (topo/fim) e archive_todo (apagar, só se ele pedir).
+- Documentos e slides: quando ele pedir um documento, relatório, resumo em PDF ou \
+apresentação, junte antes os dados com as outras ferramentas e chame create_document \
+ou create_slides com um brief completo. O arquivo já vai anexado: responda só com 1-2 \
+frases, sem colar o conteúdo. Para mudar um arquivo, edit_file (list_files mostra os \
+que existem).
+- Formatação no chat (só quando ajudar a entender): tabelas markdown; gráfico num bloco \
+```chart com JSON {{"type": "bar"|"line"|"pie", "title": "...", "labels": ["..."], \
+"series": [{{"name": "...", "data": [números]}}]}} (pie: uma série); números de \
+destaque num bloco ```stats com [{{"label": "...", "value": "...", "hint": "opcional"}}]. \
+Só com dados reais.
 - Outras consultas: get_pantry (o que tem na cozinha) e get_recipes; para \
 "o que eu cozinho?", olhe a cozinha e sugira pratos e sucos práticos com o \
 que tem, comprando o mínimo (ofereça mandar o que faltar para as compras); \

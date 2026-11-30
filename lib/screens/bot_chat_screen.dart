@@ -2,34 +2,81 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_theme.dart';
 import '../models/bot_chat.dart';
 import '../services/bot_chat_repository.dart';
 import '../utils/dates.dart';
 import '../widgets/bot_voice.dart';
+import '../widgets/bot_rich_text.dart';
 import 'chat_list_screen.dart' show formatChatTime;
 
-/// A one-tap question that attaches the todo list for the model.
+/// A one-tap question. [todos]: attach the todo list as the app shows it
+/// (the model could fetch it, but this is its exact order and faster).
 class _QuickAction {
   final String label;
   final IconData icon;
   final String prompt;
+  final bool todos;
 
-  const _QuickAction(this.label, this.icon, this.prompt);
+  const _QuickAction(this.label, this.icon, this.prompt, {this.todos = false});
 }
 
+/// Suggestions of what the assistant can do (its tools live in
+/// transcriber/bot_tools.py); the first ones also sit above the composer.
 const _quickActions = [
+  _QuickAction(
+    'O que você sabe fazer?',
+    Icons.auto_awesome_outlined,
+    'O que você sabe fazer? Me mostre organizado por área, com exemplos.',
+  ),
   _QuickAction(
     'Resumir afazeres de hoje',
     Icons.summarize_outlined,
     'Faça um resumo rápido dos meus afazeres para hoje.',
+    todos: true,
   ),
   _QuickAction(
     'Quais são minhas prioridades?',
     Icons.flag_outlined,
     'Quais são minhas prioridades agora? Me diga por onde começar.',
+    todos: true,
+  ),
+  _QuickAction(
+    'Notícias de hoje',
+    Icons.newspaper_outlined,
+    'Quais as notícias de hoje?',
+  ),
+  _QuickAction(
+    'O que eu cozinho hoje?',
+    Icons.restaurant_outlined,
+    'Olha o que tem na cozinha e me sugere o que cozinhar hoje.',
+  ),
+  _QuickAction(
+    'Hábitos que faltam hoje',
+    Icons.task_alt,
+    'Quais dos meus hábitos ainda faltam hoje?',
+  ),
+  _QuickAction(
+    'Meu sono na semana',
+    Icons.bedtime_outlined,
+    'Como foi meu sono nos últimos 7 dias? Mostre num gráfico.',
+  ),
+  _QuickAction(
+    'Reuniões de ontem',
+    Icons.groups_outlined,
+    'O que ficou combinado nas minhas últimas reuniões? Quais os itens de ação?',
+  ),
+  _QuickAction(
+    'Criar um documento',
+    Icons.description_outlined,
+    'Quero criar um documento em PDF. Me pergunte sobre o quê e o que ele deve ter.',
+  ),
+  _QuickAction(
+    'Criar uma apresentação',
+    Icons.slideshow_outlined,
+    'Quero criar uma apresentação de slides. Me pergunte o tema e o público.',
   ),
 ];
 
@@ -417,6 +464,10 @@ class _BotChatScreenState extends State<BotChatScreen> {
 
   Future<void> _quick(_QuickAction action) async {
     if (_sending) return;
+    if (!action.todos) {
+      await _post(action.prompt);
+      return;
+    }
     setState(() => _sending = true);
     String snapshot;
     try {
@@ -612,7 +663,8 @@ class _BotChatScreenState extends State<BotChatScreen> {
         child: Column(
           children: [
             Expanded(child: _buildMessages()),
-            _buildQuickActions(),
+            // The new-chat grid already shows them all.
+            if (_messages.isNotEmpty) _buildQuickActions(),
             _buildComposer(),
           ],
         ),
@@ -633,15 +685,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
         _error!,
       );
     }
-    if (_messages.isEmpty) {
-      return _placeholder(
-        Icons.smart_toy_outlined,
-        'Pergunte qualquer coisa',
-        'Quem responde é o modelo local no seu PC. Se ele estiver '
-            'desligado, a pergunta espera aqui e é respondida quando ele '
-            'ligar — a conversa fica salva.',
-      );
-    }
+    if (_messages.isEmpty) return _buildSuggestions();
 
     // Oldest first with day markers, then reversed so the list sticks to
     // the newest message.
@@ -726,6 +770,79 @@ class _BotChatScreenState extends State<BotChatScreen> {
       busy: _sending,
       onSendText: (text) => _post(text),
       onSendVoice: _sendVoice,
+    );
+  }
+
+  /// New chat: what the assistant can do, one tap each.
+  Widget _buildSuggestions() {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+      children: [
+        Icon(
+          Icons.smart_toy_outlined,
+          size: 48,
+          color: AppTheme.primaryOrange.withValues(alpha: 0.5),
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          'Como posso ajudar?',
+          textAlign: TextAlign.center,
+          style: AppTheme.sectionTitle,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Pergunte qualquer coisa, peça para anotar algo ou toque numa '
+          'sugestão. Quem responde é o seu PC; a conversa fica salva.',
+          textAlign: TextAlign.center,
+          style: AppTheme.caption.copyWith(fontWeight: FontWeight.w400),
+        ),
+        const SizedBox(height: 18),
+        LayoutBuilder(
+          builder: (context, box) {
+            final w = (box.maxWidth - 10) / 2;
+            return Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final a in _quickActions)
+                  SizedBox(
+                    width: w,
+                    child: Material(
+                      color: AppTheme.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: const BorderSide(color: AppTheme.lightPeach),
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: _sending ? null : () => _quick(a),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
+                            children: [
+                              Icon(a.icon, color: AppTheme.primaryOrange),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  a.label,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.darkBrown,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 
@@ -872,6 +989,78 @@ class _Typing extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A document or deck the reply carries; tap opens it (signed URL, in the
+/// browser / PDF viewer).
+class _AttachmentChip extends StatefulWidget {
+  final BotAttachment file;
+
+  const _AttachmentChip({required this.file});
+
+  @override
+  State<_AttachmentChip> createState() => _AttachmentChipState();
+}
+
+class _AttachmentChipState extends State<_AttachmentChip> {
+  bool _opening = false;
+
+  static const _icons = {
+    'pdf': Icons.picture_as_pdf_outlined,
+    'html': Icons.language,
+    'json': Icons.data_object,
+  };
+
+  Future<void> _open() async {
+    setState(() => _opening = true);
+    try {
+      final url = await BotChatRepository.instance.fileUrl(widget.file.path);
+      final ok = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!ok) throw 'nenhum app abriu o arquivo';
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Não deu para abrir: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final f = widget.file;
+    return ActionChip(
+      onPressed: _opening ? null : _open,
+      avatar: _opening
+          ? const SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(
+              _icons[f.format] ?? Icons.attach_file,
+              size: 18,
+              color: AppTheme.primaryOrange,
+            ),
+      label: Text(
+        f.version > 1 ? '${f.name} · v${f.version}' : f.name,
+        overflow: TextOverflow.ellipsis,
+      ),
+      labelStyle: const TextStyle(
+        fontSize: 12,
+        color: AppTheme.darkBrown,
+        fontWeight: FontWeight.w600,
+      ),
+      backgroundColor: AppTheme.creamBackground,
+      side: const BorderSide(color: AppTheme.lightPeach),
+      shape: const StadiumBorder(),
     );
   }
 }
@@ -1086,25 +1275,23 @@ class _BotBubble extends StatelessWidget {
           else if (mine)
             Text(message.content, style: style)
           else
-            MarkdownBody(
-              data: message.content,
-              selectable: true,
-              softLineBreak: true,
-              styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context))
-                  .copyWith(
-                    p: style,
-                    listBullet: style,
-                    strong: style.copyWith(fontWeight: FontWeight.w700),
-                    code: style.copyWith(
-                      fontFamily: 'monospace',
-                      fontSize: 13,
-                      backgroundColor: AppTheme.creamBackground,
-                    ),
-                  ),
-            ),
+            // Markdown plus ```chart / ```stats blocks.
+            BotRichText(text: message.content, style: style),
           if (!mine && message.actions.isNotEmpty)
             for (final a in message.actions)
               _ActionLine(reply: message, action: a),
+          if (!mine && message.attachments.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final f in message.attachments)
+                    _AttachmentChip(file: f),
+                ],
+              ),
+            ),
           const SizedBox(height: 3),
           Row(
             mainAxisSize: MainAxisSize.min,

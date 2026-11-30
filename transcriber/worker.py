@@ -72,6 +72,7 @@ except Exception as _e:  # noqa: BLE001 - the worker still transcribes without i
 try:
     import bot_chat
     import bot_data
+    import bot_files
     import briefing
     import bot_tools
 except Exception as _e:  # noqa: BLE001
@@ -778,6 +779,32 @@ async def speak_reply(sb: AsyncClient, text: str, chat: dict, chat_id: str,
 TODO_COLUMNS = "title, is_completed, category_id, sort_order, created_at, completed_at, today_on"
 
 
+async def chat_files(sb: AsyncClient, user_id: str, chat_id: str, llm, name: str,
+                     args: dict, attachments: list[dict]) -> str:
+    """bot_tools.FILES: documents and slides (bot_files.py). The writing is a
+    separate call to the same model; outputs are attached to the reply."""
+    try:
+        if name == "list_files":
+            return await bot_files.list_text(sb, user_id)
+        log(f"Chat: {name} {args.get('title') or args.get('file') or ''}...")
+        if name in ("create_document", "create_slides"):
+            kind = "document" if name == "create_document" else "slides"
+            text, files = await bot_files.create(sb, user_id, chat_id, llm, kind,
+                                                 args.get("title") or "", args.get("brief") or "")
+        else:
+            text, files = await bot_files.edit(sb, user_id, llm, args.get("file") or "",
+                                               args.get("instructions") or "")
+        attachments.extend(files)
+        log(f"Chat: {text}")
+        return text
+    except bot_files.FileError as e:
+        return f"Não consegui gerar o arquivo: {e}"
+    except Exception as e:  # noqa: BLE001
+        if table_missing(e):
+            return "Documentos ainda não ativados (falta a migração 052 no Supabase)."
+        raise
+
+
 async def chat_read(sb: AsyncClient, user_id: str, name: str, args: dict) -> str:
     """bot_tools.READS: pantry, recipes, trends, news (bot_data.py)."""
     if name == "get_pantry":
@@ -933,6 +960,7 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
     global _bot_last_used
     msg_id = msg["id"]
     actions: list[dict] = []
+    attachments: list[dict] = []
     claimed = await (
         sb.table(BOT_TABLE).update({"status": "processing", "updated_at": now_iso()})
         .eq("id", msg_id).eq("status", "requested").execute()
@@ -990,7 +1018,10 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
             act=act, categories=[c["name"] for c in cats.data],
             habits=habits[0],
             get_habits=lambda: bot_tools.habits_text(habits[0], habits[1], today),
-            read=lambda name, args: on_loop(chat_read(sb, chat["user_id"], name, args), 60))
+            read=lambda name, args: on_loop(chat_read(sb, chat["user_id"], name, args), 60),
+            files=lambda name, args: on_loop(chat_files(
+                sb, chat["user_id"], msg["chat_id"], llm, name, args, attachments),
+                bot_files.BUILD_TIMEOUT * 3))
         try:
             text = await asyncio.to_thread(
                 bot_chat.answer, llm, history.data, None, spoken, ctx, on_tool)
@@ -1020,7 +1051,10 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
             **audio,
         }
         # Newest schema first: actions (050), model (049).
-        attempts = [{**reply, "model": model, "actions": actions or None},
+        # Newest schema first: attachments (052), actions (050), model (049).
+        attempts = [{**reply, "model": model, "actions": actions or None,
+                     "attachments": attachments or None},
+                    {**reply, "model": model, "actions": actions or None},
                     {**reply, "model": model}, reply]
         for i, row in enumerate(attempts):
             try:

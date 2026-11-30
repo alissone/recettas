@@ -271,6 +271,10 @@ class BotChatRepository {
     return url;
   }
 
+  /// Signed URL of a document/deck the assistant attached (migration 052).
+  Future<String> fileUrl(String path) =>
+      _client.storage.from('bot-files').createSignedUrl(path, 3600);
+
   Future<void> retry(String messageId) => _client
       .from('bot_messages')
       .update({'status': 'requested', 'error_message': null})

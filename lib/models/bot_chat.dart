@@ -78,6 +78,9 @@ class BotMessage {
   /// (migration 050), each undoable.
   final List<BotAction> actions;
 
+  /// Replies: documents / slide decks it made (migration 052).
+  final List<BotAttachment> attachments;
+
   BotMessage({
     required this.id,
     required this.chatId,
@@ -91,6 +94,7 @@ class BotMessage {
     this.audioSeconds,
     this.model,
     this.actions = const [],
+    this.attachments = const [],
   });
 
   factory BotMessage.fromJson(Map<String, dynamic> json) => BotMessage(
@@ -109,6 +113,10 @@ class BotMessage {
       for (final a in (json['actions'] as List?) ?? const [])
         if (a is Map) BotAction.fromJson(Map<String, dynamic>.from(a)),
     ],
+    attachments: [
+      for (final a in (json['attachments'] as List?) ?? const [])
+        if (a is Map) BotAttachment.fromJson(Map<String, dynamic>.from(a)),
+    ],
   );
 
   bool get isMine => role == 'user';
@@ -118,6 +126,34 @@ class BotMessage {
 
   /// A voice question the PC hasn't transcribed yet.
   bool get isTranscribing => hasAudio && isMine && content.trim().isEmpty;
+}
+
+/// A file a reply carries (transcriber/bot_files.py): one output of a
+/// document or slide deck, in the private bot-files bucket.
+class BotAttachment {
+  final String fileId;
+
+  /// 'pdf', 'html' or 'json'.
+  final String format;
+  final String name;
+  final String path;
+  final int version;
+
+  BotAttachment({
+    required this.fileId,
+    required this.format,
+    required this.name,
+    required this.path,
+    required this.version,
+  });
+
+  factory BotAttachment.fromJson(Map<String, dynamic> json) => BotAttachment(
+    fileId: '${json['file_id'] ?? ''}',
+    format: '${json['format'] ?? 'pdf'}',
+    name: '${json['name'] ?? 'arquivo'}',
+    path: '${json['path'] ?? ''}',
+    version: (json['version'] as num?)?.toInt() ?? 1,
+  );
 }
 
 /// Something a reply saved in the app (a todo, event, purchase...), same

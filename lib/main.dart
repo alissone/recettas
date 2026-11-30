@@ -32,6 +32,8 @@ void main() async {
         await TodoRepository.instance.getTodos(),
         await TodoRepository.instance.getCategories(),
       );
+  // Undoing a todo the assistant created: pull the server's list again.
+  BotChatRepository.afterUndo = TodoRepository.instance.sync;
 
   // Recordings live on disk, which the web build doesn't have.
   if (!kIsWeb) unawaited(VoiceNoteRepository.instance.init());

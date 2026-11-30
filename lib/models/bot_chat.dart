@@ -74,6 +74,10 @@ class BotMessage {
   /// Replies: the model that wrote it (migration 049).
   final String? model;
 
+  /// Replies: what it saved in the app through the chat tools
+  /// (migration 050), each undoable.
+  final List<BotAction> actions;
+
   BotMessage({
     required this.id,
     required this.chatId,
@@ -86,6 +90,7 @@ class BotMessage {
     this.audioPath,
     this.audioSeconds,
     this.model,
+    this.actions = const [],
   });
 
   factory BotMessage.fromJson(Map<String, dynamic> json) => BotMessage(
@@ -100,6 +105,10 @@ class BotMessage {
     audioPath: json['audio_path'],
     audioSeconds: (json['audio_seconds'] as num?)?.toDouble(),
     model: json['model'],
+    actions: [
+      for (final a in (json['actions'] as List?) ?? const [])
+        if (a is Map) BotAction.fromJson(Map<String, dynamic>.from(a)),
+    ],
   );
 
   bool get isMine => role == 'user';
@@ -109,6 +118,44 @@ class BotMessage {
 
   /// A voice question the PC hasn't transcribed yet.
   bool get isTranscribing => hasAudio && isMine && content.trim().isEmpty;
+}
+
+/// Something a reply saved in the app (a todo, event, purchase...), same
+/// shape as the voice-note assistant's actions. [rows] are what to delete
+/// to undo it.
+class BotAction {
+  final String id;
+  final String tool;
+  final String summary;
+
+  /// 'done', 'undone' or 'error'.
+  final String status;
+  final List<({String table, String id})> rows;
+  final Map<String, dynamic> raw;
+
+  BotAction({
+    required this.id,
+    required this.tool,
+    required this.summary,
+    required this.status,
+    required this.rows,
+    required this.raw,
+  });
+
+  factory BotAction.fromJson(Map<String, dynamic> json) => BotAction(
+    id: (json['id'] ?? '').toString(),
+    tool: (json['tool'] ?? '').toString(),
+    summary: (json['summary'] ?? '').toString(),
+    status: (json['status'] ?? 'done').toString(),
+    rows: [
+      for (final r in (json['rows'] as List?) ?? const [])
+        if (r is Map) (table: '${r['table']}', id: '${r['id']}'),
+    ],
+    raw: json,
+  );
+
+  bool get isDone => status == 'done';
+  bool get isUndone => status == 'undone';
 }
 
 /// Speech to text for a chat's voice messages. Stored as
@@ -131,8 +178,10 @@ enum SttEngine {
   }
 }
 
-/// Local models the PC can answer with (C:\dev\locallama). Must match
-/// BOT_MODELS in transcriber/bot_chat.py.
+/// Models the assistant can use: local ones on the PC (C:\dev\locallama)
+/// or Claude through the API. One choice for the whole app
+/// (profiles.assistant_model, migration 050). Must match BOT_MODELS in
+/// transcriber/bot_chat.py.
 class BotModel {
   final String id;
   final String name;
@@ -158,7 +207,13 @@ class BotModel {
     BotModel(
       'qwen3.8-flash-next',
       'Qwen 3.8 Flash Next',
-      'MoE 125B via Strata · o melhor; precisa do Strata no PC',
+      'MoE 125B via Strata · o melhor local; precisa do Strata no PC',
+    ),
+    BotModel(
+      'claude',
+      'Claude',
+      'Na nuvem (API da Anthropic) · o mais esperto, sem usar a GPU; '
+          'sem internet, responde o 9B',
     ),
   ];
 

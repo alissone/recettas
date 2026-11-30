@@ -129,7 +129,7 @@ class _JobReplyScreenState extends State<JobReplyScreen> {
         _instructionsCtrl.clear();
       });
       FocusScope.of(context).unfocus();
-      _toast('Pedido enviado ao Claude');
+      _toast('Pedido enviado ao assistente');
     } catch (e) {
       if (mounted) _toast('Erro ao enviar: $e');
     } finally {
@@ -264,7 +264,7 @@ class _JobReplyScreenState extends State<JobReplyScreen> {
           const Text('Nova mensagem', style: AppTheme.sectionTitle),
           const SizedBox(height: 4),
           const Text(
-              'O Claude responde pelo transcriber no PC, que precisa estar ligado.',
+              'O assistente (o modelo escolhido no chat do assistente) responde pelo transcriber no PC, que precisa estar ligado.',
               style: AppTheme.caption),
           const SizedBox(height: 12),
           SegmentedButton<JobReplyChannel>(
@@ -326,7 +326,7 @@ class _JobReplyScreenState extends State<JobReplyScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.auto_awesome, size: 18),
-            label: const Text('Pedir resposta ao Claude'),
+            label: const Text('Pedir resposta ao assistente'),
           ),
         ],
       ),
@@ -370,7 +370,7 @@ class _JobReplyScreenState extends State<JobReplyScreen> {
     final expanded = _expanded.contains(item.id);
     final statusText = switch (item.status) {
       JobReplyStatus.requested => 'Aguardando o PC...',
-      JobReplyStatus.processing => 'Escrevendo com Claude...',
+      JobReplyStatus.processing => 'Escrevendo a resposta...',
       JobReplyStatus.error => 'Erro: ${item.errorMessage ?? 'desconhecido'}',
       JobReplyStatus.done => null,
     };

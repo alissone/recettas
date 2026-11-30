@@ -10,6 +10,12 @@
     C:\\dev\\Summaries\\summaries      newer ones, recording_YYYYMMDD_HHMMSS_summary.md,
                                       transcript in ..\\transcripts\\recording_*.txt
   (MEETING_DIRS / TRANSCRIPTS_DIR in .env override them.)
+- add_todos, create_event, add_shopping_items, add_expenses, log_sleep: the
+  voice-note assistant's actions (agent.py), without its confidence field:
+  in the chat the user asks explicitly. save_pantry: what's in the kitchen
+  (pantry_items, same as the "Cozinha" button on a voice note). worker.py
+  checks and runs them (ToolContext.act) and keeps them on the reply so the
+  app can undo them.
 
 Try it without the app:
 
@@ -21,13 +27,14 @@ Try it without the app:
 from __future__ import annotations
 
 import argparse
+import copy
 import os
 import re
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import agent  # loads .env and puts C:\dev\locallama on sys.path
 from locallm import tool
@@ -410,13 +417,60 @@ def todos_text(rows: list[dict], categories: dict[str, str], now: datetime | Non
 # --- Dispatch ---
 
 
-def run(name: str, args: dict, get_todos) -> str:
-    """Execute one tool call; get_todos(order, limit) is supplied by the worker."""
+# --- Actions (run by worker.py) ---
+
+ACTIONS = {"add_todos", "create_event", "add_shopping_items", "add_expenses", "log_sleep",
+           "save_pantry"}
+
+SAVE_PANTRY = tool(
+    "save_pantry",
+    "Guarda o que o usuário tem na cozinha/despensa agora (ingredientes, comidas), para as "
+    "receitas. Só quando ele listar o que TEM em casa, não o que precisa comprar.",
+    {"items": {"type": "array",
+               "items": {"type": "object",
+                         "properties": {"nome": {"type": "string"},
+                                        "quantidade": {"type": "string",
+                                                       "description": "Se dita; senão omita"}},
+                         "required": ["nome"]}}})
+
+
+def action_tools(categories: list[str]) -> list[dict]:
+    """agent.py's tools minus confidence, plus save_pantry."""
+    out = []
+    for t in agent.build_tools(categories):
+        t = copy.deepcopy(t)
+        params = t["function"]["parameters"]
+        params["properties"].pop("confidence", None)
+        params["required"] = [r for r in params.get("required", []) if r != "confidence"]
+        out.append(t)
+    return out + [SAVE_PANTRY]
+
+
+@dataclass
+class ToolContext:
+    """What the worker plugs in. get_todos(order, limit) -> text; act(name,
+    args) -> text for the model (what was done, or why not). Without act the
+    model only gets the read-only tools."""
+    get_todos: Callable[[str, int], str] = (
+        lambda *_: "A lista de afazeres não está disponível agora.")
+    act: Callable[[str, dict], str] | None = None
+    categories: list[str] = field(default_factory=list)
+
+    def tools(self) -> list[dict]:
+        return TOOLS + (action_tools(self.categories) if self.act else [])
+
+
+def run(name: str, args: dict, ctx: ToolContext) -> str:
+    """Execute one tool call."""
     args = args if isinstance(args, dict) else {}
     try:
+        if name in ACTIONS:
+            if ctx.act is None:
+                return "Não dá para alterar o app por aqui agora."
+            return ctx.act(name, args)
         if name == "get_todos":
             order = "oldest" if args.get("order") == "oldest" else "app"
-            return get_todos(order, args.get("limit") or 40)
+            return ctx.get_todos(order, args.get("limit") or 40)
         if name == "list_meetings":
             return list_meetings(args.get("date") or "", args.get("days_back") or 0,
                                  args.get("query") or "")

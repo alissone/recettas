@@ -98,7 +98,7 @@ class _MoreScreenState extends State<MoreScreen> {
             _buildUtilityTile(
               icon: Icons.work_outline,
               title: 'Responder recrutador',
-              subtitle: 'Claude escreve a resposta para e-mails e LinkedIn',
+              subtitle: 'O assistente escreve a resposta para e-mails e LinkedIn',
               screen: const JobReplyScreen(),
             ),
             _buildUtilityTile(

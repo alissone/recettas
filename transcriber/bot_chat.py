@@ -32,10 +32,13 @@ from locallm import LocalLLM
 
 # Default model, and the fallback when the chat's own choice won't start.
 BOT_MODEL = os.environ.get("BOT_MODEL") or agent.AGENT_MODEL
-# What the app can pick per chat (bot_chats.model, migration 049); must
-# match lib/models/bot_chat.dart and C:\dev\locallama\locallm.py MODELS.
+# What the app can pick (profiles.assistant_model, migration 050; used by
+# every LLM task in worker.py). "claude" is the Anthropic API (claude_llm.py),
+# the rest are C:\dev\locallama models. Must match lib/models/bot_chat.dart
+# and locallm.py MODELS.
+CLAUDE = "claude"
 BOT_MODELS = ["qwen3.5-9b", "gemma4-12b", "qwen3.6-35b-a3b", "qwen3.8-27b",
-              "qwen3.8-flash-next"]
+              "qwen3.8-flash-next", CLAUDE]
 BOT_CTX = int(os.environ.get("BOT_CTX") or 16384)
 # "", "low", "medium", "high": thinking answers better but takes longer.
 BOT_THINK = os.environ.get("BOT_THINK") or ""
@@ -70,14 +73,22 @@ com X", "minhas reuniões da semana": primeiro list_meetings (por data, últimos
 dias ou palavra-chave), depois read_meeting com o id. Se várias reuniões \
 forem relevantes, leia cada uma (até 3) antes de responder. Transcrição só se \
 ele pedir detalhes que o resumo não tem.
+- Você também pode registrar coisas no app quando ele pedir: add_todos \
+(tarefas sem data), create_event (lembrete/compromisso num dia), \
+add_shopping_items (o que ainda precisa comprar), add_expenses (o que ele já \
+gastou, com valor), log_sleep (dormiu/acordou) e save_pantry (o que tem na \
+cozinha). Só registre o que ele pediu ou afirmou claramente; se faltar algo \
+essencial (o valor de um gasto, o dia de um evento), pergunte antes. Datas: \
+escreva o dia como ele falou, em inglês ("tomorrow", "friday", "25"). Depois \
+diga em uma frase o que foi feito; dá para desfazer pelo app.
 - Afazeres: a ordem do app importa (mais acima = mais importante); "fixado \
 para hoje" foi marcado para hoje e "!" no fim indica urgência (até "!!!!"). A \
 data de criação ajuda a ver o que está parado há tempo.
 - Às vezes a mensagem já vem com dados anexados entre <dados> e </dados> (por \
 exemplo a lista de afazeres): aí não precisa chamar a ferramenta de novo.
 - Nunca invente itens, reuniões ou datas que não vieram dos dados.
-- Você não consegue alterar nada no app por aqui; se ele pedir para criar \
-tarefas, gastos etc., diga que dá para fazer pelas notas de voz."""
+- Você não consegue apagar nem editar o que já existe no app; para isso ele \
+usa o próprio app."""
 
 
 def user_text(msg: dict) -> str:
@@ -129,19 +140,20 @@ MAX_TOOL_ROUNDS = 5
 
 
 def answer(llm: LocalLLM, history: list[dict], now: datetime | None = None,
-           spoken: bool = False, get_todos: Callable[[str, int], str] | None = None,
+           spoken: bool = False, ctx: bot_tools.ToolContext | None = None,
            on_tool: Callable[[str, dict], None] | None = None) -> str:
     """Answer the last message, letting the model call bot_tools first.
-    get_todos is supplied by the worker (it reads Supabase); without it the
-    tool says the list is unavailable."""
+    llm: a LocalLLM or a claude_llm.ClaudeLLM. ctx is supplied by the worker
+    (todos from Supabase, actions); without it only meetings work."""
     messages = build_messages(history, now or datetime.now().astimezone(), spoken)
-    todos = get_todos or (lambda *_: "A lista de afazeres não está disponível agora.")
+    ctx = ctx or bot_tools.ToolContext()
+    tools = ctx.tools()
     for round_ in range(MAX_TOOL_ROUNDS + 1):
         last = round_ == MAX_TOOL_ROUNDS
         reply = llm.complete(
             messages,
             # Last round: no tools, so it has to answer with what it has.
-            tools=None if last else bot_tools.TOOLS,
+            tools=None if last else tools,
             think=BOT_THINK or False,
             max_tokens=BOT_MAX_TOKENS,
         )
@@ -155,12 +167,15 @@ def answer(llm: LocalLLM, history: list[dict], now: datetime | None = None,
                             "function": {"name": c.name,
                                          "arguments": json.dumps(c.arguments, ensure_ascii=False)}}
                            for cid, c in calls],
+            # Claude's own blocks (thinking included) go back unchanged.
+            **({"_claude": reply.raw["claude_content"]}
+               if isinstance(reply.raw, dict) and reply.raw.get("claude_content") else {}),
         })
         for cid, c in calls:
             if on_tool:
                 on_tool(c.name, c.arguments)
             messages.append({"role": "tool", "tool_call_id": cid,
-                             "content": bot_tools.run(c.name, c.arguments, todos)})
+                             "content": bot_tools.run(c.name, c.arguments, ctx)})
     text = reply.content.strip()
     if not text:
         raise RuntimeError("o modelo respondeu vazio")
@@ -172,7 +187,9 @@ def pick_model(name: str | None) -> str:
 
 
 def server(name: str | None = None) -> agent.ModelServer:
-    return agent.ModelServer(pick_model(name), ctx=BOT_CTX, timeout=600)
+    """A local model's server (CLAUDE gets the default local one)."""
+    name = pick_model(name)
+    return agent.ModelServer(BOT_MODEL if name == CLAUDE else name, ctx=BOT_CTX, timeout=600)
 
 
 def main() -> None:
@@ -182,9 +199,15 @@ def main() -> None:
         model, args = args[1], args[2:]
     if not args:
         sys.exit('uso: bot_chat.py [--model qwen3.6-35b-a3b] "mensagem"')
+    history = [{"role": "user", "content": " ".join(args)}]
+    if pick_model(model) == CLAUDE:
+        import anthropic
+        from claude_llm import ClaudeLLM
+        print(answer(ClaudeLLM(anthropic.Anthropic()), history))
+        return
     srv = server(model)
     try:
-        print(answer(srv.start(), [{"role": "user", "content": " ".join(args)}]))
+        print(answer(srv.start(), history))
     finally:
         srv.stop()
 

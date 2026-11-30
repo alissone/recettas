@@ -166,7 +166,7 @@ class _VoiceNotesScreenState extends State<VoiceNotesScreen> {
       builder: (_) => AlertDialog(
         backgroundColor: AppTheme.creamBackground,
         title: const Text('Excluir nota?', style: AppTheme.sectionTitle),
-        content: const Text('A transcrição e os resultados do Claude serão '
+        content: const Text('A transcrição e os resultados do assistente serão '
             'apagados. Gastos e itens já adicionados continuam nas listas.'),
         actions: [
           TextButton(
@@ -415,7 +415,7 @@ class _VoiceNotesScreenState extends State<VoiceNotesScreen> {
             const SizedBox(height: 10),
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 6),
-              child: Text('Com Claude',
+              child: Text('Com o assistente',
                   style: AppTheme.caption.copyWith(
                       fontWeight: FontWeight.w600,
                       color: AppTheme.mediumBrown)),
@@ -596,7 +596,7 @@ class _VoiceNotesScreenState extends State<VoiceNotesScreen> {
     final subtitle = switch (status) {
       null => hint,
       VoiceTaskStatus.requested => 'Pedido, aguardando o PC...',
-      VoiceTaskStatus.processing => 'Processando com Claude...',
+      VoiceTaskStatus.processing => 'Processando no PC...',
       VoiceTaskStatus.error => 'Erro: ${note.errorMessage ?? 'desconhecido'}'
           ' - toque para tentar de novo',
       VoiceTaskStatus.done => null,

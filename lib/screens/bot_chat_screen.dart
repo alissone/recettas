@@ -62,6 +62,10 @@ class _BotChatScreenState extends State<BotChatScreen> {
   @override
   void initState() {
     super.initState();
+    // The model is one choice for the whole app (migration 050).
+    _repo.assistantModel().then((m) {
+      if (m != null && mounted) setState(() => _model = BotModel.byId(m).id);
+    });
     _subscription = _repo
         .streamMessages(widget.chat.id)
         .listen(
@@ -171,8 +175,11 @@ class _BotChatScreenState extends State<BotChatScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                 child: Text(
-                  'Roda no seu PC. Trocar de modelo carrega o novo na próxima '
-                  'pergunta; se ele não subir, responde o 9B.',
+                  'Vale para o app todo: este chat, o assistente das notas '
+                  'de voz e os botões delas (resumo, compras, gastos, '
+                  'cozinha) e as respostas a recrutador. Os locais rodam no '
+                  'seu PC; o Claude usa a API. Se o escolhido não subir (ou '
+                  'sem internet, no caso do Claude), responde o 9B.',
                   style: AppTheme.caption.copyWith(fontWeight: FontWeight.w400),
                 ),
               ),
@@ -203,7 +210,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
       await _repo.setModel(widget.chat.id, picked);
     } catch (e) {
       if (mounted) setState(() => _model = before);
-      _snack('Não foi possível mudar (rodou a migração 049?): $e');
+      _snack('Não foi possível mudar (rodou a migração 050?): $e');
     }
   }
 
@@ -723,6 +730,110 @@ class _Typing extends StatelessWidget {
   }
 }
 
+/// One thing a reply saved in the app ("Afazer: Comprar pilhas"), with
+/// Desfazer.
+class _ActionLine extends StatefulWidget {
+  final BotMessage reply;
+  final BotAction action;
+
+  const _ActionLine({required this.reply, required this.action});
+
+  @override
+  State<_ActionLine> createState() => _ActionLineState();
+}
+
+class _ActionLineState extends State<_ActionLine> {
+  bool _busy = false;
+
+  static const _icons = {
+    'add_todos': Icons.check_box_outlined,
+    'create_event': Icons.event_outlined,
+    'add_shopping_items': Icons.shopping_cart_outlined,
+    'add_expenses': Icons.payments_outlined,
+    'log_sleep': Icons.bedtime_outlined,
+    'save_pantry': Icons.kitchen_outlined,
+  };
+
+  Future<void> _undo() async {
+    setState(() => _busy = true);
+    try {
+      await BotChatRepository.instance.undoAction(widget.reply, widget.action);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Não deu para desfazer: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final a = widget.action;
+    final undone = a.isUndone;
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.fromLTRB(8, 2, 2, 2),
+      decoration: BoxDecoration(
+        color: AppTheme.creamBackground,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            _icons[a.tool] ?? Icons.bolt_outlined,
+            size: 16,
+            color: undone ? AppTheme.mediumBrown : AppTheme.primaryOrange,
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              a.summary,
+              style: TextStyle(
+                fontSize: 13,
+                color: undone ? AppTheme.mediumBrown : AppTheme.darkBrown,
+                decoration: undone ? TextDecoration.lineThrough : null,
+              ),
+            ),
+          ),
+          if (a.isDone)
+            _busy
+                ? const Padding(
+                    padding: EdgeInsets.all(10),
+                    child: SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                : TextButton(
+                    onPressed: _undo,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      foregroundColor: AppTheme.primaryOrange,
+                    ),
+                    child: const Text('Desfazer'),
+                  )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              child: Text(
+                undone ? 'desfeito' : 'erro',
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppTheme.mediumBrown,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _BotBubble extends StatelessWidget {
   final BotMessage message;
   final VoidCallback onShowContext;
@@ -838,6 +949,9 @@ class _BotBubble extends StatelessWidget {
                     ),
                   ),
             ),
+          if (!mine && message.actions.isNotEmpty)
+            for (final a in message.actions)
+              _ActionLine(reply: message, action: a),
           const SizedBox(height: 3),
           Row(
             mainAxisSize: MainAxisSize.min,

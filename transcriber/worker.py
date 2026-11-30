@@ -22,6 +22,12 @@ Afazeres, events, Sono. agent_status: 'requested' runs it, 'apply' carries
 out what the app confirmed or asked to undo. If the local model is down the
 note just keeps its transcript (agent_status = 'error').
 
+Model: every LLM task here (chat, the voice-note assistant, the note
+buttons, recruiter replies) uses the model picked in the app's assistant
+chat (profiles.assistant_model, migration 050): Claude via the API
+(claude_llm.py) or a local one, kept loaded for BOT_IDLE_SECONDS and
+unloaded before WhisperX. Default and fallback: BOT_MODEL (9B).
+
 Bot chats (Chat tab -> robot button, migrations/047): user messages in
 bot_messages with status 'requested' are answered by the same local model
 (bot_chat.py), which then stays loaded for BOT_IDLE_SECONDS so a
@@ -68,6 +74,12 @@ try:
 except Exception as _e:  # noqa: BLE001
     print(f"Chat com o assistente indisponível: {_e}", flush=True)
     bot_chat = None
+
+try:
+    from claude_llm import ClaudeLLM
+except Exception as _e:  # noqa: BLE001 - local models still work
+    print(f"Claude indisponível: {_e}", flush=True)
+    ClaudeLLM = None
 
 try:
     import speech  # Parakeet + Kokoro for voice messages in the chat
@@ -145,7 +157,6 @@ JOB_REPLY_SCHEMA = {
 WEEKDAYS_PT = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira",
                "sexta-feira", "sábado", "domingo"]
 # Models that accept the server-side refusal fallback ("default" routing).
-FALLBACK_MODELS = {"claude-opus-5-5", "claude-opus-5", "claude-fable-5-1"}
 ERROR_TAIL_CHARS = 500
 MIN_AUDIO_BYTES = 1024
 
@@ -239,28 +250,33 @@ async def transcribe_note(sb: AsyncClient, note: dict) -> None:
 # --- Claude tasks (summary, shopping list, expenses) ---
 
 
-def ask_claude(client: anthropic.Anthropic, system: str, content: str,
-               effort: str = "low", json_schema: dict | None = None) -> str:
-    """One Claude request (blocking); returns the response text."""
-    extra = {}
-    if CLAUDE_MODEL in FALLBACK_MODELS:
-        extra = {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
-    output_config: dict = {"effort": effort}
+async def ask(sb: AsyncClient, user_id: str, system: str, content: str,
+              effort: str = "low", json_schema: dict | None = None) -> str:
+    """One request to the user's assistant model (Modelo do assistente in
+    the app: Claude or a local one); returns the response text."""
+    global _bot_last_used
+    llm, name = await assistant_llm(await assistant_model(sb, user_id), effort)
+    fmt = None
     if json_schema:
-        output_config["format"] = {"type": "json_schema", "schema": json_schema}
-    response = client.beta.messages.create(
-        model=CLAUDE_MODEL,
-        max_tokens=16000,
-        system=system,
-        output_config=output_config,
-        messages=[{"role": "user", "content": content}],
-        **extra,
-    )
-    if response.stop_reason == "refusal":
-        raise RuntimeError("Claude recusou o pedido")
-    if response.stop_reason == "max_tokens":
-        raise RuntimeError("Resposta do Claude cortada (max_tokens)")
-    return "\n".join(b.text for b in response.content if b.type == "text").strip()
+        fmt = {"type": "json_schema", "json_schema": {"name": "output", "schema": json_schema,
+                                                      "strict": True}}
+        # The prompts describe the fields but not the wrapper; without this
+        # the local models, held to the schema, tend to close {"itens": []}.
+        system += ("\n\nResponda só com um JSON que siga este schema:\n"
+                   + json.dumps(json_schema, ensure_ascii=False))
+    try:
+        reply = await asyncio.to_thread(
+            llm.complete, [{"role": "system", "content": system},
+                           {"role": "user", "content": content}],
+            response_format=fmt, max_tokens=bot_chat.BOT_MAX_TOKENS * 2)
+    except LocalLLMError as e:
+        raise RuntimeError(f"{name} não respondeu: {e}") from e
+    finally:
+        _bot_last_used = time.monotonic()
+    text = reply.content.strip()
+    if not text:
+        raise RuntimeError(f"{name} respondeu vazio")
+    return text
 
 
 def transcript_message(note: dict) -> str:
@@ -268,12 +284,12 @@ def transcript_message(note: dict) -> str:
 
 
 async def summary_work(sb: AsyncClient, client: anthropic.Anthropic, note: dict) -> dict:
-    text = await asyncio.to_thread(ask_claude, client, SUMMARY_PROMPT, transcript_message(note))
+    text = await ask(sb, note["user_id"], SUMMARY_PROMPT, transcript_message(note))
     return {"summary": text}
 
 
 async def shopping_work(sb: AsyncClient, client: anthropic.Anthropic, note: dict) -> dict:
-    text = await asyncio.to_thread(ask_claude, client, SHOPPING_PROMPT, transcript_message(note))
+    text = await ask(sb, note["user_id"], SHOPPING_PROMPT, transcript_message(note))
     return {"shopping": text}
 
 
@@ -332,8 +348,7 @@ async def expenses_work(sb: AsyncClient, client: anthropic.Anthropic, note: dict
         f"Categorias: {', '.join(c['name'] for c in cats.data) or '(nenhuma)'}\n\n"
         + transcript_message(note)
     )
-    text = await asyncio.to_thread(
-        ask_claude, client, EXPENSES_PROMPT, context, "medium", EXPENSES_SCHEMA)
+    text = await ask(sb, note["user_id"], EXPENSES_PROMPT, context, "medium", EXPENSES_SCHEMA)
     items = []
     for it in json.loads(text)["itens"]:
         valor = round(float(it.get("valor") or 0), 2)
@@ -371,8 +386,8 @@ async def pantry_work(sb: AsyncClient, client: anthropic.Anthropic, note: dict) 
     """Save the ingredients said in the note as that day's pantry."""
     note_id = note["id"]
     recorded = datetime.fromisoformat(note["recorded_at"]).astimezone().date()
-    text = await asyncio.to_thread(
-        ask_claude, client, PANTRY_PROMPT, transcript_message(note), "low", PANTRY_SCHEMA)
+    text = await ask(sb, note["user_id"], PANTRY_PROMPT, transcript_message(note), "low",
+                     PANTRY_SCHEMA)
     items, seen = [], set()
     for it in json.loads(text)["itens"]:
         name = (it.get("nome") or "").strip()
@@ -420,27 +435,24 @@ def api_error_message(e: Exception) -> str:
 # --- Local assistant (agent.py) ---
 
 async def run_agents(sb: AsyncClient, notes: list[dict]) -> None:
-    """Run the assistant on a batch of notes. The local model is loaded only
-    if some note needs it and unloaded right after, so it is never in VRAM
-    while WhisperX runs (both happen in this one loop, one after the other)."""
-    server = None
-    if any(n["agent_status"] == "requested" for n in notes):
-        server = agent.ModelServer()
-        log(f"Carregando modelo local ({agent.AGENT_MODEL})...")
-        try:
-            await asyncio.to_thread(server.start)
-        except LocalLLMError as e:
-            log(f"Modelo local não subiu: {e}")  # each note reports it below
-    try:
-        for note in notes:
-            await run_agent(sb, note, server.llm if server else None)
-    finally:
-        if server:
-            await asyncio.to_thread(server.stop)
-            log("Modelo local descarregado")
+    """Run the assistant on a batch of notes with each user's assistant model
+    (the one picked in the app's assistant chat). A local model stays loaded
+    for BOT_IDLE_SECONDS like the chat's, and is unloaded before WhisperX
+    (both happen in this one loop, one after the other)."""
+    global _bot_last_used
+    for note in notes:
+        llm = name = None
+        if note["agent_status"] == "requested":
+            try:
+                llm, name = await assistant_llm(
+                    await assistant_model(sb, note["user_id"]), effort="medium")
+            except Exception as e:  # noqa: BLE001 - reported on the note below
+                name = str(e)
+        await run_agent(sb, note, llm, name)
+        _bot_last_used = time.monotonic()
 
 
-async def run_agent(sb: AsyncClient, note: dict, llm) -> None:
+async def run_agent(sb: AsyncClient, note: dict, llm, model: str | None = None) -> None:
     """Plan and run actions for a note ('requested'), or apply what the app
     confirmed / asked to undo ('apply')."""
     note_id, mode = note["id"], note["agent_status"]
@@ -460,14 +472,15 @@ async def run_agent(sb: AsyncClient, note: dict, llm) -> None:
             for a in actions:
                 if a.get("status") == "done":
                     await agent.undo(sb, a)
-            log(f"Assistente lendo {note_id}...")
+            if llm is None:
+                raise RuntimeError(f"Modelo do assistente não subiu: {model}")
+            log(f"Assistente lendo {note_id} ({model})...")
             try:
                 result = await asyncio.to_thread(
                     agent.plan, llm, note.get("transcript") or "", recorded,
                     note.get("language") or WHISPER_LANGUAGE, [c["name"] for c in cats.data])
             except LocalLLMError as e:
-                raise RuntimeError(
-                    f"Modelo local ({agent.AGENT_MODEL}) não respondeu: {e}") from e
+                raise RuntimeError(f"Modelo ({model}) não respondeu: {e}") from e
             actions = result.actions
         for a in actions:
             if a.get("status") == "confirmed":
@@ -524,9 +537,8 @@ async def job_reply_task(sb: AsyncClient, client: anthropic.Anthropic, row: dict
         return
     log(f"Respondendo recrutador {row_id}...")
     try:
-        text = await asyncio.to_thread(
-            ask_claude, client, JOB_REPLY_PROMPT, job_reply_message(row),
-            "medium", JOB_REPLY_SCHEMA)
+        text = await ask(sb, row["user_id"], JOB_REPLY_PROMPT, job_reply_message(row),
+                         "medium", JOB_REPLY_SCHEMA)
         out = json.loads(text)
         # Only if still ours: "Cancelar" in the app moves it to 'error'.
         res = await sb.table(JOB_TABLE).update({
@@ -606,10 +618,12 @@ def bot_idle_left() -> float | None:
 
 
 async def bot_llm(wanted: str | None):
-    """The chat's model, loading it if needed (swapping out another one).
+    """A local model, loading it if needed (swapping out another one).
     If it won't start, falls back to the default (9B). Returns (llm, name)."""
     global _bot_server
     name = bot_chat.pick_model(wanted)
+    if name == bot_chat.CLAUDE:
+        name = bot_chat.BOT_MODEL
     if _bot_server is not None and _bot_server.name != name:
         await stop_bot_server()
     if _bot_server is None:
@@ -624,6 +638,53 @@ async def bot_llm(wanted: str | None):
             return await bot_llm(bot_chat.BOT_MODEL)
         _bot_server = srv
     return _bot_server.llm, _bot_server.name
+
+
+_claude_client = None  # set in main()
+_profile_column_warned = False
+
+
+async def assistant_model(sb: AsyncClient, user_id: str, chat_model: str | None = None) -> str:
+    """The model picked in the app's assistant chat (profiles.assistant_model,
+    migration 050); before 050, the chat's own (049); else the default."""
+    global _profile_column_warned
+    picked = None
+    try:
+        res = await sb.table("profiles").select("assistant_model").eq("id", user_id).execute()
+        picked = res.data[0]["assistant_model"] if res.data else None
+    except Exception as e:  # noqa: BLE001
+        if not column_missing(e):
+            raise
+        if not _profile_column_warned:
+            _profile_column_warned = True
+            log("profiles.assistant_model não existe: cada parte usa o modelo padrão "
+                "(rode migrations/050_assistant_model_and_chat_actions.sql)")
+    return bot_chat.pick_model(picked or chat_model)
+
+
+async def assistant_llm(wanted: str | None, effort: str = "low"):
+    """(llm, name) for a model from assistant_model(): Claude through the
+    API (answered by the local default if Claude can't be reached), or a
+    local model via bot_llm()."""
+    if bot_chat.pick_model(wanted) != bot_chat.CLAUDE:
+        return await bot_llm(wanted)
+    if ClaudeLLM is None or _claude_client is None:
+        log("Claude indisponível; usando o modelo local")
+        return await bot_llm(bot_chat.BOT_MODEL)
+    loop = asyncio.get_running_loop()
+
+    def fallback():
+        # Runs in the model's thread; the server lives on the loop.
+        log(f"Claude inacessível; usando {bot_chat.BOT_MODEL}")
+        return asyncio.run_coroutine_threadsafe(
+            bot_llm(bot_chat.BOT_MODEL), loop).result(agent.STRATA_LOAD_SECONDS)[0]
+
+    return ClaudeLLM(_claude_client, effort=effort, fallback=fallback), bot_chat.CLAUDE
+
+
+def answered_by(llm, name: str) -> str:
+    """Model that actually answered (Claude may have fallen back)."""
+    return getattr(llm, "used", None) or name
 
 
 async def process_bot_messages(sb: AsyncClient) -> None:
@@ -731,8 +792,51 @@ async def fetch_todos_text(sb: AsyncClient, user_id: str, order: str = "app",
                                 limit=limit, order=order)
 
 
+async def chat_action(sb: AsyncClient, user_id: str, owner_id: str, cats: list[dict],
+                      name: str, args: dict, actions: list[dict]) -> str:
+    """Run one action tool from the chat (bot_tools.ACTIONS). Same checks and
+    inserts as the voice-note assistant; anything the checks don't like is
+    sent back to the model to ask about instead of being saved. Returns the
+    text the model sees."""
+    now = datetime.now().astimezone()
+    if name == "save_pantry":
+        items, seen = [], set()
+        for it in args.get("items") or []:
+            nome = str((it or {}).get("nome") or "").strip() if isinstance(it, dict) else ""
+            if nome and nome.casefold() not in seen:
+                seen.add(nome.casefold())
+                items.append({"user_id": user_id, "name": nome,
+                              "quantity": str(it.get("quantidade") or "").strip() or None,
+                              "seen_on": now.date().isoformat()})
+        if not items:
+            return "Nada salvo: nenhum item."
+        res = await sb.table("pantry_items").insert(items).execute()
+        summary = f"Cozinha: {agent._list_summary([i['name'] for i in items])}"
+        actions.append({"id": uuid.uuid4().hex[:12], "tool": name, "args": {"items": items},
+                        "summary": summary, "status": "done",
+                        "rows": [{"table": "pantry_items", "id": r["id"]} for r in res.data]})
+        return f"Feito: {summary}"
+    checked = agent.check(name, args, now, [c["name"] for c in cats])
+    if checked is None:
+        return "Nada feito: faltaram dados (itens, valores ou título). Pergunte ao usuário."
+    clean, summary, problems = checked
+    if problems:
+        return (f"Não salvei ({'; '.join(problems)}). Confirme com o usuário e tente de novo "
+                "com os dados corrigidos.")
+    action = {"id": uuid.uuid4().hex[:12], "tool": name, "args": clean, "summary": summary,
+              "status": "done", "rows": []}
+    action["rows"] = await agent.execute(
+        sb, action, {"id": None, "user_id": user_id}, owner_id,
+        {c["name"].casefold(): c["id"] for c in cats})
+    actions.append(action)
+    log(f"Chat: {summary}")
+    return f"Feito: {summary}"
+
+
 async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
+    global _bot_last_used
     msg_id = msg["id"]
+    actions: list[dict] = []
     claimed = await (
         sb.table(BOT_TABLE).update({"status": "processing", "updated_at": now_iso()})
         .eq("id", msg_id).eq("status", "requested").execute()
@@ -753,27 +857,41 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
             await sb.table(BOT_TABLE).update({
                 "content": transcript, "updated_at": now_iso(),
             }).eq("id", msg_id).execute()
-        llm, model = await bot_llm(chat.get("model"))
+        llm, model = await assistant_llm(
+            await assistant_model(sb, chat["user_id"], chat.get("model")))
         history = await (
             sb.table(BOT_TABLE).select("role, content, context, status")
             .eq("chat_id", msg["chat_id"]).lte("created_at", msg["created_at"])
             .order("created_at").execute()
         )
         loop = asyncio.get_running_loop()
+        owner_id = await target_list(sb, chat["user_id"])
+        cats = await (sb.table("purchase_categories").select("id, name")
+                      .eq("user_id", owner_id).execute())
 
-        def get_todos(order: str = "app", limit: int = 40) -> str:
+        def on_loop(coro, timeout: float = 30):
             # Called from the model's thread; the Supabase client lives on the loop.
-            return asyncio.run_coroutine_threadsafe(
-                fetch_todos_text(sb, chat["user_id"], order, limit), loop).result(30)
+            return asyncio.run_coroutine_threadsafe(coro, loop).result(timeout)
+
+        def act(name: str, args: dict) -> str:
+            return on_loop(chat_action(sb, chat["user_id"], owner_id, cats.data, name, args,
+                                       actions))
 
         def on_tool(name: str, args: dict) -> None:
             log(f"Chat: {name}({json.dumps(args, ensure_ascii=False)})")
 
+        ctx = bot_tools.ToolContext(
+            get_todos=lambda order="app", limit=40: on_loop(
+                fetch_todos_text(sb, chat["user_id"], order, limit)),
+            act=act, categories=[c["name"] for c in cats.data])
         try:
             text = await asyncio.to_thread(
-                bot_chat.answer, llm, history.data, None, spoken, get_todos, on_tool)
+                bot_chat.answer, llm, history.data, None, spoken, ctx, on_tool)
         except LocalLLMError as e:
-            raise RuntimeError(f"Modelo local não respondeu: {e}") from e
+            raise RuntimeError(f"Modelo não respondeu: {e}") from e
+        finally:
+            _bot_last_used = time.monotonic()
+        model = answered_by(llm, model)
         reply_id = str(uuid.uuid4())
         # A spoken question gets a spoken answer.
         audio = await speak_reply(sb, text, chat, msg["chat_id"], reply_id) if spoken else {}
@@ -781,6 +899,9 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
         still = await (sb.table(BOT_TABLE).select("id").eq("id", msg_id)
                        .eq("status", "processing").execute())
         if not still.data:
+            # Nobody will see this reply: take back what it did.
+            for a in actions:
+                await agent.undo(sb, a)
             log(f"Chat: cancelado no app {msg_id}")
             return
         reply = {
@@ -791,13 +912,16 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
             "content": text,
             **audio,
         }
-        try:
-            # Which model answered, for the caption in the app (049).
-            await sb.table(BOT_TABLE).insert({**reply, "model": model}).execute()
-        except Exception as e:  # noqa: BLE001
-            if not column_missing(e):
-                raise
-            await sb.table(BOT_TABLE).insert(reply).execute()
+        # Newest schema first: actions (050), model (049).
+        attempts = [{**reply, "model": model, "actions": actions or None},
+                    {**reply, "model": model}, reply]
+        for i, row in enumerate(attempts):
+            try:
+                await sb.table(BOT_TABLE).insert(row).execute()
+                break
+            except Exception as e:  # noqa: BLE001
+                if not column_missing(e) or i == len(attempts) - 1:
+                    raise
         await sb.table(BOT_TABLE).update({
             "status": "done", "error_message": None, "updated_at": now_iso(),
         }).eq("id", msg_id).execute()
@@ -805,6 +929,12 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
             + (f", {audio['audio_seconds']}s de áudio)" if audio else ")"))
     except Exception as e:  # noqa: BLE001 - reported on the message
         log(f"Erro (chat) {msg_id}: {e}")
+        # No reply to undo them from: don't leave half a request saved.
+        for a in actions:
+            try:
+                await agent.undo(sb, a)
+            except Exception as undo_error:  # noqa: BLE001
+                log(f"Chat: não consegui desfazer {a['summary']}: {undo_error}")
         await sb.table(BOT_TABLE).update({
             "status": "error",
             "error_message": str(e)[:ERROR_TAIL_CHARS],
@@ -834,9 +964,6 @@ async def process_pending(sb: AsyncClient, client: anthropic.Anthropic) -> None:
             .in_("agent_status", ["requested", "apply"]).order("updated_at").execute()
         )
         if pending.data:
-            if (any(n["agent_status"] == "requested" for n in pending.data)
-                    and _bot_server is not None and _bot_server.name != agent.AGENT_MODEL):
-                await stop_bot_server()  # one model in VRAM at a time
             await run_agents(sb, pending.data)
 
     await process_bot_messages(sb)
@@ -851,7 +978,7 @@ async def process_pending(sb: AsyncClient, client: anthropic.Anthropic) -> None:
 
     try:
         replies = await (
-            sb.table(JOB_TABLE).select("id, channel, message, job_description, instructions")
+            sb.table(JOB_TABLE).select("id, user_id, channel, message, job_description, instructions")
             .eq("status", "requested").order("updated_at").execute()
         )
     except Exception as e:  # noqa: BLE001
@@ -929,6 +1056,8 @@ async def main() -> None:
     sb = await acreate_client(SUPABASE_URL, SUPABASE_KEY)
     await check_schema(sb)
     client = anthropic.Anthropic()
+    global _claude_client
+    _claude_client = client
     wake = asyncio.Event()
     loop = asyncio.get_running_loop()
 
@@ -954,8 +1083,9 @@ async def main() -> None:
     except Exception as e:  # noqa: BLE001 - polling still works without it
         log(f"Realtime indisponível ({e}); usando só polling a cada {POLL_SECONDS}s")
 
-    log(f"Aguardando notas de voz (whisper {WHISPER_MODEL}, {CLAUDE_MODEL}, assistente "
-        + (agent.AGENT_MODEL if AGENT_ENABLED else "desligado") + ")")
+    log(f"Aguardando notas de voz (whisper {WHISPER_MODEL}; modelo: o escolhido no app, "
+        f"padrão {bot_chat.BOT_MODEL if bot_chat else '-'}, Claude = {CLAUDE_MODEL}"
+        + ("" if AGENT_ENABLED else "; assistente das notas desligado") + ")")
     needs_reset = True
     while True:
         wake.clear()

@@ -34,6 +34,10 @@ class BotChatRepository {
   static Future<(List<Todo>, List<TodoCategory>)> Function() loadTodos =
       _loadTodosFromServer;
 
+  /// Runs after an action is undone, so offline-first lists catch up
+  /// (main.dart: TodoRepository sync). No-op on the web build.
+  static Future<void> Function() afterUndo = () async {};
+
   static Future<(List<Todo>, List<TodoCategory>)> _loadTodosFromServer() async {
     final results = await Future.wait([
       SupabaseService.getOpenTodos(),
@@ -117,8 +121,34 @@ class BotChatRepository {
     await prefs.setString(_voiceKey, voice);
   }
 
+  /// The assistant's model for the whole app (profiles.assistant_model,
+  /// migration 050): chat, voice-note assistant and buttons, recruiter
+  /// replies. Null when unset or before 050.
+  Future<String?> assistantModel() async {
+    try {
+      final row = await _client
+          .from('profiles')
+          .select('assistant_model')
+          .eq('id', _client.auth.currentUser!.id)
+          .maybeSingle();
+      return row?['assistant_model'] as String?;
+    } on PostgrestException {
+      return null;
+    }
+  }
+
+  /// Sets the app-wide model; also kept on the chat (049) so a server
+  /// without 050 still follows it there.
   Future<void> setModel(String chatId, String model) async {
-    await _client.from('bot_chats').update({'model': model}).eq('id', chatId);
+    await _client
+        .from('profiles')
+        .update({'assistant_model': model})
+        .eq('id', _client.auth.currentUser!.id);
+    try {
+      await _client.from('bot_chats').update({'model': model}).eq('id', chatId);
+    } on PostgrestException {
+      // No 049: the profile is what counts anyway.
+    }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_modelKey, model);
   }
@@ -221,6 +251,30 @@ class BotChatRepository {
       .from('bot_messages')
       .update({'status': 'error', 'error_message': 'Cancelado'})
       .eq('id', messageId);
+
+  /// Takes back something a reply saved (deletes its rows) and marks it
+  /// undone on the reply.
+  Future<void> undoAction(BotMessage reply, BotAction action) async {
+    final byTable = <String, List<String>>{};
+    for (final r in action.rows) {
+      byTable.putIfAbsent(r.table, () => []).add(r.id);
+    }
+    for (final e in byTable.entries) {
+      await _client.from(e.key).delete().inFilter('id', e.value);
+    }
+    await _client
+        .from('bot_messages')
+        .update({
+          'actions': [
+            for (final a in reply.actions)
+              a.id == action.id ? {...a.raw, 'status': 'undone'} : a.raw,
+          ],
+        })
+        .eq('id', reply.id);
+    try {
+      await afterUndo();
+    } catch (_) {}
+  }
 
   // --- Todo snapshot ---
 

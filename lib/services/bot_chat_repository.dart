@@ -257,6 +257,22 @@ class BotChatRepository {
     return buffer.toString().trim();
   }
 
+  static const _weekdays = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
+
+  /// "criado hoje", "criado ontem", "criado sex 27/11" in the last week,
+  /// then "criado 03/10".
+  static String _created(DateTime at) {
+    final now = DateTime.now();
+    final day = DateTime(at.year, at.month, at.day);
+    final age = DateTime(now.year, now.month, now.day).difference(day).inDays;
+    final dm = '${at.day.toString().padLeft(2, '0')}/'
+        '${at.month.toString().padLeft(2, '0')}';
+    if (age <= 0) return 'criado hoje';
+    if (age == 1) return 'criado ontem';
+    if (age < 7) return 'criado ${_weekdays[at.weekday - 1]} $dm';
+    return 'criado $dm${at.year == now.year ? '' : '/${at.year}'}';
+  }
+
   static String _describe(Todo todo, Map<String, String> categoryNames) {
     final card = TodoCard.parse(todo.title);
     final tags = <String>[
@@ -265,6 +281,10 @@ class BotChatRepository {
       if (card.isMonthly) 'mensal',
       if (categoryNames[todo.categoryId] != null)
         'categoria: ${categoryNames[todo.categoryId]}',
+      // How old it is (not for repeating ones, whose age means nothing);
+      // same wording as transcriber/bot_tools.py.
+      if (!card.isRepeating && todo.createdAt != null)
+        _created(todo.createdAt!.toLocal()),
     ];
 
     final String head;

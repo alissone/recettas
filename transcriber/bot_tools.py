@@ -1,0 +1,454 @@
+"""Tools the assistant chat's model can call (bot_chat.answer runs the loop).
+
+- get_todos: the user's to-do list from Supabase, in the order the app shows
+  it, with when each item was created. worker.py supplies the rows.
+- list_meetings / read_meeting / read_transcript: the user's meeting notes on
+  this PC. Two sources:
+    C:\\dev\\Meetings                 old Notion exports, "@April 10, 2026 1 21 PM <id>.md",
+                                      summary on top and the transcript after a
+                                      "Transcript" line
+    C:\\dev\\Summaries\\summaries      newer ones, recording_YYYYMMDD_HHMMSS_summary.md,
+                                      transcript in ..\\transcripts\\recording_*.txt
+  (MEETING_DIRS / TRANSCRIPTS_DIR in .env override them.)
+
+Try it without the app:
+
+    .venv\\Scripts\\python.exe bot_tools.py list --days 7
+    .venv\\Scripts\\python.exe bot_tools.py list --query MetroTech
+    .venv\\Scripts\\python.exe bot_tools.py read recording_20261130_140139
+    .venv\\Scripts\\python.exe bot_tools.py transcript recording_20261130_140139 --query Kalman
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import sys
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import agent  # loads .env and puts C:\dev\locallama on sys.path
+from locallm import tool
+
+MEETING_DIRS = [Path(p) for p in (os.environ.get("MEETING_DIRS") or
+                                  r"C:\dev\Meetings;C:\dev\Summaries\summaries").split(";") if p]
+TRANSCRIPTS_DIR = Path(os.environ.get("TRANSCRIPTS_DIR") or r"C:\dev\Summaries\transcripts")
+
+MEETING_CHARS = 12000      # one meeting summary sent to the model, at most
+TRANSCRIPT_CHARS = 12000   # transcript excerpt, at most
+LIST_LIMIT = 15
+MAX_TODOS = 100            # get_todos items per call, at most
+
+WEEKDAYS_PT = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]
+
+TOOLS = [
+    tool("get_todos",
+         "Lê a lista de afazeres (tarefas, eventos, prioridades) do usuário no app, na ordem "
+         "em que aparecem (mais acima = mais importante), com a data em que cada item foi "
+         "criado. Use sempre que ele perguntar sobre tarefas, afazeres, pendências, "
+         "prioridades, agenda ou o que tem para fazer.",
+         {"order": {"type": "string", "enum": ["app", "oldest"],
+                    "description": "'app' = ordem do app (padrão, para prioridades e resumo "
+                                   "do dia); 'oldest' = os que estão esperando há mais tempo "
+                                   "(para 'o que está parado', 'o que esqueci')."},
+          "limit": {"type": "integer",
+                    "description": f"Quantos itens trazer (padrão 40, máximo {MAX_TODOS})."}},
+         required=[]),
+    tool("list_meetings",
+         "Lista as reuniões gravadas do usuário (resumos), mais recentes primeiro, com data, "
+         "id e assuntos. Filtre por um dia, pelos últimos N dias e/ou por palavra-chave.",
+         {"date": {"type": "string",
+                   "description": "Um dia: 'today', 'yesterday', um dia da semana em inglês "
+                                  "('friday' = a última sexta), ou YYYY-MM-DD. Vazio = qualquer."},
+          "days_back": {"type": "integer",
+                        "description": "Só os últimos N dias (0 = sem limite)."},
+          "query": {"type": "string",
+                    "description": "Palavra(s) a procurar no texto da reunião (pessoa, cliente, "
+                                   "projeto). Vazio = todas."}},
+         required=[]),
+    tool("read_meeting",
+         "Lê o resumo completo de uma reunião (itens de ação, progresso, decisões).",
+         {"id": {"type": "string", "description": "O id dado por list_meetings"}}),
+    tool("read_transcript",
+         "Lê a transcrição literal de uma reunião. Só use quando o usuário pedir detalhes que "
+         "não estão no resumo (o que alguém disse exatamente, um trecho específico).",
+         {"id": {"type": "string", "description": "O id dado por list_meetings"},
+          "query": {"type": "string",
+                    "description": "Palavra(s) para trazer só os trechos onde aparecem "
+                                   "(recomendado: transcrições são longas)."}},
+         required=["id"]),
+]
+
+
+# --- Meetings ---
+
+
+@dataclass
+class Meeting:
+    id: str
+    path: Path
+    at: datetime
+    kind: str  # notion | summary
+
+    def text(self) -> str:
+        return self.path.read_text(encoding="utf-8", errors="replace")
+
+    def summary(self) -> str:
+        text = self.text()
+        if self.kind == "notion":
+            # The Notion export carries the transcript after a "Transcript" line.
+            text = re.split(r"(?m)^Transcript\s*$", text, maxsplit=1)[0]
+        return text.strip()
+
+
+NOTION_NAME = re.compile(r"^@(\w+ \d{1,2}, \d{4}) (\d{1,2}) (\d{2}) (AM|PM)")
+RECORDING_NAME = re.compile(r"recording_(\d{8})_(\d{6})")
+DATE_NAME = re.compile(r"(\d{4})[_-](\d{2})[_-](\d{2})")
+
+
+def _when(path: Path) -> datetime:
+    name = path.name
+    if m := NOTION_NAME.match(name):
+        try:
+            return datetime.strptime(f"{m[1]} {m[2]}:{m[3]} {m[4]}", "%B %d, %Y %I:%M %p")
+        except ValueError:
+            pass
+    if m := RECORDING_NAME.search(name):
+        return datetime.strptime(m[1] + m[2], "%Y%m%d%H%M%S")
+    if m := DATE_NAME.search(name):
+        try:
+            return datetime(int(m[1]), int(m[2]), int(m[3]))
+        except ValueError:
+            pass
+    return datetime.fromtimestamp(path.stat().st_mtime)
+
+
+def meetings() -> list[Meeting]:
+    found = []
+    for folder in MEETING_DIRS:
+        if not folder.is_dir():
+            continue
+        for path in folder.glob("*.md"):
+            notion = path.name.startswith("@")
+            # Ids short enough for a small model to copy back exactly.
+            if m := RECORDING_NAME.search(path.name):
+                mid = f"recording_{m[1]}_{m[2]}"
+            elif notion:
+                # Same-day exports share the hash's prefix; its end is unique.
+                mid = "notion_" + path.stem.split()[-1][-8:]
+            else:
+                mid = path.stem
+            found.append(Meeting(mid, path, _when(path), "notion" if notion else "summary"))
+    return sorted(found, key=lambda m: m.at, reverse=True)
+
+
+SKIP_HEADINGS = {"action items", "progress", "summary", "notes", "blockers", "next steps",
+                 "decisions", "itens de ação"}
+
+
+def topics(m: Meeting, limit: int = 5) -> str:
+    """Section headings / bold labels: what the meeting was about."""
+    out = []
+    for line in m.summary().splitlines():
+        line = line.strip()
+        h = re.match(r"^#{2,4}\s+(.+)$", line) or re.match(r"^\*\*([^*]{3,60})\*\*:?$", line)
+        if not h:
+            continue
+        label = re.sub(r"[*_`#]", "", h[1]).strip(" :")
+        if label.lower() not in SKIP_HEADINGS and label not in out:
+            out.append(label)
+        if len(out) >= limit:
+            break
+    if out:
+        return "; ".join(out)
+    # No section headings: the first bullet says what it was about.
+    for line in m.summary().splitlines():
+        b = re.match(r"^\s*[-*]\s+(?:\[.\]\s*)?(.+)$", line)
+        if b:
+            text = re.sub(r"[*_`]|\[\d{2}:\d{2}:\d{2}\]", "", b[1]).strip()
+            return text[:140] + ("..." if len(text) > 140 else "")
+    return ""
+
+
+def _fmt_dt(at: datetime) -> str:
+    return f"{WEEKDAYS_PT[at.weekday()]} {at:%d/%m/%Y %H:%M}"
+
+
+def _day(value: Any, today: date) -> date | None:
+    # Same day words as the voice-note assistant (agent.resolve_day).
+    return agent.resolve_day(value, today, future=False)
+
+
+def list_meetings(date: str = "", days_back: int = 0, query: str = "",
+                  today: date | None = None) -> str:
+    today = today or datetime.now().date()
+    items = meetings()
+    if date:
+        day = _day(date, today)
+        if not day:
+            return f"Data não entendida: {date!r}. Use YYYY-MM-DD."
+        items = [m for m in items if m.at.date() == day]
+    try:
+        days_back = int(days_back or 0)
+    except (TypeError, ValueError):
+        days_back = 0
+    if days_back > 0:
+        start = today - timedelta(days=days_back)
+        items = [m for m in items if m.at.date() >= start]
+    words = [w.lower() for w in re.findall(r"\w{3,}", query or "")]
+    if words:
+        items = [m for m in items if all(w in m.text().lower() for w in words)]
+    if not items:
+        return "Nenhuma reunião encontrada com esses filtros."
+    lines = [f"{len(items)} reunião(ões)" + (f", mostrando as {LIST_LIMIT} mais recentes"
+                                             if len(items) > LIST_LIMIT else "") + ":"]
+    for m in items[:LIST_LIMIT]:
+        about = topics(m)
+        lines.append(f"- id={m.id} | {_fmt_dt(m.at)}" + (f" | {about}" if about else ""))
+    return "\n".join(lines)
+
+
+def _find(mid: str) -> Meeting | None:
+    mid = (mid or "").strip()
+    for m in meetings():
+        if m.id == mid or m.path.stem == mid or m.path.name == mid:
+            return m
+    return None
+
+
+def read_meeting(id: str) -> str:
+    m = _find(id)
+    if not m:
+        return f"Reunião {id!r} não encontrada. Use list_meetings para ver os ids."
+    text = m.summary()
+    if len(text) > MEETING_CHARS:
+        text = text[:MEETING_CHARS] + "\n[... resumo cortado]"
+    return f"Reunião de {_fmt_dt(m.at)} (id={m.id}):\n\n{text}"
+
+
+def _transcript(m: Meeting) -> str | None:
+    if m.kind == "notion":
+        parts = re.split(r"(?m)^Transcript\s*$", m.text(), maxsplit=1)
+        return parts[1].strip() if len(parts) > 1 else None
+    base = TRANSCRIPTS_DIR / f"{m.id}.txt"
+    if base.exists():
+        return base.read_text(encoding="utf-8", errors="replace")
+    # Only the two channels: put them together, ordered by timestamp.
+    lines = []
+    for side in ("mic", "system"):
+        p = TRANSCRIPTS_DIR / f"{m.id}_{side}.txt"
+        if p.exists():
+            lines += p.read_text(encoding="utf-8", errors="replace").splitlines()
+    return "\n".join(sorted(lines)) if lines else None
+
+
+def read_transcript(id: str, query: str = "") -> str:
+    m = _find(id)
+    if not m:
+        return f"Reunião {id!r} não encontrada. Use list_meetings para ver os ids."
+    text = _transcript(m)
+    if not text:
+        return f"A reunião {m.id} não tem transcrição salva."
+    words = [w.lower() for w in re.findall(r"\w{3,}", query or "")]
+    if words:
+        lines = text.splitlines()
+        keep: set[int] = set()
+        for i, line in enumerate(lines):
+            if any(w in line.lower() for w in words):
+                keep.update(range(max(0, i - 3), min(len(lines), i + 4)))
+        if not keep:
+            return f"'{query}' não aparece na transcrição de {m.id}."
+        out, last = [], -2
+        for i in sorted(keep):
+            if i != last + 1:
+                out.append("...")
+            out.append(lines[i])
+            last = i
+        text = "\n".join(out)
+    if len(text) > TRANSCRIPT_CHARS:
+        text = text[:TRANSCRIPT_CHARS] + "\n[... transcrição cortada; peça um trecho com query]"
+    return f"Transcrição de {_fmt_dt(m.at)} (id={m.id}):\n\n{text}"
+
+
+# --- Todos ---
+
+
+def _card(title: str) -> tuple[str, dict, str]:
+    """(kind, meta, body), as lib/models/todo_card.dart parses a title."""
+    text = (title or "").replace("\r\n", "\n")
+    if text.startswith("---\n"):
+        lines = text.split("\n")
+        if "---" in lines[1:]:
+            close = lines.index("---", 1)
+            meta = {}
+            for line in lines[1:close]:
+                k, sep, v = line.partition(":")
+                if sep and k.strip():
+                    meta[k.strip()] = v.strip().strip("\"'")
+            kind = meta.pop("type", "todo")
+            if kind in ("event", "move"):
+                return kind, meta, "\n".join(lines[close + 1:])
+    return "todo", {}, text
+
+
+def _created(value: str | None, today: date) -> str:
+    if not value:
+        return ""
+    try:
+        at = datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone()
+    except ValueError:
+        return ""
+    d = at.date()
+    age = (today - d).days
+    if age <= 0:
+        return "criado hoje"
+    if age == 1:
+        return "criado ontem"
+    if age < 7:
+        return f"criado {WEEKDAYS_PT[d.weekday()]} {d:%d/%m}"
+    return f"criado {d:%d/%m}" + ("" if d.year == today.year else f"/{d.year}")
+
+
+def _first_line(title: str) -> str:
+    _, meta, body = _card(title)
+    lines = body.strip().splitlines()
+    return meta.get("title") or (lines[0] if lines else "?")
+
+
+def describe_todo(row: dict, categories: dict[str, str], today: date) -> str:
+    kind, meta, body = _card(row.get("title") or "")
+    lines = [ln.strip() for ln in body.split("\n") if ln.strip()]
+    if kind == "event":
+        when = " ".join(x for x in (meta.get("date"), meta.get("start")) if x)
+        head = f"Evento: {meta.get('title') or (lines[0] if lines else 'sem título')}" + (
+            f" ({when})" if when else "")
+        extra = lines if meta.get("title") else lines[1:]
+    elif kind == "move":
+        head = f"Levar de {meta.get('from') or '?'} para {meta.get('to') or '?'}"
+        extra = lines
+    else:
+        head = lines[0] if lines else "(vazio)"
+        extra = lines[1:]
+    tags = []
+    if row.get("today_on") == today.isoformat():
+        tags.append("fixado para hoje")
+    if meta.get("repeat") == "daily":
+        tags.append("diário")
+    elif meta.get("repeat") == "monthly":
+        tags.append("mensal")
+    if categories.get(row.get("category_id") or ""):
+        tags.append(f"categoria: {categories[row['category_id']]}")
+    # A repeating item is re-created every day/month in effect: its age says nothing.
+    created = "" if meta.get("repeat") else _created(row.get("created_at"), today)
+    if created:
+        tags.append(created)
+    out = head + (f" [{', '.join(tags)}]" if tags else "")
+    return out + "".join(f"\n   {ln}" for ln in extra[:6])
+
+
+def sort_todos(rows: list[dict], today: date) -> list[dict]:
+    """TodoRepository.getTodos order: open first, '@today' pins, then the
+    manual order, newest first on ties."""
+    def key(r):
+        created = r.get("created_at") or ""
+        return (bool(r.get("is_completed")), r.get("today_on") != today.isoformat(),
+                r.get("sort_order") or 0, _neg(created))
+    return sorted(rows, key=key)
+
+
+def _neg(s: str) -> tuple:
+    return tuple(-ord(c) for c in s)
+
+
+
+
+def todos_text(rows: list[dict], categories: dict[str, str], now: datetime | None = None,
+               limit: int = 40, order: str = "app") -> str:
+    """order: 'app' (as on screen) or 'oldest' (longest-waiting first, for
+    "what's been sitting there"; repeating items left out)."""
+    now = now or datetime.now().astimezone()
+    today = now.date()
+    start_of_day = datetime.combine(today, datetime.min.time()).astimezone()
+
+    def done_today(r):
+        try:
+            at = datetime.fromisoformat((r.get("completed_at") or "").replace("Z", "+00:00"))
+            return at.astimezone() >= start_of_day
+        except ValueError:
+            return False
+
+    try:
+        limit = max(1, min(MAX_TODOS, int(limit or 40)))
+    except (TypeError, ValueError):
+        limit = 40
+    rows = sort_todos(rows, today)
+    open_ = [r for r in rows if not r.get("is_completed")]
+    done = [r for r in rows if r.get("is_completed") and done_today(r)]
+    if order == "oldest":
+        open_ = sorted((r for r in open_ if "repeat:" not in (r.get("title") or "")),
+                       key=lambda r: r.get("created_at") or "")
+        how = "os mais antigos primeiro (há mais tempo esperando)"
+        done = []
+    else:
+        how = "na ordem em que aparecem no app"
+    out = [f"{len(open_)} afazeres em aberto, {how} "
+           f"(hoje é {WEEKDAYS_PT[today.weekday()]} {today:%d/%m/%Y}):"]
+    if not open_:
+        out.append("(nenhum)")
+    for i, r in enumerate(open_[:limit], 1):
+        out.append(f"{i}. {describe_todo(r, categories, today)}")
+    if len(open_) > limit:
+        out.append(f"... e mais {len(open_) - limit} itens abaixo.")
+    if done:
+        out.append("\nJá concluídos hoje:")
+        out += [f"- {_first_line(r.get('title') or '')}" for r in done[:20]]
+    return "\n".join(out)
+
+
+# --- Dispatch ---
+
+
+def run(name: str, args: dict, get_todos) -> str:
+    """Execute one tool call; get_todos(order, limit) is supplied by the worker."""
+    args = args if isinstance(args, dict) else {}
+    try:
+        if name == "get_todos":
+            order = "oldest" if args.get("order") == "oldest" else "app"
+            return get_todos(order, args.get("limit") or 40)
+        if name == "list_meetings":
+            return list_meetings(args.get("date") or "", args.get("days_back") or 0,
+                                 args.get("query") or "")
+        if name == "read_meeting":
+            return read_meeting(args.get("id") or "")
+        if name == "read_transcript":
+            return read_transcript(args.get("id") or "", args.get("query") or "")
+        return f"Ferramenta desconhecida: {name}"
+    except Exception as e:  # noqa: BLE001 - the model gets the error and can say so
+        return f"Erro em {name}: {e}"
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    ls = sub.add_parser("list")
+    ls.add_argument("--date", default="")
+    ls.add_argument("--days", type=int, default=0)
+    ls.add_argument("--query", default="")
+    rd = sub.add_parser("read")
+    rd.add_argument("id")
+    tr = sub.add_parser("transcript")
+    tr.add_argument("id")
+    tr.add_argument("--query", default="")
+    a = ap.parse_args()
+    if a.cmd == "list":
+        print(list_meetings(a.date, a.days, a.query))
+    elif a.cmd == "read":
+        print(read_meeting(a.id))
+    else:
+        print(read_transcript(a.id, a.query))
+
+
+if __name__ == "__main__":
+    main()

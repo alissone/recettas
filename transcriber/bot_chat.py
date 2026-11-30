@@ -20,11 +20,14 @@ Dry run, no database:
 """
 from __future__ import annotations
 
+import json
 import os
 import sys
 from datetime import datetime
+from typing import Callable
 
 import agent
+import bot_tools
 from locallm import LocalLLM
 
 # Default model, and the fallback when the chat's own choice won't start.
@@ -56,11 +59,23 @@ Agora: {now:%Y-%m-%d %H:%M} ({WEEKDAYS_PT[now.weekday()]}).
 - Responda no idioma em que ele escrever (normalmente português do Brasil).
 - Seja breve: a resposta aparece num balão de chat no celular. Use listas \
 curtas quando ajudarem; evite títulos e tabelas.
-- Às vezes a mensagem vem com dados do app anexados entre <dados> e </dados> \
-(por exemplo a lista de afazeres, na ordem em que aparece no app: quem está \
-mais acima costuma ser mais importante; itens marcados como "hoje" foram \
-fixados para hoje e "!" no fim indica urgência). Use esses dados para \
-responder e não invente itens que não estão lá.
+- Você tem ferramentas para consultar os dados dele. Use-as em vez de dizer \
+que não tem acesso:
+  - get_todos: a lista de afazeres do app. Chame sempre que ele falar de \
+tarefas, afazeres, pendências, prioridades, o que fazer hoje/amanhã, ou pedir \
+um resumo do dia.
+  - list_meetings, read_meeting e read_transcript: as reuniões gravadas dele \
+(resumos com itens de ação). Para "a reunião de ontem", "o que ficou combinado \
+com X", "minhas reuniões da semana": primeiro list_meetings (por data, últimos \
+dias ou palavra-chave), depois read_meeting com o id. Se várias reuniões \
+forem relevantes, leia cada uma (até 3) antes de responder. Transcrição só se \
+ele pedir detalhes que o resumo não tem.
+- Afazeres: a ordem do app importa (mais acima = mais importante); "fixado \
+para hoje" foi marcado para hoje e "!" no fim indica urgência (até "!!!!"). A \
+data de criação ajuda a ver o que está parado há tempo.
+- Às vezes a mensagem já vem com dados anexados entre <dados> e </dados> (por \
+exemplo a lista de afazeres): aí não precisa chamar a ferramenta de novo.
+- Nunca invente itens, reuniões ou datas que não vieram dos dados.
 - Você não consegue alterar nada no app por aqui; se ele pedir para criar \
 tarefas, gastos etc., diga que dá para fazer pelas notas de voz."""
 
@@ -110,13 +125,42 @@ def build_messages(history: list[dict], now: datetime, spoken: bool = False) -> 
     return [{"role": "system", "content": system}, *kept]
 
 
+MAX_TOOL_ROUNDS = 5
+
+
 def answer(llm: LocalLLM, history: list[dict], now: datetime | None = None,
-           spoken: bool = False) -> str:
-    reply = llm.complete(
-        build_messages(history, now or datetime.now().astimezone(), spoken),
-        think=BOT_THINK or False,
-        max_tokens=BOT_MAX_TOKENS,
-    )
+           spoken: bool = False, get_todos: Callable[[str, int], str] | None = None,
+           on_tool: Callable[[str, dict], None] | None = None) -> str:
+    """Answer the last message, letting the model call bot_tools first.
+    get_todos is supplied by the worker (it reads Supabase); without it the
+    tool says the list is unavailable."""
+    messages = build_messages(history, now or datetime.now().astimezone(), spoken)
+    todos = get_todos or (lambda *_: "A lista de afazeres não está disponível agora.")
+    for round_ in range(MAX_TOOL_ROUNDS + 1):
+        last = round_ == MAX_TOOL_ROUNDS
+        reply = llm.complete(
+            messages,
+            # Last round: no tools, so it has to answer with what it has.
+            tools=None if last else bot_tools.TOOLS,
+            think=BOT_THINK or False,
+            max_tokens=BOT_MAX_TOKENS,
+        )
+        if not reply.tool_calls or last:
+            break
+        calls = [(c.id or f"call_{round_}_{i}", c) for i, c in enumerate(reply.tool_calls)]
+        messages.append({
+            "role": "assistant",
+            "content": reply.content or "",
+            "tool_calls": [{"id": cid, "type": "function",
+                            "function": {"name": c.name,
+                                         "arguments": json.dumps(c.arguments, ensure_ascii=False)}}
+                           for cid, c in calls],
+        })
+        for cid, c in calls:
+            if on_tool:
+                on_tool(c.name, c.arguments)
+            messages.append({"role": "tool", "tool_call_id": cid,
+                             "content": bot_tools.run(c.name, c.arguments, todos)})
     text = reply.content.strip()
     if not text:
         raise RuntimeError("o modelo respondeu vazio")

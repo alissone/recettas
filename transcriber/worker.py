@@ -64,6 +64,7 @@ except Exception as _e:  # noqa: BLE001 - the worker still transcribes without i
 
 try:
     import bot_chat
+    import bot_tools
 except Exception as _e:  # noqa: BLE001
     print(f"Chat com o assistente indisponível: {_e}", flush=True)
     bot_chat = None
@@ -710,6 +711,26 @@ async def speak_reply(sb: AsyncClient, text: str, chat: dict, chat_id: str,
         return {}
 
 
+TODO_COLUMNS = "title, is_completed, category_id, sort_order, created_at, completed_at, today_on"
+
+
+async def fetch_todos_text(sb: AsyncClient, user_id: str, order: str = "app",
+                           limit: int = 40) -> str:
+    """The user's todo list for the chat model (bot_tools.get_todos): their
+    own plus the ones shared with them, open ones and those ticked today."""
+    mine = f"user_id.eq.{user_id},assignee_ids.cs.{{{user_id}}}"
+    start = datetime.now().astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
+    open_rows = await (sb.table("todos").select(TODO_COLUMNS).or_(mine)
+                       .eq("is_archived", False).eq("is_completed", False).execute())
+    done_rows = await (sb.table("todos").select(TODO_COLUMNS).or_(mine)
+                       .eq("is_archived", False).eq("is_completed", True)
+                       .gte("completed_at", start.isoformat()).execute())
+    cats = await sb.table("todo_categories").select("id, name").eq("user_id", user_id).execute()
+    return bot_tools.todos_text(open_rows.data + done_rows.data,
+                                {c["id"]: c["name"] for c in cats.data},
+                                limit=limit, order=order)
+
+
 async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
     msg_id = msg["id"]
     claimed = await (
@@ -738,8 +759,19 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
             .eq("chat_id", msg["chat_id"]).lte("created_at", msg["created_at"])
             .order("created_at").execute()
         )
+        loop = asyncio.get_running_loop()
+
+        def get_todos(order: str = "app", limit: int = 40) -> str:
+            # Called from the model's thread; the Supabase client lives on the loop.
+            return asyncio.run_coroutine_threadsafe(
+                fetch_todos_text(sb, chat["user_id"], order, limit), loop).result(30)
+
+        def on_tool(name: str, args: dict) -> None:
+            log(f"Chat: {name}({json.dumps(args, ensure_ascii=False)})")
+
         try:
-            text = await asyncio.to_thread(bot_chat.answer, llm, history.data, None, spoken)
+            text = await asyncio.to_thread(
+                bot_chat.answer, llm, history.data, None, spoken, get_todos, on_tool)
         except LocalLLMError as e:
             raise RuntimeError(f"Modelo local não respondeu: {e}") from e
         reply_id = str(uuid.uuid4())

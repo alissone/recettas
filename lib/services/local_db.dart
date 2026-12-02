@@ -8,7 +8,9 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart' as ffi_web;
 
 /// Local SQLite cache. Todos, categories and contacts are mirrored here
 /// so the UI reads/writes instantly and offline; pending_ops holds writes
-/// that still need to be pushed to Supabase.
+/// that still need to be pushed to Supabase. Gastos + Compras (purchases,
+/// shopping items, purchase categories, list owners) work the same way
+/// with their own queue, list_pending_ops (see ListsRepository).
 class LocalDb {
   LocalDb._();
 
@@ -30,7 +32,7 @@ class LocalDb {
     final dir = await getDatabasesPath();
     _db = await openDatabase(
       p.join(dir, 'recettas_cache.db'),
-      version: 7,
+      version: 8,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE todos (
@@ -69,6 +71,7 @@ class LocalDb {
         await db.execute(_createGpsPointsIndexSql);
         await db.execute(_createVoiceUploadsSql);
         await db.execute(_createContactsSql);
+        await _createListTables(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -96,9 +99,69 @@ class LocalDb {
           await db.execute(
               "ALTER TABLE voice_uploads ADD COLUMN language TEXT NOT NULL DEFAULT 'pt'");
         }
+        if (oldVersion < 8) {
+          await _createListTables(db);
+        }
       },
     );
     return _db!;
+  }
+
+  /// Gastos + Compras, mirrored for offline use (ListsRepository).
+  static Future<void> _createListTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE purchases (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        purchase_date TEXT NOT NULL,
+        item TEXT NOT NULL,
+        valor REAL NOT NULL,
+        local TEXT,
+        category_id TEXT,
+        receipt_job_id TEXT,
+        created_at TEXT
+      )
+    ''');
+    await db.execute(
+        'CREATE INDEX idx_purchases_date ON purchases(purchase_date)');
+    await db.execute('''
+      CREATE TABLE shopping_items (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        item TEXT NOT NULL,
+        is_purchased INTEGER NOT NULL DEFAULT 0,
+        purchase_id TEXT,
+        purchased_at TEXT,
+        created_at TEXT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE purchase_categories (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        color_value INTEGER NOT NULL,
+        created_at TEXT
+      )
+    ''');
+    // Lists the user can write to (own + accepted invites), so new items
+    // can still pick their list offline.
+    await db.execute('''
+      CREATE TABLE list_owners (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        is_mine INTEGER NOT NULL,
+        position INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE list_pending_ops (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        type TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )
+    ''');
   }
 
   static const _createGpsRecordingsSql = '''

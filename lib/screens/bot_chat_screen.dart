@@ -106,13 +106,15 @@ class _BotChatScreenState extends State<BotChatScreen> {
   late String _voice = widget.chat.ttsVoice;
   late String _model = BotModel.byId(widget.chat.model).id;
 
-  static const _todoTools = {
+  static const _listTools = {
     'add_todos',
     'create_event',
     'complete_todo',
     'pin_todo',
     'move_todo',
     'archive_todo',
+    'add_shopping_items',
+    'add_expenses',
   };
 
   @override
@@ -127,14 +129,14 @@ class _BotChatScreenState extends State<BotChatScreen> {
         .listen(
           (messages) {
             if (!mounted) return;
-            // A new reply that changed todos: let the offline-first list
-            // pull it now instead of on its next sync.
+            // A new reply that changed todos, Compras or Gastos: let the
+            // offline-first lists pull it now instead of on their next sync.
             final known = {for (final m in _messages) m.id};
             final touched = messages.any(
               (m) =>
                   !_loading &&
                   !known.contains(m.id) &&
-                  m.actions.any((a) => _todoTools.contains(a.tool)),
+                  m.actions.any((a) => _listTools.contains(a.tool)),
             );
             if (touched) unawaited(BotChatRepository.refreshLists());
             setState(() {

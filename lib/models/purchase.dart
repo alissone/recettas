@@ -42,4 +42,33 @@ class Purchase {
           : null,
     );
   }
+
+  /// Row for the local SQLite cache (see ListsRepository).
+  Map<String, dynamic> toDb() => {
+        'id': id,
+        'user_id': userId,
+        'purchase_date': purchaseDate,
+        'item': item,
+        'valor': valor,
+        'local': local,
+        'category_id': categoryId,
+        'receipt_job_id': receiptJobId,
+        'created_at': createdAt?.toUtc().toIso8601String(),
+      };
+
+  factory Purchase.fromDb(Map<String, dynamic> row) {
+    return Purchase(
+      id: row['id'],
+      userId: row['user_id'],
+      purchaseDate: row['purchase_date'] ?? '',
+      item: row['item'] ?? '',
+      valor: (row['valor'] as num?)?.toDouble() ?? 0,
+      local: row['local'],
+      categoryId: row['category_id'],
+      receiptJobId: row['receipt_job_id'],
+      createdAt: row['created_at'] != null
+          ? DateTime.tryParse(row['created_at'])
+          : null,
+    );
+  }
 }

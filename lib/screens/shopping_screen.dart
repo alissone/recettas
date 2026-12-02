@@ -6,16 +6,19 @@ import '../app_theme.dart';
 import '../models/list_invite.dart';
 import '../models/purchase_category.dart';
 import '../models/shopping_item.dart';
+import '../services/lists_repository.dart';
 import '../services/local_guesser.dart';
 import '../services/supabase_service.dart';
 import '../utils/brl.dart';
 import '../widgets/list_owner_tabs.dart';
 import '../widgets/local_field.dart';
+import '../widgets/sync_indicator.dart';
 import 'home_shell.dart' show homeShellKey, showNoInternetBanner;
 import 'list_invites_screen.dart';
 
 /// Shopping list ("Compras"): reminders of stuff to buy. Checking an
 /// item asks for the price and registers the purchase in Gastos.
+/// Reads and writes go through the offline-first [ListsRepository].
 class ShoppingScreen extends StatefulWidget {
   const ShoppingScreen({super.key});
 
@@ -38,10 +41,14 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
   final _focusNode = FocusNode();
   StreamSubscription? _authSubscription;
 
+  ListsRepository get _repo => ListsRepository.instance;
+
   @override
   void initState() {
     super.initState();
+    _repo.onChange.addListener(_loadAll);
     _loadAll();
+    _repo.sync();
 
     _authSubscription = SupabaseService.authDataChanges.listen((data) {
       if (mounted) {
@@ -55,6 +62,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
 
   @override
   void dispose() {
+    _repo.onChange.removeListener(_loadAll);
     _authSubscription?.cancel();
     _textController.dispose();
     _focusNode.dispose();
@@ -112,9 +120,9 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
     }
     try {
       final results = await Future.wait([
-        SupabaseService.getShoppingItems(),
-        SupabaseService.getPurchaseCategories(),
-        SupabaseService.getListOwners(),
+        _repo.getShoppingItems(),
+        _repo.getCategories(),
+        _repo.getListOwners(),
       ]);
       if (mounted) {
         setState(() {
@@ -129,12 +137,17 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
     }
   }
 
+  /// Pull-to-refresh: push anything queued, fetch the server's lists.
+  Future<void> _refresh() async {
+    await _repo.sync();
+    await _loadAll();
+  }
+
   Future<void> _addItem() async {
     final title = _textController.text.trim();
     if (title.isEmpty) return;
     _textController.clear();
-    await SupabaseService.addShoppingItem(title,
-        ownerId: _activeOwner?.id);
+    await _repo.addShoppingItem(title, ownerId: _activeOwner?.id);
     _loadAll();
   }
 
@@ -143,7 +156,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
       context,
       MaterialPageRoute(builder: (_) => const ListInvitesScreen()),
     );
-    _loadAll();
+    _refresh();
   }
 
   void _startAdding() {
@@ -161,7 +174,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
   }
 
   Future<void> _deleteItem(ShoppingItem item) async {
-    await SupabaseService.deleteShoppingItem(item.id);
+    await _repo.deleteShoppingItem(item.id);
     _loadAll();
   }
 
@@ -169,7 +182,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
   /// unmarks the item (the gasto stays and can be deleted in Gastos).
   Future<void> _toggleItem(ShoppingItem item) async {
     if (item.isPurchased) {
-      await SupabaseService.updateShoppingItem(item.id, {
+      await _repo.updateShoppingItem(item.id, {
         'is_purchased': false,
         'purchase_id': null,
         'purchased_at': null,
@@ -194,7 +207,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
             if (c.userId == item.userId) c
         ],
         onSubmit: (result) async {
-          final purchaseId = await SupabaseService.addPurchase(
+          final purchaseId = await _repo.addPurchase(
             purchaseDate: result.date,
             item: item.item,
             valor: result.valor,
@@ -202,7 +215,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
             categoryId: result.categoryId,
             ownerId: item.userId,
           );
-          await SupabaseService.updateShoppingItem(item.id, {
+          await _repo.updateShoppingItem(item.id, {
             'is_purchased': true,
             'purchase_id': purchaseId,
             'purchased_at': DateTime.now().toUtc().toIso8601String(),
@@ -278,13 +291,15 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
               ],
             ),
           ),
-          if (_isAuthenticated)
+          if (_isAuthenticated) ...[
+            SyncIndicator(state: _repo.syncState),
             IconButton(
               tooltip: 'Compartilhar listas',
               icon: const Icon(Icons.group_add_outlined,
                   color: AppTheme.darkBrown),
               onPressed: _openInvites,
             ),
+          ],
         ],
       ),
     );
@@ -302,7 +317,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
     if (_items.isEmpty) return _buildEmptyState();
     return RefreshIndicator(
       color: AppTheme.primaryOrange,
-      onRefresh: _loadAll,
+      onRefresh: _refresh,
       child: ListView.builder(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         itemCount: _items.length,

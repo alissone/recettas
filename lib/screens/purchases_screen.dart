@@ -14,6 +14,7 @@ import '../models/purchase.dart';
 import '../models/purchase_category.dart';
 import '../services/burst_camera.dart';
 import '../services/category_store.dart';
+import '../services/lists_repository.dart';
 import '../services/local_guesser.dart';
 import '../services/purchase_categorizer.dart';
 import '../services/supabase_service.dart';
@@ -22,6 +23,7 @@ import '../widgets/categorize_overlay.dart';
 import '../widgets/list_owner_tabs.dart';
 import '../widgets/local_field.dart';
 import '../widgets/swipe_action_card.dart';
+import '../widgets/sync_indicator.dart';
 import 'edit_categories_screen.dart';
 import 'home_shell.dart' show homeShellKey, showNoInternetBanner;
 import 'list_invites_screen.dart';
@@ -106,10 +108,16 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     _loadAll();
   }
 
+  /// Offline-first cache of Gastos; receipt capture still needs the
+  /// server (photo upload + queue).
+  ListsRepository get _repo => ListsRepository.instance;
+
   @override
   void initState() {
     super.initState();
+    _repo.onChange.addListener(_loadAll);
     _loadAll();
+    _repo.sync();
 
     _authSubscription = SupabaseService.authDataChanges.listen((data) {
       if (mounted) {
@@ -123,6 +131,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
 
   @override
   void dispose() {
+    _repo.onChange.removeListener(_loadAll);
     _authSubscription?.cancel();
     _searchController.dispose();
     _burst?.stop();
@@ -189,13 +198,13 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     }
     try {
       final results = await Future.wait([
-        SupabaseService.getPurchases(
+        _repo.getPurchases(
           fromDate: _dateString(_month),
           toDateExclusive:
               _dateString(DateTime(_month.year, _month.month + 1)),
         ),
-        SupabaseService.getPurchaseCategories(),
-        SupabaseService.getListOwners(),
+        _repo.getCategories(),
+        _repo.getListOwners(),
       ]);
       if (mounted) {
         setState(() {
@@ -208,6 +217,12 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     } catch (e) {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  /// Pull-to-refresh: push anything queued, fetch the server's lists.
+  Future<void> _refresh() async {
+    await _repo.sync();
+    await _loadAll();
   }
 
   /// Purchases shown in the list: everything, or the search matches
@@ -254,7 +269,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
       context,
       MaterialPageRoute(builder: (_) => const ListInvitesScreen()),
     );
-    _loadAll();
+    _refresh();
   }
 
   void _openQueue() async {
@@ -262,7 +277,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
       context,
       MaterialPageRoute(builder: (_) => const ReceiptQueueScreen()),
     );
-    _loadAll();
+    _refresh();
   }
 
   // --- Auto-categorization ---
@@ -315,12 +330,12 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
       };
       for (final entry in byCategory.entries) {
         var id = categoryIds[PurchaseCategorizer.nameKey(entry.key)];
-        id ??= await SupabaseService.addPurchaseCategory(
+        id ??= await _repo.addCategory(
           entry.key,
           PurchaseCategorizer.categoryColors[entry.key] ?? 0xFFFF8C42,
           ownerId: ownerId,
         );
-        await SupabaseService.updatePurchasesCategory(
+        await _repo.updatePurchasesCategory(
             [for (final p in entry.value) p.id], id);
       }
       final left = uncategorized.length - matched;
@@ -522,7 +537,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
         categories: _categories,
         onSubmit: (result) async {
           if (existing != null) {
-            await SupabaseService.updatePurchase(existing.id, {
+            await _repo.updatePurchase(existing.id, {
               'item': result.item,
               'valor': result.valor,
               'purchase_date': result.date,
@@ -530,7 +545,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
               'category_id': result.categoryId,
             });
           } else {
-            await SupabaseService.addPurchase(
+            await _repo.addPurchase(
               purchaseDate: result.date,
               item: result.item,
               valor: result.valor,
@@ -548,7 +563,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
   }
 
   Future<void> _deletePurchase(Purchase p) async {
-    await SupabaseService.deletePurchase(p.id);
+    await _repo.deletePurchase(p.id);
     _loadAll();
   }
 
@@ -568,7 +583,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     setState(() => _categorizingPurchase = null);
     if (p == null) return;
     try {
-      await SupabaseService.updatePurchase(
+      await _repo.updatePurchase(
           p.id, {'category_id': category?.id});
     } catch (e) {
       homeShellKey.currentState?.showBanner(
@@ -660,6 +675,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
             ),
           ),
           if (_isAuthenticated) ...[
+            SyncIndicator(state: _repo.syncState),
             IconButton(
               tooltip: 'Buscar',
               icon: Icon(
@@ -856,7 +872,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     if (visible.isEmpty) return _buildNoSearchResults();
     return RefreshIndicator(
       color: AppTheme.primaryOrange,
-      onRefresh: _loadAll,
+      onRefresh: _refresh,
       child: ListView.builder(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         itemCount: visible.length,

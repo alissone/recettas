@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/receipt_job.dart';
+import 'lists_repository.dart';
 import 'receipt_csv_parser.dart';
 import 'supabase_service.dart';
 
@@ -132,6 +134,8 @@ class ReceiptProcessor {
 
       await SupabaseService.updateReceiptJob(job.id,
           status: ReceiptJobStatus.done, itemsCount: items.length);
+      // The gastos were written server-side; bring them into the cache.
+      unawaited(ListsRepository.instance.sync());
       return items.length;
     } catch (e) {
       try {

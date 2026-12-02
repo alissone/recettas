@@ -34,4 +34,31 @@ class ShoppingItem {
           : null,
     );
   }
+
+  /// Row for the local SQLite cache (see ListsRepository).
+  Map<String, dynamic> toDb() => {
+        'id': id,
+        'user_id': userId,
+        'item': item,
+        'is_purchased': isPurchased ? 1 : 0,
+        'purchase_id': purchaseId,
+        'purchased_at': purchasedAt?.toUtc().toIso8601String(),
+        'created_at': createdAt?.toUtc().toIso8601String(),
+      };
+
+  factory ShoppingItem.fromDb(Map<String, dynamic> row) {
+    return ShoppingItem(
+      id: row['id'],
+      userId: row['user_id'],
+      item: row['item'] ?? '',
+      isPurchased: (row['is_purchased'] ?? 0) == 1,
+      purchaseId: row['purchase_id'],
+      purchasedAt: row['purchased_at'] != null
+          ? DateTime.tryParse(row['purchased_at'])
+          : null,
+      createdAt: row['created_at'] != null
+          ? DateTime.tryParse(row['created_at'])
+          : null,
+    );
+  }
 }

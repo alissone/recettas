@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import '../app_theme.dart';
 import '../services/todo_repository.dart';
@@ -5,12 +6,15 @@ import '../services/todo_repository.dart';
 /// Tiny status dot for the header: spinner while fetching/uploading,
 /// cloud-off while offline with queued changes, subtle check when synced.
 class SyncIndicator extends StatelessWidget {
-  const SyncIndicator({super.key});
+  /// Whose sync to show; defaults to the todos' (TodoRepository).
+  final ValueListenable<SyncState>? state;
+
+  const SyncIndicator({super.key, this.state});
 
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<SyncState>(
-      valueListenable: TodoRepository.instance.syncState,
+      valueListenable: state ?? TodoRepository.instance.syncState,
       builder: (context, state, _) {
         return AnimatedSwitcher(
           duration: const Duration(milliseconds: 250),

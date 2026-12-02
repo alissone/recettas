@@ -1,4 +1,5 @@
 import '../models/category_base.dart';
+import 'lists_repository.dart';
 import 'supabase_service.dart';
 import 'todo_repository.dart';
 
@@ -44,7 +45,8 @@ class TodoCategoryStore extends CategoryStore {
       TodoRepository.instance.deleteCategory(id);
 }
 
-/// Purchase categories ("Categoria"), straight from Supabase. Scoped
+/// Purchase categories ("Categoria"), served by the offline-first
+/// ListsRepository. Scoped
 /// to one list owner, since shared lists made getPurchaseCategories
 /// return every accessible list's categories.
 class PurchaseCategoryStore extends CategoryStore {
@@ -63,7 +65,7 @@ class PurchaseCategoryStore extends CategoryStore {
   @override
   Future<List<CategoryBase>> getAll() async {
     final owner = ownerId ?? SupabaseService.currentUser!.id;
-    final all = await SupabaseService.getPurchaseCategories();
+    final all = await ListsRepository.instance.getCategories();
     return [
       for (final c in all)
         if (c.userId == owner) c
@@ -72,15 +74,15 @@ class PurchaseCategoryStore extends CategoryStore {
 
   @override
   Future<void> add(String name, int colorValue) =>
-      SupabaseService.addPurchaseCategory(name, colorValue,
+      ListsRepository.instance.addCategory(name, colorValue,
           ownerId: ownerId);
 
   @override
   Future<void> update(String id, {String? name, int? colorValue}) =>
-      SupabaseService.updatePurchaseCategory(id,
-          name: name, colorValue: colorValue);
+      ListsRepository.instance
+          .updateCategory(id, name: name, colorValue: colorValue);
 
   @override
   Future<void> delete(String id) =>
-      SupabaseService.deletePurchaseCategory(id);
+      ListsRepository.instance.deleteCategory(id);
 }

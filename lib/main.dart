@@ -8,6 +8,7 @@ import 'screens/home_shell.dart' show HomeShell, homeShellKey;
 import 'services/bot_chat_repository.dart';
 import 'services/chat_notifier.dart';
 import 'services/incoming_files_service.dart';
+import 'services/lists_repository.dart';
 import 'services/local_db.dart';
 import 'services/share_intake.dart';
 import 'services/todo_repository.dart';
@@ -25,6 +26,8 @@ void main() async {
   );
 
   await TodoRepository.instance.init();
+  // Gastos + Compras: same offline-first cache, own queue.
+  await ListsRepository.instance.init();
 
   // "Resumir meus afazeres" in the assistant chat reads the same local
   // cache (and order) as the Afazeres tab.
@@ -32,8 +35,12 @@ void main() async {
         await TodoRepository.instance.getTodos(),
         await TodoRepository.instance.getCategories(),
       );
-  // Undoing a todo the assistant created: pull the server's list again.
-  BotChatRepository.refreshLists = TodoRepository.instance.sync;
+  // Undoing something the assistant created (or it adding todos,
+  // shopping items or gastos): pull the server's lists again.
+  BotChatRepository.refreshLists = () => Future.wait([
+        TodoRepository.instance.sync(),
+        ListsRepository.instance.sync(),
+      ]);
 
   // Recordings live on disk, which the web build doesn't have.
   if (!kIsWeb) unawaited(VoiceNoteRepository.instance.init());

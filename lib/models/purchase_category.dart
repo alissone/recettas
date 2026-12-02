@@ -33,4 +33,25 @@ class PurchaseCategory extends CategoryBase {
           : null,
     );
   }
+
+  /// Row for the local SQLite cache (see ListsRepository).
+  Map<String, dynamic> toDb() => {
+        'id': id,
+        'user_id': userId,
+        'name': name,
+        'color_value': colorValue,
+        'created_at': createdAt?.toUtc().toIso8601String(),
+      };
+
+  factory PurchaseCategory.fromDb(Map<String, dynamic> row) {
+    return PurchaseCategory(
+      id: row['id'],
+      userId: row['user_id'],
+      name: row['name'],
+      colorValue: row['color_value'] ?? 0xFFFF8C42,
+      createdAt: row['created_at'] != null
+          ? DateTime.tryParse(row['created_at'])
+          : null,
+    );
+  }
 }

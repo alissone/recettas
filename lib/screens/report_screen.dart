@@ -9,6 +9,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../app_theme.dart';
 import '../models/purchase.dart';
 import '../models/purchase_category.dart';
+import '../services/lists_repository.dart';
 import '../services/report_generator.dart';
 import '../services/report_pdf.dart';
 import '../services/supabase_service.dart';
@@ -95,12 +96,12 @@ class _ReportScreenState extends State<ReportScreen> {
     try {
       _chartJs ??= await rootBundle.loadString('assets/chart.min.js');
       final results = await Future.wait([
-        SupabaseService.getPurchases(
+        ListsRepository.instance.getPurchases(
           fromDate: _dateString(_month),
           toDateExclusive:
               _dateString(DateTime(_month.year, _month.month + 1)),
         ),
-        SupabaseService.getPurchaseCategories(),
+        ListsRepository.instance.getCategories(),
       ]);
       if (!mounted) return;
       final purchases = results[0] as List<Purchase>;

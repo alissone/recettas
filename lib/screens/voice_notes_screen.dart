@@ -6,7 +6,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../app_theme.dart';
 import '../models/voice_note.dart';
-import '../services/supabase_service.dart';
+import '../services/lists_repository.dart';
 import '../services/todo_repository.dart';
 import '../services/voice_note_repository.dart';
 import '../utils/brl.dart';
@@ -145,11 +145,12 @@ class _VoiceNotesScreenState extends State<VoiceNotesScreen> {
     try {
       // Same rule as the worker's Gastos: a list shared with the user wins
       // over their own, since that's the one they keep.
-      final owners = await SupabaseService.getListOwners();
+      final owners = await ListsRepository.instance.getListOwners();
       final target = owners.firstWhere((o) => !o.isMine,
           orElse: () => owners.first);
       for (final item in selected) {
-        await SupabaseService.addShoppingItem(item, ownerId: target.id);
+        await ListsRepository.instance
+            .addShoppingItem(item, ownerId: target.id);
       }
       _snack(
           '${selected.length} ${selected.length == 1 ? 'item adicionado' : 'itens adicionados'}'

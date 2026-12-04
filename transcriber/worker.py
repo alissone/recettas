@@ -86,12 +86,24 @@ except Exception as _e:  # noqa: BLE001 - local models still work
     ClaudeLLM = None
 
 try:
+    # Previsão de compras (Compras > Previsão no app, migration 053).
+    sys.path.insert(0, str(SCRIPT_DIR.parent / "scripts"))
+    import previsao_compras
+except Exception as _e:  # noqa: BLE001
+    print(f"Previsão de compras indisponível: {_e}", flush=True)
+    previsao_compras = None
+
+try:
     import speech  # Parakeet + Kokoro for voice messages in the chat
 except Exception as _e:  # noqa: BLE001 - text chat still works
     print(f"Voz no chat indisponível: {_e}", flush=True)
     speech = None
 
 BOT_TABLE = "bot_messages"
+FORECAST_TABLE = "shopping_forecasts"
+# Local model that groups item names for the forecast (only new names go to
+# it; the rest come from scripts/previsao_compras_grupos.json).
+FORECAST_MODEL = os.environ.get("FORECAST_MODEL") or "qwen4-35b-a3b"
 BUCKET = "voice-notes"
 TABLE = "voice_notes"
 TRANSCRIBE_BAT = SCRIPT_DIR / "transcribe_one.bat"
@@ -595,6 +607,74 @@ async def run_task(sb: AsyncClient, client: anthropic.Anthropic, status_column: 
         "error_message": message[:ERROR_TAIL_CHARS],
         "updated_at": now_iso(),
     }).eq("id", note_id).eq(status_column, "processing").execute()
+
+
+# --- Previsão de compras (scripts/previsao_compras.py, migration 053) ---
+
+_forecast_table_warned = False
+
+
+async def forecast_task(sb: AsyncClient, row: dict) -> None:
+    global _bot_last_used
+    row_id = row["id"]
+    claimed = await (
+        sb.table(FORECAST_TABLE).update({"status": "processing", "updated_at": now_iso()})
+        .eq("id", row_id).eq("status", "requested").execute()
+    )
+    if not claimed.data:
+        return
+    log(f"Previsão de compras {row_id}...")
+    pc = previsao_compras
+    try:
+        today = date.today()
+        days = row.get("days") or pc.DEFAULT_DAYS
+        data = await asyncio.to_thread(pc.fetch, SUPABASE_URL, SUPABASE_KEY, today, days,
+                                       row["user_id"])
+        names = pc.names_of(data)
+        classify, model = None, "salvo"
+        missing = pc.missing_names(names, pc.saved_groups())
+        if missing:
+            log(f"Previsão: {len(missing)} nomes novos para agrupar ({FORECAST_MODEL})")
+            llm, model = await bot_llm(FORECAST_MODEL)
+            classify = pc.llm_classifier(llm)
+        try:
+            groups = await asyncio.to_thread(pc.load_groups, names, classify)
+        finally:
+            _bot_last_used = time.monotonic()
+        report = pc.build_report(data, groups, today, days)
+        res = await sb.table(FORECAST_TABLE).update({
+            "status": "done", "report": report, "model": model, "error_message": None,
+            "updated_at": now_iso(),
+        }).eq("id", row_id).eq("status", "processing").execute()
+        log(f"Pronto: previsão {row_id}" if res.data else f"Cancelado no app: previsão {row_id}")
+    except Exception as e:  # noqa: BLE001 - reported on the row
+        message = api_error_message(e)
+        log(f"Erro (previsão) {row_id}: {message}")
+        await sb.table(FORECAST_TABLE).update({
+            "status": "error", "error_message": message[:ERROR_TAIL_CHARS],
+            "updated_at": now_iso(),
+        }).eq("id", row_id).eq("status", "processing").execute()
+
+
+async def process_forecasts(sb: AsyncClient) -> None:
+    global _forecast_table_warned
+    if previsao_compras is None or bot_chat is None:
+        return
+    try:
+        pending = await (
+            sb.table(FORECAST_TABLE).select("id, user_id, days")
+            .eq("status", "requested").order("created_at").execute()
+        )
+    except Exception as e:  # noqa: BLE001
+        if not table_missing(e):
+            raise
+        if not _forecast_table_warned:
+            _forecast_table_warned = True
+            log(f"Tabela {FORECAST_TABLE} não existe: previsão de compras desligada "
+                "(rode migrations/053_shopping_forecasts.sql; não precisa reiniciar)")
+        return
+    for row in pending.data:
+        await forecast_task(sb, row)
 
 
 # --- Bot chats (bot_chat.py, speech.py) ---
@@ -1202,6 +1282,7 @@ async def process_pending(sb: AsyncClient, client: anthropic.Anthropic) -> None:
 
     await process_bot_messages(sb)
     await run_proactive(sb)
+    await process_forecasts(sb)
 
     for status_column in TASKS:
         requested = await (
@@ -1261,12 +1342,13 @@ async def reset_interrupted(sb: AsyncClient) -> None:
         if not table_missing(e):
             raise
         warn_job_table_missing()
-    try:
-        await sb.table(BOT_TABLE).update({"status": "requested"}).eq(
-            "status", "processing").execute()
-    except Exception as e:  # noqa: BLE001
-        if not table_missing(e):
-            raise
+    for table in (BOT_TABLE, FORECAST_TABLE):
+        try:
+            await sb.table(table).update({"status": "requested"}).eq(
+                "status", "processing").execute()
+        except Exception as e:  # noqa: BLE001
+            if not table_missing(e):
+                raise
 
 
 # Columns from migrations/046 (language, agent_*). Until it is run the worker
@@ -1299,8 +1381,21 @@ async def main() -> None:
     def on_change(_payload) -> None:
         loop.call_soon_threadsafe(wake.set)
 
+    # Realtime only for tables that exist (053 may not be run yet); a
+    # missing one is still polled and picked up once its migration runs.
+    forecast_tables = []
     try:
-        channel = sb.channel("voice-notes-worker").on_postgres_changes(
+        await sb.table(FORECAST_TABLE).select("id").limit(1).execute()
+        forecast_tables = [FORECAST_TABLE]
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        channel = sb.channel("voice-notes-worker")
+        for table in forecast_tables:
+            channel = channel.on_postgres_changes(
+                RealtimePostgresChangesListenEvent.All, on_change,
+                table=table, schema="public")
+        channel = channel.on_postgres_changes(
             RealtimePostgresChangesListenEvent.All, on_change,
             table=TABLE, schema="public",
         ).on_postgres_changes(

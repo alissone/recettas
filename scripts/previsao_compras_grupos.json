@@ -1,0 +1,1638 @@
+{
+ "1 kg de coxa de frango": {
+  "produto": "Coxa de frango",
+  "estoque": true
+ },
+ "1l": {
+  "produto": "Leite líquido",
+  "estoque": true
+ },
+ "abacaxi": {
+  "produto": "Abacaxi",
+  "estoque": true
+ },
+ "absorvente": {
+  "produto": "Absorvente",
+  "estoque": true
+ },
+ "absorvente carol": {
+  "produto": "Absorvente",
+  "estoque": true
+ },
+ "absorvente interno": {
+  "produto": "Absorvente interno",
+  "estoque": true
+ },
+ "academia carol": {
+  "produto": "Academia",
+  "estoque": false
+ },
+ "alho frito": {
+  "produto": "Alho frito",
+  "estoque": true
+ },
+ "aliança": {
+  "produto": "Aliança",
+  "estoque": false
+ },
+ "almoço alisson": {
+  "produto": "Almoço",
+  "estoque": false
+ },
+ "almoço carol": {
+  "produto": "Almoço",
+  "estoque": false
+ },
+ "alça passageiro moto": {
+  "produto": "Alça de passageiro",
+  "estoque": false
+ },
+ "amaciante": {
+  "produto": "Amaciante",
+  "estoque": true
+ },
+ "antitranspirante": {
+  "produto": "Desodorante",
+  "estoque": true
+ },
+ "antitranspirante alisson": {
+  "produto": "Desodorante",
+  "estoque": true
+ },
+ "antitranspirante carol": {
+  "produto": "Desodorante",
+  "estoque": true
+ },
+ "anéis carol": {
+  "produto": "Anéis",
+  "estoque": false
+ },
+ "argamassa": {
+  "produto": "Argamassa",
+  "estoque": false
+ },
+ "arroz": {
+  "produto": "Arroz",
+  "estoque": true
+ },
+ "assinaria claude": {
+  "produto": "Assinatura Claude",
+  "estoque": false
+ },
+ "aveia": {
+  "produto": "Aveia",
+  "estoque": true
+ },
+ "açaí": {
+  "produto": "Açaí",
+  "estoque": false
+ },
+ "açaí alisson": {
+  "produto": "Açaí",
+  "estoque": false
+ },
+ "açaí carol": {
+  "produto": "Açaí",
+  "estoque": false
+ },
+ "bala": {
+  "produto": "Bala",
+  "estoque": true
+ },
+ "balde esfregão imperatriz": {
+  "produto": "Balde esfregão",
+  "estoque": false
+ },
+ "balinha": {
+  "produto": "Bala",
+  "estoque": true
+ },
+ "banana": {
+  "produto": "Banana",
+  "estoque": true
+ },
+ "bandeja de coxa de frango": {
+  "produto": "Coxa de frango",
+  "estoque": true
+ },
+ "barra de cereal": {
+  "produto": "Barra de cereal",
+  "estoque": true
+ },
+ "batata doce": {
+  "produto": "Batata doce",
+  "estoque": true
+ },
+ "batata frita": {
+  "produto": "Batata frita",
+  "estoque": true
+ },
+ "batata inglesa": {
+  "produto": "Batata inglesa",
+  "estoque": true
+ },
+ "batata palha": {
+  "produto": "Batata palha",
+  "estoque": true
+ },
+ "batata ruffles": {
+  "produto": "Salgadinho",
+  "estoque": true
+ },
+ "bebedouro pinto": {
+  "produto": "Bebedouro",
+  "estoque": true
+ },
+ "bebida": {
+  "produto": "Bebida",
+  "estoque": true
+ },
+ "bicarbonato": {
+  "produto": "Bicarbonato",
+  "estoque": true
+ },
+ "bijuteria carol": {
+  "produto": "Bijuteria",
+  "estoque": false
+ },
+ "biscoito": {
+  "produto": "Biscoito",
+  "estoque": true
+ },
+ "biscoito recesso": {
+  "produto": "Biscoito",
+  "estoque": true
+ },
+ "biscoito recheado": {
+  "produto": "Biscoito recheado",
+  "estoque": true
+ },
+ "blusinhas academia carol": {
+  "produto": "Roupa de academia",
+  "estoque": false
+ },
+ "bolinho": {
+  "produto": "Bolinho",
+  "estoque": true
+ },
+ "bolinho bauducco": {
+  "produto": "Bolinho",
+  "estoque": true
+ },
+ "bolo chocolate avelã": {
+  "produto": "Bolo",
+  "estoque": true
+ },
+ "bolsinha carol": {
+  "produto": "Bolsa",
+  "estoque": false
+ },
+ "bombom": {
+  "produto": "Bombom",
+  "estoque": true
+ },
+ "botijão gás": {
+  "produto": "Gás de cozinha",
+  "estoque": true
+ },
+ "brigadeiro": {
+  "produto": "Brigadeiro",
+  "estoque": true
+ },
+ "bucha lavar prato": {
+  "produto": "Esponja de louça",
+  "estoque": true
+ },
+ "cabo p2": {
+  "produto": "Cabo P2",
+  "estoque": false
+ },
+ "cachorrinho": {
+  "produto": "Cachorrinho",
+  "estoque": false
+ },
+ "café": {
+  "produto": "Café",
+  "estoque": true
+ },
+ "café da manhã alisson carol": {
+  "produto": "Café da manhã",
+  "estoque": false
+ },
+ "caixa de gordura": {
+  "produto": "Caixa de gordura",
+  "estoque": false
+ },
+ "caixa parafuso": {
+  "produto": "Parafusos",
+  "estoque": false
+ },
+ "calabresa": {
+  "produto": "Linguiça calabresa",
+  "estoque": true
+ },
+ "calabresa linguiça": {
+  "produto": "Linguiça calabresa",
+  "estoque": true
+ },
+ "calibrador de pneu": {
+  "produto": "Calibrador de pneu",
+  "estoque": false
+ },
+ "caneta": {
+  "produto": "Caneta",
+  "estoque": false
+ },
+ "capa ipad carol": {
+  "produto": "Capa de iPad",
+  "estoque": false
+ },
+ "cappuccino": {
+  "produto": "Cappuccino",
+  "estoque": true
+ },
+ "carne": {
+  "produto": "Carne",
+  "estoque": true
+ },
+ "carne chão de dentro 1.48kg": {
+  "produto": "Carne",
+  "estoque": true
+ },
+ "carne de hambúrguer x2": {
+  "produto": "Carne de hambúrguer",
+  "estoque": true
+ },
+ "carne hambúrguer x2": {
+  "produto": "Carne de hambúrguer",
+  "estoque": true
+ },
+ "carne hambúrguer x4": {
+  "produto": "Carne de hambúrguer",
+  "estoque": true
+ },
+ "carne moída": {
+  "produto": "Carne moída",
+  "estoque": true
+ },
+ "carvão": {
+  "produto": "Carvão",
+  "estoque": true
+ },
+ "carvão makita": {
+  "produto": "Carvão de Makita",
+  "estoque": false
+ },
+ "casquinha sorvete": {
+  "produto": "Sorvete",
+  "estoque": false
+ },
+ "catupiry": {
+  "produto": "Requeijão",
+  "estoque": true
+ },
+ "cebola": {
+  "produto": "Cebola",
+  "estoque": true
+ },
+ "cenoura": {
+  "produto": "Cenoura",
+  "estoque": true
+ },
+ "chave 13mm moto soquete": {
+  "produto": "Chave soquete",
+  "estoque": false
+ },
+ "chaveiro alice": {
+  "produto": "Chaveiro",
+  "estoque": false
+ },
+ "chocolate granulado": {
+  "produto": "Chocolate granulado",
+  "estoque": true
+ },
+ "chuchu": {
+  "produto": "Chuchu",
+  "estoque": true
+ },
+ "cimento": {
+  "produto": "Cimento",
+  "estoque": false
+ },
+ "climatizador 6/10": {
+  "produto": "Climatizador",
+  "estoque": false
+ },
+ "coca cola": {
+  "produto": "Refrigerante",
+  "estoque": true
+ },
+ "coca cola lata": {
+  "produto": "Refrigerante",
+  "estoque": true
+ },
+ "coca zero": {
+  "produto": "Refrigerante",
+  "estoque": true
+ },
+ "coca-cola zero 2 litros": {
+  "produto": "Refrigerante",
+  "estoque": true
+ },
+ "cocada": {
+  "produto": "Cocada",
+  "estoque": true
+ },
+ "coentro semente": {
+  "produto": "Semente de coentro",
+  "estoque": false
+ },
+ "coleira gato": {
+  "produto": "Coleira",
+  "estoque": true
+ },
+ "colher de pedreiro": {
+  "produto": "Colher de pedreiro",
+  "estoque": false
+ },
+ "colher medida": {
+  "produto": "Colher medida",
+  "estoque": false
+ },
+ "comida cachoeira": {
+  "produto": "Refeição fora",
+  "estoque": false
+ },
+ "comida gato": {
+  "produto": "Ração de gato",
+  "estoque": true
+ },
+ "concurso recenseador": {
+  "produto": "Inscrição de concurso",
+  "estoque": false
+ },
+ "condicionador": {
+  "produto": "Condicionador",
+  "estoque": true
+ },
+ "conectores corolla carro": {
+  "produto": "Peças do carro",
+  "estoque": false
+ },
+ "conserto capacete": {
+  "produto": "Conserto de capacete",
+  "estoque": false
+ },
+ "conserto carro parcela 2/2": {
+  "produto": "Conserto do carro",
+  "estoque": false
+ },
+ "conserto moto": {
+  "produto": "Conserto da moto",
+  "estoque": false
+ },
+ "conserto moto embreagem": {
+  "produto": "Conserto da moto",
+  "estoque": false
+ },
+ "consulta carol": {
+  "produto": "Consulta",
+  "estoque": false
+ },
+ "conta energia novembro": {
+  "produto": "Conta de energia",
+  "estoque": false
+ },
+ "conta energia outubro": {
+  "produto": "Conta de energia",
+  "estoque": false
+ },
+ "copo de morango": {
+  "produto": "Morango",
+  "estoque": true
+ },
+ "copo descartável": {
+  "produto": "Copo descartável",
+  "estoque": true
+ },
+ "corda pra rede 8m": {
+  "produto": "Corda",
+  "estoque": false
+ },
+ "cortador de unha pro cachorro": {
+  "produto": "Cortador de unha para cachorro",
+  "estoque": false
+ },
+ "cotonete": {
+  "produto": "Cotonete",
+  "estoque": true
+ },
+ "couve": {
+  "produto": "Couve",
+  "estoque": true
+ },
+ "coxa frango x4": {
+  "produto": "Coxa de frango",
+  "estoque": true
+ },
+ "coxim corolla": {
+  "produto": "Coxim",
+  "estoque": false
+ },
+ "cravo da índia": {
+  "produto": "Cravo da índia",
+  "estoque": true
+ },
+ "credito digitalocean": {
+  "produto": "DigitalOcean",
+  "estoque": false
+ },
+ "creme de leite": {
+  "produto": "Creme de leite",
+  "estoque": true
+ },
+ "creme de leite piracanjuba": {
+  "produto": "Creme de leite",
+  "estoque": true
+ },
+ "creme dental": {
+  "produto": "Creme dental",
+  "estoque": true
+ },
+ "crédito alisson": {
+  "produto": "Recarga de celular",
+  "estoque": false
+ },
+ "crédito carol": {
+  "produto": "Recarga de celular",
+  "estoque": false
+ },
+ "cuscuz": {
+  "produto": "Cuscuz",
+  "estoque": true
+ },
+ "cuscuz arroz": {
+  "produto": "Cuscuz de arroz",
+  "estoque": true
+ },
+ "cuscuz x4": {
+  "produto": "Cuscuz",
+  "estoque": true
+ },
+ "danone zero lactose": {
+  "produto": "Iogurte",
+  "estoque": true
+ },
+ "delineador carol": {
+  "produto": "Delineador",
+  "estoque": false
+ },
+ "desinfetante": {
+  "produto": "Desinfetante",
+  "estoque": true
+ },
+ "detergente": {
+  "produto": "Detergente",
+  "estoque": true
+ },
+ "disco de corte": {
+  "produto": "Disco de corte",
+  "estoque": false
+ },
+ "diária academia alisson": {
+  "produto": "Academia",
+  "estoque": false
+ },
+ "doce de leite": {
+  "produto": "Doce de leite",
+  "estoque": true
+ },
+ "documento corolla": {
+  "produto": "Documento do carro",
+  "estoque": false
+ },
+ "documento do corsinha 2024": {
+  "produto": "Documento do carro",
+  "estoque": false
+ },
+ "doritos salgadinho": {
+  "produto": "Salgadinho",
+  "estoque": true
+ },
+ "dramin gotas": {
+  "produto": "Dramin",
+  "estoque": false
+ },
+ "encanação": {
+  "produto": "Encanação",
+  "estoque": false
+ },
+ "energético": {
+  "produto": "Energético",
+  "estoque": true
+ },
+ "energético maçã verde": {
+  "produto": "Energético",
+  "estoque": true
+ },
+ "enfeites natal": {
+  "produto": "Enfeites de Natal",
+  "estoque": false
+ },
+ "escola ravi novembro": {
+  "produto": "Escola",
+  "estoque": false
+ },
+ "escola ravi outubro": {
+  "produto": "Escola",
+  "estoque": false
+ },
+ "espetinho": {
+  "produto": "Espetinho",
+  "estoque": false
+ },
+ "espuma expansiva": {
+  "produto": "Espuma expansiva",
+  "estoque": false
+ },
+ "espátula pia": {
+  "produto": "Espátula",
+  "estoque": false
+ },
+ "estacionamento shopping": {
+  "produto": "Estacionamento",
+  "estoque": false
+ },
+ "exame carol": {
+  "produto": "Exames",
+  "estoque": false
+ },
+ "exames alisson": {
+  "produto": "Exames",
+  "estoque": false
+ },
+ "exames carol": {
+  "produto": "Exames",
+  "estoque": false
+ },
+ "faca": {
+  "produto": "Faca",
+  "estoque": false
+ },
+ "farofa": {
+  "produto": "Farofa",
+  "estoque": true
+ },
+ "farofa temperada": {
+  "produto": "Farofa",
+  "estoque": true
+ },
+ "fatura internet": {
+  "produto": "Internet",
+  "estoque": false
+ },
+ "fatura mercado pago": {
+  "produto": "Fatura de cartão",
+  "estoque": false
+ },
+ "fatura nubank": {
+  "produto": "Fatura de cartão",
+  "estoque": false
+ },
+ "feijão": {
+  "produto": "Feijão",
+  "estoque": true
+ },
+ "ferro resto colunas e grade": {
+  "produto": "Ferro",
+  "estoque": false
+ },
+ "fita crepe": {
+  "produto": "Fita crepe",
+  "estoque": false
+ },
+ "fita durex": {
+  "produto": "Fita durex",
+  "estoque": false
+ },
+ "folha de louro": {
+  "produto": "Folha de louro",
+  "estoque": true
+ },
+ "fora dupla face": {
+  "produto": "Fita dupla face",
+  "estoque": false
+ },
+ "frango assado meio": {
+  "produto": "Frango assado",
+  "estoque": false
+ },
+ "frutas": {
+  "produto": "Frutas",
+  "estoque": true
+ },
+ "garrafa": {
+  "produto": "Garrafa",
+  "estoque": false
+ },
+ "gasolina 24,05": {
+  "produto": "Gasolina",
+  "estoque": false
+ },
+ "gasolina lavar motor carro": {
+  "produto": "Gasolina",
+  "estoque": false
+ },
+ "gasolina moto": {
+  "produto": "Gasolina",
+  "estoque": false
+ },
+ "gelatina": {
+  "produto": "Gelatina",
+  "estoque": true
+ },
+ "geleia de pimenta": {
+  "produto": "Geleia de pimenta",
+  "estoque": true
+ },
+ "gengibre": {
+  "produto": "Gengibre",
+  "estoque": true
+ },
+ "google one alisson": {
+  "produto": "Google One",
+  "estoque": false
+ },
+ "graduação muay thai": {
+  "produto": "Graduação Muay Thai",
+  "estoque": false
+ },
+ "grampeador": {
+  "produto": "Grampeador",
+  "estoque": false
+ },
+ "grampos": {
+  "produto": "Grampos",
+  "estoque": false
+ },
+ "granulado": {
+  "produto": "Chocolate granulado",
+  "estoque": true
+ },
+ "guajna jesus": {
+  "produto": "Guajna",
+  "estoque": false
+ },
+ "guaraná": {
+  "produto": "Refrigerante",
+  "estoque": true
+ },
+ "guaraná latinha": {
+  "produto": "Refrigerante",
+  "estoque": true
+ },
+ "hambúrguer": {
+  "produto": "Hambúrguer",
+  "estoque": false
+ },
+ "hub usb": {
+  "produto": "Hub USB",
+  "estoque": false
+ },
+ "ibuprofeno": {
+  "produto": "Ibuprofeno",
+  "estoque": false
+ },
+ "icloud alisson": {
+  "produto": "iCloud",
+  "estoque": false
+ },
+ "icloud carol": {
+  "produto": "iCloud",
+  "estoque": false
+ },
+ "impressora": {
+  "produto": "Impressora",
+  "estoque": false
+ },
+ "imã geladeira": {
+  "produto": "Ímã de geladeira",
+  "estoque": false
+ },
+ "iogurte": {
+  "produto": "Iogurte",
+  "estoque": true
+ },
+ "iogurte grego": {
+  "produto": "Iogurte grego",
+  "estoque": true
+ },
+ "iogurtes": {
+  "produto": "Iogurte",
+  "estoque": true
+ },
+ "jiu-jítsu": {
+  "produto": "Jiu-jítsu",
+  "estoque": false
+ },
+ "jujuba": {
+  "produto": "Jujuba",
+  "estoque": true
+ },
+ "juros cartao": {
+  "produto": "Juros de cartão",
+  "estoque": false
+ },
+ "kapo": {
+  "produto": "Suco de caixinha",
+  "estoque": true
+ },
+ "ketchup": {
+  "produto": "Ketchup",
+  "estoque": true
+ },
+ "kit barba alisson": {
+  "produto": "Kit barba",
+  "estoque": false
+ },
+ "kit sutura": {
+  "produto": "Kit sutura",
+  "estoque": false
+ },
+ "laranja": {
+  "produto": "Laranja",
+  "estoque": true
+ },
+ "laranja x2": {
+  "produto": "Laranja",
+  "estoque": true
+ },
+ "lasanha sadia de calabresa": {
+  "produto": "Lasanha",
+  "estoque": true
+ },
+ "leite": {
+  "produto": "Leite líquido",
+  "estoque": true
+ },
+ "leite 1 litro": {
+  "produto": "Leite líquido",
+  "estoque": true
+ },
+ "leite 1l": {
+  "produto": "Leite líquido",
+  "estoque": true
+ },
+ "leite condensado": {
+  "produto": "Leite condensado",
+  "estoque": true
+ },
+ "leite em pó": {
+  "produto": "Leite em pó",
+  "estoque": true
+ },
+ "leite fermentado": {
+  "produto": "Leite fermentado",
+  "estoque": true
+ },
+ "leite fermentado x2": {
+  "produto": "Leite fermentado",
+  "estoque": true
+ },
+ "leite líquido": {
+  "produto": "Leite líquido",
+  "estoque": true
+ },
+ "lenço umedecido": {
+  "produto": "Lenço umedecido",
+  "estoque": true
+ },
+ "licenciamento moto": {
+  "produto": "Licenciamento",
+  "estoque": false
+ },
+ "lightroom alisson": {
+  "produto": "Lightroom",
+  "estoque": false
+ },
+ "limão": {
+  "produto": "Limão",
+  "estoque": true
+ },
+ "linguiça calabresa": {
+  "produto": "Linguiça calabresa",
+  "estoque": true
+ },
+ "linguiça de frango": {
+  "produto": "Linguiça de frango",
+  "estoque": true
+ },
+ "lixa x8": {
+  "produto": "Lixa",
+  "estoque": false
+ },
+ "luva construção": {
+  "produto": "Luva de construção",
+  "estoque": false
+ },
+ "lâmina barbear": {
+  "produto": "Lâmina de barbear",
+  "estoque": true
+ },
+ "macarrão": {
+  "produto": "Macarrão",
+  "estoque": true
+ },
+ "machado": {
+  "produto": "Machado",
+  "estoque": false
+ },
+ "magnésio": {
+  "produto": "Magnésio",
+  "estoque": false
+ },
+ "maionese": {
+  "produto": "Maionese",
+  "estoque": true
+ },
+ "manteiga": {
+  "produto": "Manteiga",
+  "estoque": true
+ },
+ "manutenção carro": {
+  "produto": "Manutenção do carro",
+  "estoque": false
+ },
+ "margarina": {
+  "produto": "Margarina",
+  "estoque": true
+ },
+ "marshmallow": {
+  "produto": "Marshmallow",
+  "estoque": true
+ },
+ "martelo": {
+  "produto": "Martelo",
+  "estoque": false
+ },
+ "massa corrida": {
+  "produto": "Massa corrida",
+  "estoque": false
+ },
+ "material polimento moto": {
+  "produto": "Material de polimento",
+  "estoque": false
+ },
+ "maxixe": {
+  "produto": "Maxixe",
+  "estoque": true
+ },
+ "maçã nacional": {
+  "produto": "Maçã",
+  "estoque": true
+ },
+ "meio frango assado": {
+  "produto": "Frango assado",
+  "estoque": false
+ },
+ "mel": {
+  "produto": "Mel",
+  "estoque": true
+ },
+ "melatonina": {
+  "produto": "Melatonina",
+  "estoque": false
+ },
+ "mentos": {
+  "produto": "Bala",
+  "estoque": true
+ },
+ "milho": {
+  "produto": "Milho",
+  "estoque": true
+ },
+ "miojo": {
+  "produto": "Miojo",
+  "estoque": true
+ },
+ "mochilas": {
+  "produto": "Mochila",
+  "estoque": false
+ },
+ "molho de tomate": {
+  "produto": "Molho de tomate",
+  "estoque": true
+ },
+ "molho de tomate 1kg": {
+  "produto": "Molho de tomate",
+  "estoque": true
+ },
+ "molho shoyu": {
+  "produto": "Molho shoyu",
+  "estoque": true
+ },
+ "molho tare": {
+  "produto": "Molho tarê",
+  "estoque": true
+ },
+ "molho tarê": {
+  "produto": "Molho tarê",
+  "estoque": true
+ },
+ "monster": {
+  "produto": "Energético",
+  "estoque": true
+ },
+ "mortadela": {
+  "produto": "Mortadela",
+  "estoque": true
+ },
+ "mototáxi carol": {
+  "produto": "Mototáxi",
+  "estoque": false
+ },
+ "muay thai": {
+  "produto": "Muay Thai",
+  "estoque": false
+ },
+ "naproxeno": {
+  "produto": "Naproxeno",
+  "estoque": false
+ },
+ "negócio cabelo alice": {
+  "produto": "Acessório de cabelo",
+  "estoque": false
+ },
+ "neolefrin": {
+  "produto": "Neolefrin",
+  "estoque": false
+ },
+ "neosoro": {
+  "produto": "Neosoro",
+  "estoque": false
+ },
+ "neosoro x2": {
+  "produto": "Neosoro",
+  "estoque": false
+ },
+ "nescau": {
+  "produto": "Achocolatado",
+  "estoque": true
+ },
+ "nikito": {
+  "produto": "Salgadinho",
+  "estoque": true
+ },
+ "no break pequeno": {
+  "produto": "Nobreak",
+  "estoque": false
+ },
+ "noripurim": {
+  "produto": "Noripurum",
+  "estoque": false
+ },
+ "ob": {
+  "produto": "Absorvente interno",
+  "estoque": true
+ },
+ "ob carol": {
+  "produto": "Absorvente interno",
+  "estoque": true
+ },
+ "outra mochila no 20": {
+  "produto": "Mochila",
+  "estoque": false
+ },
+ "ovo": {
+  "produto": "Ovos",
+  "estoque": true
+ },
+ "ovos": {
+  "produto": "Ovos",
+  "estoque": true
+ },
+ "ovos cartela": {
+  "produto": "Ovos",
+  "estoque": true
+ },
+ "pacote de folhas de ofício": {
+  "produto": "Papel ofício",
+  "estoque": false
+ },
+ "pagamento empréstimo mãe": {
+  "produto": "Pagamento de empréstimo",
+  "estoque": false
+ },
+ "panetone": {
+  "produto": "Panetone",
+  "estoque": true
+ },
+ "paninho sofá": {
+  "produto": "Paninho de sofá",
+  "estoque": false
+ },
+ "pao": {
+  "produto": "Pão",
+  "estoque": true
+ },
+ "papel alumínio": {
+  "produto": "Papel alumínio",
+  "estoque": true
+ },
+ "papel fotográfico adesivo": {
+  "produto": "Papel fotográfico",
+  "estoque": false
+ },
+ "papel higiênico": {
+  "produto": "Papel higiênico",
+  "estoque": true
+ },
+ "paracetamol": {
+  "produto": "Paracetamol",
+  "estoque": false
+ },
+ "parafuso moto": {
+  "produto": "Parafusos",
+  "estoque": false
+ },
+ "parcela academia 7/12": {
+  "produto": "Academia",
+  "estoque": false
+ },
+ "parcela fogão 8/8": {
+  "produto": "Fogão",
+  "estoque": false
+ },
+ "parcela material cobertura 5/5": {
+  "produto": "Material de cobertura",
+  "estoque": false
+ },
+ "passagem alisson carol 1/2": {
+  "produto": "Passagem",
+  "estoque": false
+ },
+ "passagem carol codó": {
+  "produto": "Passagem",
+  "estoque": false
+ },
+ "pedaleira moto": {
+  "produto": "Pedaleira",
+  "estoque": false
+ },
+ "pedreiro": {
+  "produto": "Pedreiro",
+  "estoque": false
+ },
+ "pendrive 64gb": {
+  "produto": "Pendrive",
+  "estoque": false
+ },
+ "pepino": {
+  "produto": "Pepino",
+  "estoque": true
+ },
+ "pepsi": {
+  "produto": "Refrigerante",
+  "estoque": true
+ },
+ "perfume carol": {
+  "produto": "Perfume",
+  "estoque": false
+ },
+ "picolé": {
+  "produto": "Picolé",
+  "estoque": true
+ },
+ "pilha controle": {
+  "produto": "Pilha",
+  "estoque": true
+ },
+ "pincel pintar casa": {
+  "produto": "Pincel",
+  "estoque": false
+ },
+ "pintos": {
+  "produto": "Pintos",
+  "estoque": false
+ },
+ "pipoca milho": {
+  "produto": "Milho de pipoca",
+  "estoque": true
+ },
+ "pix pulmão": {
+  "produto": "Pix",
+  "estoque": false
+ },
+ "pizza": {
+  "produto": "Pizza",
+  "estoque": false
+ },
+ "plaquinhas": {
+  "produto": "Plaquinhas",
+  "estoque": false
+ },
+ "plug 20a": {
+  "produto": "Plug 20A",
+  "estoque": false
+ },
+ "pneu moto": {
+  "produto": "Pneu de moto",
+  "estoque": false
+ },
+ "polpa de suco fruta x3": {
+  "produto": "Polpa de fruta",
+  "estoque": true
+ },
+ "porta copo imperatriz": {
+  "produto": "Porta copo",
+  "estoque": false
+ },
+ "potes grandes": {
+  "produto": "Potes",
+  "estoque": false
+ },
+ "potes pequenos": {
+  "produto": "Potes",
+  "estoque": false
+ },
+ "presunto": {
+  "produto": "Presunto",
+  "estoque": true
+ },
+ "presunto cozido": {
+  "produto": "Presunto",
+  "estoque": true
+ },
+ "puxadores academia 8/8": {
+  "produto": "Puxadores de academia",
+  "estoque": false
+ },
+ "páprica doce tempero": {
+  "produto": "Páprica doce",
+  "estoque": true
+ },
+ "pão": {
+  "produto": "Pão",
+  "estoque": true
+ },
+ "pão de forma": {
+  "produto": "Pão de forma",
+  "estoque": true
+ },
+ "pão de hambúrguer": {
+  "produto": "Pão de hambúrguer",
+  "estoque": true
+ },
+ "pão de queijo": {
+  "produto": "Pão de queijo",
+  "estoque": true
+ },
+ "pé de abacate e árvore de natal": {
+  "produto": "Muda de abacate",
+  "estoque": false
+ },
+ "queijo": {
+  "produto": "Queijo",
+  "estoque": true
+ },
+ "queijo ricota": {
+  "produto": "Ricota",
+  "estoque": true
+ },
+ "querosene": {
+  "produto": "Querosene",
+  "estoque": true
+ },
+ "ratoeira": {
+  "produto": "Ratoeira",
+  "estoque": false
+ },
+ "ração": {
+  "produto": "Ração",
+  "estoque": true
+ },
+ "ração cachorro": {
+  "produto": "Ração de cachorro",
+  "estoque": true
+ },
+ "ração de gato": {
+  "produto": "Ração de gato",
+  "estoque": true
+ },
+ "ração de ponto": {
+  "produto": "Ração de pinto",
+  "estoque": true
+ },
+ "ração em promoção": {
+  "produto": "Ração",
+  "estoque": true
+ },
+ "ração gato": {
+  "produto": "Ração de gato",
+  "estoque": true
+ },
+ "ração pinto": {
+  "produto": "Ração de pinto",
+  "estoque": true
+ },
+ "recarga alisson": {
+  "produto": "Recarga de celular",
+  "estoque": false
+ },
+ "recarga carol": {
+  "produto": "Recarga de celular",
+  "estoque": false
+ },
+ "rede": {
+  "produto": "Rede",
+  "estoque": false
+ },
+ "refri": {
+  "produto": "Refrigerante",
+  "estoque": true
+ },
+ "refri latinha": {
+  "produto": "Refrigerante",
+  "estoque": true
+ },
+ "refri limão sprite zero": {
+  "produto": "Refrigerante",
+  "estoque": true
+ },
+ "refrigerante": {
+  "produto": "Refrigerante",
+  "estoque": true
+ },
+ "refrigerante fanta laranja": {
+  "produto": "Refrigerante",
+  "estoque": true
+ },
+ "refrigerante guaraná antártica": {
+  "produto": "Refrigerante",
+  "estoque": true
+ },
+ "remédio carol": {
+  "produto": "Remédio",
+  "estoque": false
+ },
+ "remédio upa carol": {
+  "produto": "Remédio",
+  "estoque": false
+ },
+ "repolho": {
+  "produto": "Repolho",
+  "estoque": true
+ },
+ "requeijão cremoso": {
+  "produto": "Requeijão",
+  "estoque": true
+ },
+ "retífica carro 1/5": {
+  "produto": "Retífica do carro",
+  "estoque": false
+ },
+ "rolo de pintura e espátula": {
+  "produto": "Rolo de pintura",
+  "estoque": false
+ },
+ "roupa carol": {
+  "produto": "Roupa",
+  "estoque": false
+ },
+ "rádio": {
+  "produto": "Rádio",
+  "estoque": false
+ },
+ "régua": {
+  "produto": "Régua",
+  "estoque": false
+ },
+ "sabao em po": {
+  "produto": "Sabão em pó",
+  "estoque": true
+ },
+ "sabonete": {
+  "produto": "Sabonete",
+  "estoque": true
+ },
+ "sabonete carol": {
+  "produto": "Sabonete",
+  "estoque": true
+ },
+ "sabonete dove": {
+  "produto": "Sabonete",
+  "estoque": true
+ },
+ "sabonete feminino": {
+  "produto": "Sabonete íntimo",
+  "estoque": true
+ },
+ "sabonete x4": {
+  "produto": "Sabonete",
+  "estoque": true
+ },
+ "sabão em pó": {
+  "produto": "Sabão em pó",
+  "estoque": true
+ },
+ "sabão empo": {
+  "produto": "Sabão em pó",
+  "estoque": true
+ },
+ "sabão lava louças 3kg": {
+  "produto": "Sabão lava-louças",
+  "estoque": true
+ },
+ "sacola de carvão": {
+  "produto": "Carvão",
+  "estoque": true
+ },
+ "saia carol": {
+  "produto": "Saia",
+  "estoque": false
+ },
+ "saladeira vasilha": {
+  "produto": "Saladeira",
+  "estoque": false
+ },
+ "salgadinho": {
+  "produto": "Salgadinho",
+  "estoque": true
+ },
+ "salgadinho carol": {
+  "produto": "Salgadinho",
+  "estoque": true
+ },
+ "salgadinho pimentinha": {
+  "produto": "Salgadinho",
+  "estoque": true
+ },
+ "salgadinho pimentinha x3": {
+  "produto": "Salgadinho",
+  "estoque": true
+ },
+ "salgados": {
+  "produto": "Salgados",
+  "estoque": false
+ },
+ "salsicha": {
+  "produto": "Salsicha",
+  "estoque": true
+ },
+ "sardinha cachorro": {
+  "produto": "Sardinha",
+  "estoque": true
+ },
+ "sazon": {
+  "produto": "Tempero",
+  "estoque": true
+ },
+ "semente tomate": {
+  "produto": "Semente de tomate",
+  "estoque": false
+ },
+ "sementeira": {
+  "produto": "Sementeira",
+  "estoque": false
+ },
+ "seringa silicone moto": {
+  "produto": "Seringa de silicone",
+  "estoque": false
+ },
+ "shampoo": {
+  "produto": "Shampoo",
+  "estoque": true
+ },
+ "shampoo do cachorro": {
+  "produto": "Shampoo pet",
+  "estoque": true
+ },
+ "shampoo do gato": {
+  "produto": "Shampoo pet",
+  "estoque": true
+ },
+ "short carol": {
+  "produto": "Short",
+  "estoque": false
+ },
+ "silicone farol moto": {
+  "produto": "Silicone",
+  "estoque": false
+ },
+ "sofá sala 1/10": {
+  "produto": "Sofá",
+  "estoque": false
+ },
+ "sorvete": {
+  "produto": "Sorvete",
+  "estoque": true
+ },
+ "spray moto": {
+  "produto": "Tinta spray",
+  "estoque": false
+ },
+ "steak x3": {
+  "produto": "Steak de frango",
+  "estoque": true
+ },
+ "stuks": {
+  "produto": "Salgadinho",
+  "estoque": true
+ },
+ "suco de uva": {
+  "produto": "Suco de uva",
+  "estoque": true
+ },
+ "suco pacote": {
+  "produto": "Suco em pó",
+  "estoque": true
+ },
+ "suco pacote x4": {
+  "produto": "Suco em pó",
+  "estoque": true
+ },
+ "suco tang": {
+  "produto": "Suco em pó",
+  "estoque": true
+ },
+ "suco uva puro": {
+  "produto": "Suco de uva",
+  "estoque": true
+ },
+ "sustagen kids": {
+  "produto": "Sustagen",
+  "estoque": true
+ },
+ "tapa olho alice": {
+  "produto": "Tapa olho",
+  "estoque": false
+ },
+ "tapioca": {
+  "produto": "Tapioca",
+  "estoque": true
+ },
+ "tela pinto": {
+  "produto": "Tela",
+  "estoque": false
+ },
+ "tempero": {
+  "produto": "Tempero",
+  "estoque": true
+ },
+ "tempero de feijão": {
+  "produto": "Tempero de feijão",
+  "estoque": true
+ },
+ "tempero pega marido": {
+  "produto": "Tempero",
+  "estoque": true
+ },
+ "terapia ravi": {
+  "produto": "Terapia",
+  "estoque": false
+ },
+ "tinta branco neve casa": {
+  "produto": "Tinta de parede",
+  "estoque": false
+ },
+ "tinta casa": {
+  "produto": "Tinta de parede",
+  "estoque": false
+ },
+ "tinta moto": {
+  "produto": "Tinta",
+  "estoque": false
+ },
+ "tinta parede branco neve": {
+  "produto": "Tinta de parede",
+  "estoque": false
+ },
+ "tinta parede tv": {
+  "produto": "Tinta de parede",
+  "estoque": false
+ },
+ "tinta quarto carol": {
+  "produto": "Tinta de parede",
+  "estoque": false
+ },
+ "tinta spray moto": {
+  "produto": "Tinta spray",
+  "estoque": false
+ },
+ "tomada interruptor x2": {
+  "produto": "Tomada",
+  "estoque": false
+ },
+ "tomate": {
+  "produto": "Tomate",
+  "estoque": true
+ },
+ "tomates": {
+  "produto": "Tomate",
+  "estoque": true
+ },
+ "trident": {
+  "produto": "Chiclete",
+  "estoque": true
+ },
+ "trocar gás": {
+  "produto": "Gás de cozinha",
+  "estoque": true
+ },
+ "unha carol": {
+  "produto": "Manicure",
+  "estoque": false
+ },
+ "uva": {
+  "produto": "Uva",
+  "estoque": true
+ },
+ "vasilhas inox": {
+  "produto": "Vasilhas",
+  "estoque": false
+ },
+ "vassoura": {
+  "produto": "Vassoura",
+  "estoque": false
+ },
+ "veneno de barata": {
+  "produto": "Veneno de barata",
+  "estoque": true
+ },
+ "veneno de formiga": {
+  "produto": "Veneno de formiga",
+  "estoque": true
+ },
+ "verduras": {
+  "produto": "Verduras",
+  "estoque": true
+ },
+ "vermicida gato": {
+  "produto": "Vermífugo",
+  "estoque": true
+ },
+ "verniz spray moto": {
+  "produto": "Verniz spray",
+  "estoque": false
+ },
+ "vidro escuro carro": {
+  "produto": "Película do carro",
+  "estoque": false
+ },
+ "viseira capacete": {
+  "produto": "Viseira de capacete",
+  "estoque": false
+ },
+ "vitamina b12": {
+  "produto": "Vitamina B12",
+  "estoque": false
+ },
+ "whey": {
+  "produto": "Whey",
+  "estoque": true
+ },
+ "ácido muriático": {
+  "produto": "Ácido muriático",
+  "estoque": true
+ },
+ "água": {
+  "produto": "Água mineral",
+  "estoque": true
+ },
+ "água mineral": {
+  "produto": "Água mineral",
+  "estoque": true
+ },
+ "água sanitária": {
+  "produto": "Água sanitária",
+  "estoque": true
+ },
+ "álcool 70": {
+  "produto": "Álcool 70%",
+  "estoque": true
+ },
+ "álcool 70%": {
+  "produto": "Álcool 70%",
+  "estoque": true
+ },
+ "árvore de natal": {
+  "produto": "Árvore de Natal",
+  "estoque": false
+ },
+ "óculos sol carol": {
+  "produto": "Óculos de sol",
+  "estoque": false
+ },
+ "óleo de cozinha": {
+  "produto": "Óleo de cozinha",
+  "estoque": true
+ },
+ "óleo moto": {
+  "produto": "Óleo de moto",
+  "estoque": false
+ },
+ "óleo moto 1l": {
+  "produto": "Óleo de moto",
+  "estoque": false
+ }
+}

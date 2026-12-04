@@ -15,6 +15,7 @@ import '../widgets/local_field.dart';
 import '../widgets/sync_indicator.dart';
 import 'home_shell.dart' show homeShellKey, showNoInternetBanner;
 import 'list_invites_screen.dart';
+import 'shopping_forecast_screen.dart';
 
 /// Shopping list ("Compras"): reminders of stuff to buy. Checking an
 /// item asks for the price and registers the purchase in Gastos.
@@ -159,6 +160,14 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
     _refresh();
   }
 
+  void _openForecast() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ShoppingForecastScreen()),
+    );
+    _loadAll(); // items may have been added from the forecast
+  }
+
   void _startAdding() {
     setState(() => _isAdding = true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -293,6 +302,12 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
           ),
           if (_isAuthenticated) ...[
             SyncIndicator(state: _repo.syncState),
+            IconButton(
+              tooltip: 'Previsão de compras',
+              icon: const Icon(Icons.insights_outlined,
+                  color: AppTheme.darkBrown),
+              onPressed: _openForecast,
+            ),
             IconButton(
               tooltip: 'Compartilhar listas',
               icon: const Icon(Icons.group_add_outlined,

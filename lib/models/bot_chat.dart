@@ -255,6 +255,16 @@ class BotModel {
       'MoE 125B via Strata · o melhor local; precisa do Strata no PC',
     ),
     BotModel(
+      'qwen4-35b-a3b',
+      'Qwen 4 35B-A3B',
+      'MoE sem censura · 4 bits, ~2 min para carregar',
+    ),
+    BotModel(
+      'qwen4-35b-a3b-q8',
+      'Qwen 4 35B-A3B Q8',
+      'MoE sem censura · 8 bits, mais esperto; usa ~60 GB de RAM',
+    ),
+    BotModel(
       'claude',
       'Claude',
       'Na nuvem (API da Anthropic) · o mais esperto, sem usar a GPU; '

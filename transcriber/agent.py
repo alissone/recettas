@@ -404,7 +404,11 @@ AGENT_LOAD_SECONDS = int(os.environ.get("AGENT_LOAD_SECONDS") or 180)
 # llama-server in the foreground. Strata detaches (the script returns once
 # the server is launched), takes -Context 16k, and is stopped with -Stop.
 STRATA_LOAD_SECONDS = int(os.environ.get("STRATA_LOAD_SECONDS") or 900)
+# Qwen4 maps 36-59 GB from disk, and its first start downloads a newer llama.cpp.
+QWEN4_LOAD_SECONDS = int(os.environ.get("QWEN4_LOAD_SECONDS") or 600)
 LAUNCH: dict[str, dict] = {
+    "qwen4-35b-a3b": {"load_seconds": QWEN4_LOAD_SECONDS},
+    "qwen4-35b-a3b-q8": {"load_seconds": QWEN4_LOAD_SECONDS},
     "qwen3.8-flash-next": {"script": "start-qwen3.8-flash-next-strata.ps1",
                            "strata": True, "load_seconds": STRATA_LOAD_SECONDS},
 }

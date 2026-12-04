@@ -43,7 +43,7 @@ class BotComposer extends StatefulWidget {
 }
 
 class _BotComposerState extends State<BotComposer>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   // Same as the voice-note recorder: iOS's AAC encoder writes an empty
   // file at 64 kbps / 16 kHz, so record at 44.1 kHz.
   static const _config = RecordConfig(
@@ -84,10 +84,25 @@ class _BotComposerState extends State<BotComposer>
   void initState() {
     super.initState();
     _controller.addListener(() => setState(() {}));
+    WidgetsBinding.instance.addObserver(this);
   }
+
+  /// Keyboard up or down: the hide-keyboard button follows it.
+  @override
+  void didChangeMetrics() {
+    final up = _keyboardUp;
+    if (up != _wasKeyboardUp && mounted) setState(() => _wasKeyboardUp = up);
+  }
+
+  bool _wasKeyboardUp = false;
+
+  /// From the view itself: the Scaffold strips the keyboard inset from
+  /// its body's MediaQuery.
+  bool get _keyboardUp => View.of(context).viewInsets.bottom > 0;
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
     _blink.dispose();
     WakelockPlus.disable();
@@ -276,6 +291,24 @@ class _BotComposerState extends State<BotComposer>
               _RecState.locked => _lockedRow(),
             },
           ),
+          // Only while the keyboard is up: puts it away so the replies
+          // above can be read.
+          if (_rec == _RecState.idle && _keyboardUp) ...[
+            const SizedBox(width: 4),
+            SizedBox(
+              width: 40,
+              height: 46,
+              child: IconButton(
+                tooltip: 'Esconder teclado',
+                padding: EdgeInsets.zero,
+                icon: const Icon(
+                  Icons.keyboard_hide_outlined,
+                  color: AppTheme.mediumBrown,
+                ),
+                onPressed: () => FocusManager.instance.primaryFocus?.unfocus(),
+              ),
+            ),
+          ],
           const SizedBox(width: 8),
           _rec == _RecState.locked
               ? _roundButton(

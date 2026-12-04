@@ -40,11 +40,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
   bool _opening = false;
   StreamSubscription<AuthState>? _authSubscription;
 
-  /// Chats with the local assistant (migration 047), listed among the
-  /// person-to-person rooms.
-  StreamSubscription<List<BotChat>>? _botSubscription;
-  List<BotChat> _bots = [];
-  String? _botUserId;
 
   bool get _isAuthenticated => SupabaseService.currentUser != null;
 
@@ -54,34 +49,16 @@ class _ChatListScreenState extends State<ChatListScreen> {
     // The IndexedStack builds this tab at app start, so signing in
     // later has to swap the placeholder for the inbox from here.
     _authSubscription = SupabaseService.authDataChanges.listen((_) {
-      _syncBots();
+      BotChatRepository.instance.watchChats();
       if (mounted) setState(() {});
     }, onError: (_) {});
-    _syncBots();
+    BotChatRepository.instance.watchChats();
   }
 
   @override
   void dispose() {
     _authSubscription?.cancel();
-    _botSubscription?.cancel();
     super.dispose();
-  }
-
-  void _syncBots() {
-    final uid = SupabaseService.currentUser?.id;
-    if (uid == _botUserId) return;
-    _botUserId = uid;
-    _botSubscription?.cancel();
-    _botSubscription = null;
-    _bots = [];
-    if (uid == null) return;
-    _botSubscription = BotChatRepository.instance.streamChats().listen(
-      (bots) {
-        if (mounted) setState(() => _bots = bots);
-      },
-      // e.g. migration 047 not run yet: the inbox just has no bot chats.
-      onError: (Object e) => debugPrint('Bot chats stream error: $e'),
-    );
   }
 
   Future<void> _newBotChat() async {
@@ -98,11 +75,14 @@ class _ChatListScreenState extends State<ChatListScreen> {
     }
   }
 
-  void _pushBot(BotChat chat) {
-    Navigator.push(
+  Future<void> _pushBot(BotChat chat) async {
+    await Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => BotChatScreen(chat: chat)),
     );
+    // Whatever happened in there (sent, renamed, deleted), the inbox
+    // re-reads rather than waiting on realtime.
+    unawaited(BotChatRepository.instance.refreshChats());
   }
 
   Future<void> _deleteBot(BotChat chat) async {
@@ -265,11 +245,13 @@ class _ChatListScreenState extends State<ChatListScreen> {
       listenable: Listenable.merge([
         ChatNotifier.instance.rooms,
         ChatNotifier.instance.unreadRooms,
+        BotChatRepository.instance.chats,
       ]),
       builder: (context, _) {
         final rooms = ChatNotifier.instance.rooms.value;
+        final bots = BotChatRepository.instance.chats.value;
         // People and assistant chats in one list, newest activity first.
-        final entries = <Object>[...rooms, ..._bots]..sort((a, b) =>
+        final entries = <Object>[...rooms, ...bots]..sort((a, b) =>
             _sortTime(b).compareTo(_sortTime(a)));
         if (entries.isEmpty) {
           return _buildPlaceholder(

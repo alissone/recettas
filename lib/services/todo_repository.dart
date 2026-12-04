@@ -192,6 +192,86 @@ class TodoRepository {
     return rows.map(Contact.fromDb).toList();
   }
 
+  /// The user's own todos created, completed or archived from [from]
+  /// (inclusive) to [to] (exclusive), archived ones included, straight
+  /// from the server: the local cache only keeps the live list. Offline,
+  /// falls back to what the cache has. For the stats screen and calendar.
+  Future<List<Todo>> getHistory(DateTime from, DateTime to) async {
+    final uid = _userId;
+    if (uid == null) return [];
+    final f = from.toUtc().toIso8601String();
+    final t = to.toUtc().toIso8601String();
+    String range(String col) => 'and($col.gte.$f,$col.lt.$t)';
+    Future<List<Todo>> fetch(String filter) async {
+      final todos = <Todo>[];
+      const page = 1000;
+      for (var start = 0;; start += page) {
+        final rows = await _client
+            .from('todos')
+            .select()
+            .eq('user_id', uid)
+            .or(filter)
+            .order('created_at')
+            .range(start, start + page - 1);
+        todos.addAll(rows.map(Todo.fromJson));
+        if (rows.length < page) return todos;
+      }
+    }
+
+    try {
+      return await fetch(
+        '${range('created_at')},${range('completed_at')},'
+        '${range('archived_at')}',
+      );
+    } on PostgrestException {
+      // No archived_at yet (migration 054 not run).
+      try {
+        return await fetch('${range('created_at')},${range('completed_at')}');
+      } catch (_) {
+        return _localHistory(uid, from, to);
+      }
+    } catch (_) {
+      return _localHistory(uid, from, to);
+    }
+  }
+
+  Future<List<Todo>> _localHistory(
+      String uid, DateTime from, DateTime to) async {
+    final db = await LocalDb.instance;
+    final rows = await db.query('todos', where: 'user_id = ?', whereArgs: [uid]);
+    bool inRange(DateTime? d) =>
+        d != null && !d.isBefore(from) && d.isBefore(to);
+    return rows
+        .map(Todo.fromDb)
+        .where((t) => inRange(t.createdAt) || inRange(t.completedAt))
+        .toList();
+  }
+
+  /// Brings an archived todo back to the list.
+  Future<void> unarchiveTodo(Todo todo) async {
+    final db = await LocalDb.instance;
+    await db.insert(
+      'todos',
+      Todo(
+        id: todo.id,
+        userId: todo.userId,
+        title: todo.title,
+        isCompleted: todo.isCompleted,
+        categoryId: todo.categoryId,
+        sortOrder: todo.sortOrder,
+        createdAt: todo.createdAt,
+        completedAt: todo.completedAt,
+        assigneeIds: todo.assigneeIds,
+        todayOn: todo.todayOn,
+      ).toDb(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    await _enqueue('todo_update', {
+      'id': todo.id,
+      'fields': {'is_archived': false},
+    });
+  }
+
   // --- Todo writes (optimistic: local first, then queued push) ---
 
   /// [text] may carry "@" tags: "@today" pins the todo for the day and

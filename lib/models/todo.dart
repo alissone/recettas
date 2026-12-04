@@ -13,6 +13,10 @@ class Todo {
   final DateTime? createdAt;
   final DateTime? completedAt;
 
+  /// When it was archived (migration 054). Server reads only: the local
+  /// cache never holds archived todos.
+  final DateTime? archivedAt;
+
   /// Accounts tagged on this todo (see [TodoTags]); they see and can tick
   /// it too.
   final List<String> assigneeIds;
@@ -30,6 +34,7 @@ class Todo {
     this.isArchived = false,
     this.createdAt,
     this.completedAt,
+    this.archivedAt,
     this.assigneeIds = const [],
     this.todayOn,
   });
@@ -51,6 +56,9 @@ class Todo {
           : null,
       completedAt: json['completed_at'] != null
           ? DateTime.tryParse(json['completed_at'])
+          : null,
+      archivedAt: json['archived_at'] != null
+          ? DateTime.tryParse(json['archived_at'])
           : null,
       assigneeIds:
           (json['assignee_ids'] as List?)?.cast<String>() ?? const [],

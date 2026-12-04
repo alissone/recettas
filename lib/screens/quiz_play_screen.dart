@@ -50,6 +50,8 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
       _answers[_index] = quizLetters[option];
       _feedbackTick++;
     });
+    // Clears the "quiz de hoje" reminder on Afazeres right away.
+    QuizRepository.instance.markAnsweredToday();
   }
 
   Future<void> _next() async {
@@ -463,7 +465,9 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
                   duration: const Duration(milliseconds: 300),
                   curve: Curves.easeOutCubic,
                   alignment: Alignment.topCenter,
-                  child: !_answered || option.explanation.isEmpty
+                  // Only the option picked gets its comment; the others
+                  // stay clean.
+                  child: !_answered || !isChosen || option.explanation.isEmpty
                       ? const SizedBox(width: double.infinity)
                       : Padding(
                           padding: const EdgeInsets.only(top: 10, left: 46),

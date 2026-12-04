@@ -1,0 +1,157 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../app_theme.dart';
+import '../models/chat.dart';
+import '../screens/chat_list_screen.dart' show ChatAvatar;
+import '../services/chat_notifier.dart';
+import '../services/cloud_file_repository.dart';
+import '../services/supabase_service.dart';
+
+/// Long-press menu of a chat bubble (person or assistant): copy the text
+/// or forward it to someone in the inbox.
+Future<void> showMessageActions(
+  BuildContext context, {
+  required String text,
+  ChatMessage? fileMessage,
+  String? excludeRoomId,
+}) async {
+  final action = await showModalBottomSheet<String>(
+    context: context,
+    backgroundColor: AppTheme.creamBackground,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(AppTheme.radiusLarge),
+      ),
+    ),
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 8),
+          if (fileMessage == null)
+            ListTile(
+              leading: const Icon(Icons.copy_rounded),
+              title: const Text('Copiar'),
+              onTap: () => Navigator.pop(context, 'copy'),
+            ),
+          ListTile(
+            leading: const Icon(Icons.forward_rounded),
+            title: const Text('Encaminhar'),
+            onTap: () => Navigator.pop(context, 'forward'),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
+  if (action == null || !context.mounted) return;
+  if (action == 'copy') {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (context.mounted) _snack(context, 'Copiado');
+    return;
+  }
+  await forwardMessage(
+    context,
+    text: text,
+    fileMessage: fileMessage,
+    excludeRoomId: excludeRoomId,
+  );
+}
+
+/// Picks a person from the inbox and sends them [text] (or, for a file
+/// message, a copy of the file).
+Future<void> forwardMessage(
+  BuildContext context, {
+  required String text,
+  ChatMessage? fileMessage,
+  String? excludeRoomId,
+}) async {
+  final myEmail = SupabaseService.currentEmail ?? '';
+  final rooms = ChatNotifier.instance.rooms.value
+      .where((r) => r.id != excludeRoomId)
+      .toList();
+  if (rooms.isEmpty) {
+    _snack(context, 'Nenhuma conversa com pessoas para encaminhar.');
+    return;
+  }
+  final room = await showModalBottomSheet<ChatRoom>(
+    context: context,
+    backgroundColor: AppTheme.creamBackground,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(AppTheme.radiusLarge),
+      ),
+    ),
+    builder: (context) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.5,
+      maxChildSize: 0.9,
+      builder: (context, scroll) => ListView(
+        controller: scroll,
+        padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
+            child: Text('Encaminhar para', style: AppTheme.sectionTitle),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+            child: Text(
+              fileMessage?.fileName ?? text.trim().replaceAll('\n', ' '),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.caption.copyWith(fontWeight: FontWeight.w400),
+            ),
+          ),
+          for (final r in rooms)
+            ListTile(
+              leading: ChatAvatar(label: r.partnerLabel(myEmail), size: 38),
+              title: Text(
+                r.partnerLabel(myEmail),
+                style: AppTheme.valueBold,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: r.partnerName == null
+                  ? null
+                  : Text(r.partnerEmail(myEmail), style: AppTheme.caption),
+              trailing: const Icon(
+                Icons.send_rounded,
+                color: AppTheme.primaryOrange,
+              ),
+              onTap: () => Navigator.pop(context, r),
+            ),
+        ],
+      ),
+    ),
+  );
+  if (room == null || !context.mounted) return;
+  try {
+    if (fileMessage != null && fileMessage.hasFile) {
+      final bytes = await CloudFileRepository.instance.downloadChatAttachment(
+        fileMessage.filePath!,
+      );
+      await CloudFileRepository.instance.sendChatAttachment(
+        roomId: room.id,
+        name: fileMessage.fileName!,
+        bytes: bytes,
+        mimeType: fileMessage.fileMime,
+      );
+    } else {
+      await SupabaseService.sendChatMessage(room.id, text);
+    }
+    if (context.mounted) {
+      _snack(context, 'Encaminhado para ${room.partnerLabel(myEmail)}');
+    }
+  } catch (e) {
+    if (context.mounted) _snack(context, 'Não foi possível encaminhar: $e');
+  }
+}
+
+void _snack(BuildContext context, String message) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(message), backgroundColor: AppTheme.darkBrown),
+  );
+}

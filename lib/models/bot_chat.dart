@@ -43,6 +43,23 @@ class BotChat {
     model: json['model'],
   );
 
+  BotChat copyWith({
+    String? title,
+    String? lastMessage,
+    DateTime? lastMessageAt,
+    String? lastRole,
+  }) => BotChat(
+    id: id,
+    title: title ?? this.title,
+    lastMessage: lastMessage ?? this.lastMessage,
+    lastMessageAt: lastMessageAt ?? this.lastMessageAt,
+    lastRole: lastRole ?? this.lastRole,
+    updatedAt: updatedAt,
+    stt: stt,
+    ttsVoice: ttsVoice,
+    model: model,
+  );
+
   /// Same rule as ChatRoom.sortTime, so both kinds sort together.
   DateTime get sortTime =>
       lastMessageAt ?? updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0);

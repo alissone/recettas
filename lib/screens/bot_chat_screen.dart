@@ -10,6 +10,7 @@ import '../services/bot_chat_repository.dart';
 import '../utils/dates.dart';
 import '../widgets/bot_voice.dart';
 import '../widgets/bot_rich_text.dart';
+import '../widgets/forward_sheet.dart';
 import 'chat_list_screen.dart' show formatChatTime;
 
 /// A one-tap question. [todos]: attach the todo list as the app shows it
@@ -1200,9 +1201,11 @@ class _BotBubble extends StatelessWidget {
     final textColor = mine ? Colors.white : AppTheme.darkBrown;
     final style = TextStyle(fontSize: 15, height: 1.35, color: textColor);
 
+    final canCopy = !mine && message.content.trim().isNotEmpty;
     final bubble = Container(
       margin: const EdgeInsets.only(bottom: 4),
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+      // Replies keep room on the right for the copy button.
+      padding: EdgeInsets.fromLTRB(14, 10, canCopy ? 34 : 14, 8),
       constraints: BoxConstraints(
         maxWidth: MediaQuery.of(context).size.width * (mine ? 0.75 : 0.85),
       ),
@@ -1298,20 +1301,6 @@ class _BotBubble extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (!mine)
-                InkResponse(
-                  radius: 14,
-                  onTap: () =>
-                      Clipboard.setData(ClipboardData(text: message.content)),
-                  child: const Padding(
-                    padding: EdgeInsets.only(right: 8),
-                    child: Icon(
-                      Icons.copy_rounded,
-                      size: 14,
-                      color: AppTheme.mediumBrown,
-                    ),
-                  ),
-                ),
               if (!mine && message.model != null)
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
@@ -1339,6 +1328,7 @@ class _BotBubble extends StatelessWidget {
       ),
     );
 
+    final text = message.content.trim();
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Column(
@@ -1346,7 +1336,23 @@ class _BotBubble extends StatelessWidget {
             ? CrossAxisAlignment.end
             : CrossAxisAlignment.start,
         children: [
-          bubble,
+          GestureDetector(
+            onLongPress: text.isEmpty
+                ? null
+                : () => showMessageActions(context, text: text),
+            child: canCopy
+                ? Stack(
+                    children: [
+                      bubble,
+                      Positioned(
+                        top: 4,
+                        right: 4,
+                        child: _CopyReplyButton(text: message.content),
+                      ),
+                    ],
+                  )
+                : bubble,
+          ),
           if (mine && message.status == 'error') _errorLine(),
           if (mine && message.isWaiting) _waitingLine(),
         ],
@@ -1395,6 +1401,47 @@ class _BotBubble extends StatelessWidget {
         foregroundColor: AppTheme.mediumBrown,
       ),
       child: const Text('Cancelar', style: TextStyle(fontSize: 12)),
+    );
+  }
+}
+
+/// Copy icon in the top-right corner of an assistant reply.
+class _CopyReplyButton extends StatefulWidget {
+  final String text;
+
+  const _CopyReplyButton({required this.text});
+
+  @override
+  State<_CopyReplyButton> createState() => _CopyReplyButtonState();
+}
+
+class _CopyReplyButtonState extends State<_CopyReplyButton> {
+  bool _copied = false;
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: widget.text));
+    if (!mounted) return;
+    setState(() => _copied = true);
+    await Future<void>.delayed(const Duration(seconds: 2));
+    if (mounted) setState(() => _copied = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: _copied ? 'Copiado' : 'Copiar',
+      child: InkResponse(
+        onTap: _copy,
+        radius: 18,
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Icon(
+            _copied ? Icons.check_rounded : Icons.copy_rounded,
+            size: 16,
+            color: _copied ? Colors.green.shade600 : AppTheme.mediumBrown,
+          ),
+        ),
+      ),
     );
   }
 }

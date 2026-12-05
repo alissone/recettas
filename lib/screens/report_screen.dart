@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:webview_flutter/webview_flutter.dart';
@@ -13,6 +14,8 @@ import '../services/lists_repository.dart';
 import '../services/report_generator.dart';
 import '../services/report_pdf.dart';
 import '../services/supabase_service.dart';
+import '../utils/platform.dart';
+import '../widgets/html_frame.dart';
 
 /// Monthly expense report: the HTML built by ReportGenerator rendered in
 /// a WebView. On desktop (no webview_flutter implementation) offers to
@@ -52,8 +55,7 @@ class _ReportScreenState extends State<ReportScreen> {
   bool _isBusy = false;
   WebViewController? _controller;
 
-  static bool get _webViewSupported =>
-      Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
+  static bool get _webViewSupported => hasWebView;
 
   String get _monthLabel =>
       '${_monthNames[_month.month - 1]} ${_month.year}';
@@ -203,7 +205,10 @@ class _ReportScreenState extends State<ReportScreen> {
   String get _fileName => 'relatorio_gastos_'
       '${_dateString(_month).substring(0, 7)}';
 
-  void _print() => _withPdf((pdf) => ReportPdf.printPdf(pdf, _fileName));
+  /// Web: the browser prints the report frame (and saves it as PDF).
+  void _print() => kIsWeb
+      ? HtmlFrame.printLast()
+      : _withPdf((pdf) => ReportPdf.printPdf(pdf, _fileName));
 
   void _save() => _withPdf((pdf) async {
         final path = await ReportPdf.savePdf(pdf, _fileName);
@@ -241,11 +246,12 @@ class _ReportScreenState extends State<ReportScreen> {
               icon: const Icon(Icons.print_outlined),
               tooltip: 'Imprimir',
             ),
-            IconButton(
-              onPressed: _save,
-              icon: const Icon(Icons.picture_as_pdf_outlined),
-              tooltip: 'Salvar / compartilhar PDF',
-            ),
+            if (!kIsWeb)
+              IconButton(
+                onPressed: _save,
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+                tooltip: 'Salvar / compartilhar PDF',
+              ),
           ],
         ],
       ),
@@ -303,6 +309,7 @@ class _ReportScreenState extends State<ReportScreen> {
       return _buildMessage(
           Icons.receipt_long_outlined, 'Sem compras em $_monthLabel.');
     }
+    if (kIsWeb) return HtmlFrame(html: _html!);
     if (_controller != null) return WebViewWidget(controller: _controller!);
 
     // Desktop: no webview implementation, open externally.

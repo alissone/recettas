@@ -11,16 +11,21 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart' as ffi_web;
 /// that still need to be pushed to Supabase. Gastos + Compras (purchases,
 /// shopping items, purchase categories, list owners) work the same way
 /// with their own queue, list_pending_ops (see ListsRepository).
+///
+/// On the web the database lives in memory only: the browser is online
+/// anyway, so nothing is persisted there and every visit starts with a
+/// fresh pull. The repositories don't know the difference.
 class LocalDb {
   LocalDb._();
 
   static Database? _db;
 
-  /// Must run before any db access. Web needs the wasm-backed factory;
+  /// Must run before any db access. Web needs the wasm-backed factory
+  /// (on the main thread: an in-memory db needs no shared worker);
   /// desktop platforms need the ffi factory instead of the mobile plugin.
   static void initPlatform() {
     if (kIsWeb) {
-      databaseFactory = ffi_web.databaseFactoryFfiWeb;
+      databaseFactory = ffi_web.databaseFactoryFfiWebNoWebWorker;
     } else if (Platform.isWindows || Platform.isLinux) {
       ffi.sqfliteFfiInit();
       databaseFactory = ffi.databaseFactoryFfi;
@@ -29,9 +34,10 @@ class LocalDb {
 
   static Future<Database> get instance async {
     if (_db != null) return _db!;
-    final dir = await getDatabasesPath();
     _db = await openDatabase(
-      p.join(dir, 'recettas_cache.db'),
+      kIsWeb
+          ? inMemoryDatabasePath
+          : p.join(await getDatabasesPath(), 'recettas_cache.db'),
       version: 8,
       onCreate: (db, version) async {
         await db.execute('''

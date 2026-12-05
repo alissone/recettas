@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'dart:typed_data';
 
@@ -11,6 +12,7 @@ import '../services/report_pdf.dart';
 import '../services/supabase_service.dart';
 import '../utils/dates.dart';
 import '../widgets/food_log_calendar.dart';
+import '../widgets/html_frame.dart';
 import '../widgets/report_html_view.dart';
 
 /// Printable nutrition report: pick the days on a month calendar of the
@@ -420,8 +422,10 @@ class _ReportViewerPageState extends State<_ReportViewerPage> {
     }
   }
 
-  void _print() =>
-      _withPdf((pdf) => ReportPdf.printPdf(pdf, widget.fileName));
+  /// Web: the browser prints the report frame (and saves it as PDF).
+  void _print() => kIsWeb
+      ? HtmlFrame.printLast()
+      : _withPdf((pdf) => ReportPdf.printPdf(pdf, widget.fileName));
 
   void _save() => _withPdf((pdf) async {
         final path = await ReportPdf.savePdf(pdf, widget.fileName);
@@ -458,11 +462,12 @@ class _ReportViewerPageState extends State<_ReportViewerPage> {
               icon: const Icon(Icons.print_outlined),
               tooltip: 'Imprimir',
             ),
-            IconButton(
-              onPressed: _save,
-              icon: const Icon(Icons.picture_as_pdf_outlined),
-              tooltip: 'Salvar PDF',
-            ),
+            if (!kIsWeb)
+              IconButton(
+                onPressed: _save,
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+                tooltip: 'Salvar PDF',
+              ),
           ],
         ],
       ),

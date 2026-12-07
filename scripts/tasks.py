@@ -686,9 +686,11 @@ class ExpenseScreen(ModalScreen):
     FIELDS = [("item", "Item"), ("valor", "Valor (R$)"),
               ("date", "Data (DD/MM/AAAA)"), ("local", "Local (opcional)")]
 
-    def __init__(self, title: str, values: dict):
+    def __init__(self, title: str, values: dict, on_save=None):
+        """With `on_save`, each save calls it and the dialog stays open for
+        the next item (Esc closes); without it, saving dismisses."""
         super().__init__()
-        self.title_text, self.values = title, values
+        self.title_text, self.values, self.on_save = title, values, on_save
 
     def compose(self) -> ComposeResult:
         with Vertical(classes="dialog"):
@@ -696,7 +698,9 @@ class ExpenseScreen(ModalScreen):
             yield Label("", classes="error", id="error")
             for key, placeholder in self.FIELDS:
                 yield Input(self.values.get(key, ""), placeholder=placeholder, id=f"f-{key}")
-            yield Label("Enter next / save · Tab move · Esc cancel", classes="hint")
+            hint = ("Enter next / save & add another · Tab move · Esc close" if self.on_save
+                    else "Enter next / save · Tab move · Esc cancel")
+            yield Label(hint, classes="hint")
 
     def on_mount(self) -> None:
         self.query_one("#error").display = False
@@ -723,8 +727,16 @@ class ExpenseScreen(ModalScreen):
             return self._fail("valor", "Valor must be a number, e.g. 12,50")
         if day is None:
             return self._fail("date", "Data must be DD/MM/AAAA")
-        self.dismiss({"item": v["item"], "valor": valor, "purchase_date": day,
-                      "local": v["local"] or None})
+        fields = {"item": v["item"], "valor": valor, "purchase_date": day,
+                  "local": v["local"] or None}
+        if self.on_save is None:
+            return self.dismiss(fields)
+        # Stay open for the next item: keep Data/Local, clear Item/Valor.
+        self.on_save(fields)
+        self.query_one("#error").display = False
+        for k in ("item", "valor"):
+            self.query_one(f"#f-{k}", Input).value = ""
+        self.query_one("#f-item", Input).focus()
 
     def action_cancel(self) -> None:
         self.dismiss(None)
@@ -1505,7 +1517,7 @@ class TasksApp(App):
                     self.expenses.remove(e)
                     self.rebuild_expenses()
             self.sync.submit("Adding gasto…", go, on_err=undo, task=e)
-        self.push_screen(ExpenseScreen("Novo gasto", {"date": day.strftime("%d/%m/%Y")}), done)
+        self.push_screen(ExpenseScreen("Novo gasto", {"date": day.strftime("%d/%m/%Y")}, on_save=done))
 
     def action_exp_edit(self) -> None:
         e = self.current_expense()

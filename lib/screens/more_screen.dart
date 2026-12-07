@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../app_theme.dart';
@@ -39,16 +40,19 @@ class _MoreScreenState extends State<MoreScreen> {
   void initState() {
     super.initState();
     if (_isAuthenticated) _loadProfile();
-    _authSubscription = SupabaseService.authDataChanges.listen((data) {
-      if (mounted) {
-        setState(() {
-          if (data.session == null) _profile = null;
-        });
-        if (data.session != null) _loadProfile();
-      }
-    }, onError: (error) {
-      if (SupabaseService.isNetworkError(error)) showNoInternetBanner();
-    });
+    _authSubscription = SupabaseService.authDataChanges.listen(
+      (data) {
+        if (mounted) {
+          setState(() {
+            if (data.session == null) _profile = null;
+          });
+          if (data.session != null) _loadProfile();
+        }
+      },
+      onError: (error) {
+        if (SupabaseService.isNetworkError(error)) showNoInternetBanner();
+      },
+    );
   }
 
   @override
@@ -67,8 +71,7 @@ class _MoreScreenState extends State<MoreScreen> {
   }
 
   void _push(Widget screen) {
-    Navigator.push(
-        context, MaterialPageRoute(builder: (_) => screen));
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 
   @override
@@ -83,8 +86,7 @@ class _MoreScreenState extends State<MoreScreen> {
             const SizedBox(height: 4),
             Text(
               'Perfil e utilidades',
-              style:
-                  AppTheme.bodyText.copyWith(color: AppTheme.mediumBrown),
+              style: AppTheme.bodyText.copyWith(color: AppTheme.mediumBrown),
             ),
             const SizedBox(height: 20),
             _buildProfileCard(),
@@ -98,7 +100,8 @@ class _MoreScreenState extends State<MoreScreen> {
             _buildUtilityTile(
               icon: Icons.work_outline,
               title: 'Responder recrutador',
-              subtitle: 'O assistente escreve a resposta para e-mails e LinkedIn',
+              subtitle:
+                  'O assistente escreve a resposta para e-mails e LinkedIn',
               screen: const JobReplyScreen(),
             ),
             _buildUtilityTile(
@@ -119,12 +122,15 @@ class _MoreScreenState extends State<MoreScreen> {
               subtitle: 'O que comeu e os nutrientes, para imprimir',
               screen: const NutritionReportScreen(),
             ),
-            _buildUtilityTile(
-              icon: Icons.qr_code_scanner,
-              title: 'Escanear produto',
-              subtitle: 'Importe a tabela nutricional de um site',
-              screen: const ProductScannerScreen(),
-            ),
+            // Reads another site's page in a WebView: a browser won't
+            // let a page do that.
+            if (!kIsWeb)
+              _buildUtilityTile(
+                icon: Icons.qr_code_scanner,
+                title: 'Escanear produto',
+                subtitle: 'Importe a tabela nutricional de um site',
+                screen: const ProductScannerScreen(),
+              ),
             _buildUtilityTile(
               icon: Icons.calendar_month_outlined,
               title: 'Calculadora de datas',
@@ -149,30 +155,36 @@ class _MoreScreenState extends State<MoreScreen> {
               subtitle: 'Brasília, Lisboa e EUA',
               screen: const TimezoneScreen(),
             ),
-            _buildUtilityTile(
-              icon: Icons.vibration,
-              title: 'Acelerômetro',
-              subtitle: 'Gravar e enviar leituras',
-              screen: const AccelerometerScreen(),
-            ),
-            _buildUtilityTile(
-              icon: Icons.gps_fixed,
-              title: 'Rastreador GPS',
-              subtitle: 'Grave rotas e exporte em GPX',
-              screen: const GpsTrackerScreen(),
-            ),
+            // Phone sensors, recorded to the device.
+            if (!kIsWeb) ...[
+              _buildUtilityTile(
+                icon: Icons.vibration,
+                title: 'Acelerômetro',
+                subtitle: 'Gravar e enviar leituras',
+                screen: const AccelerometerScreen(),
+              ),
+              _buildUtilityTile(
+                icon: Icons.gps_fixed,
+                title: 'Rastreador GPS',
+                subtitle: 'Grave rotas e exporte em GPX',
+                screen: const GpsTrackerScreen(),
+              ),
+            ],
             _buildUtilityTile(
               icon: Icons.water_drop_outlined,
               title: 'Água e energia',
               subtitle: 'Leituras dos medidores, gasto e previsão',
               screen: const UtilitiesScreen(),
             ),
-            _buildUtilityTile(
-              icon: Icons.power_settings_new,
-              title: 'Tomadas',
-              subtitle: 'Ligar e desligar os relés de casa',
-              screen: const RelaysScreen(),
-            ),
+            // The relays answer plain http on the home network, which
+            // an https page is not allowed to call.
+            if (!kIsWeb)
+              _buildUtilityTile(
+                icon: Icons.power_settings_new,
+                title: 'Tomadas',
+                subtitle: 'Ligar e desligar os relés de casa',
+                screen: const RelaysScreen(),
+              ),
             _buildUtilityTile(
               icon: Icons.library_music_outlined,
               title: 'Harpa Cristã',
@@ -193,7 +205,8 @@ class _MoreScreenState extends State<MoreScreen> {
 
   Widget _buildProfileCard() {
     final user = SupabaseService.currentUser;
-    final displayName = _profile?['display_name'] ??
+    final displayName =
+        _profile?['display_name'] ??
         user?.email?.split('@').first ??
         'Visitante';
     final subtitle = _isAuthenticated
@@ -231,8 +244,7 @@ class _MoreScreenState extends State<MoreScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : const Icon(Icons.person,
-                        color: Colors.white, size: 28),
+                    : const Icon(Icons.person, color: Colors.white, size: 28),
               ),
             ),
             const SizedBox(width: 16),
@@ -289,11 +301,9 @@ class _MoreScreenState extends State<MoreScreen> {
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     color: AppTheme.primaryOrange.withValues(alpha: 0.1),
-                    borderRadius:
-                        BorderRadius.circular(AppTheme.radiusXSmall),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusXSmall),
                   ),
-                  child: Icon(icon,
-                      color: AppTheme.primaryOrange, size: 22),
+                  child: Icon(icon, color: AppTheme.primaryOrange, size: 22),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -306,8 +316,7 @@ class _MoreScreenState extends State<MoreScreen> {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right,
-                    color: AppTheme.mediumBrown),
+                const Icon(Icons.chevron_right, color: AppTheme.mediumBrown),
               ],
             ),
           ),

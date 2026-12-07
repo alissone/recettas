@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData, HapticFeedback;
 import 'package:flutter/gestures.dart' show LongPressGestureRecognizer;
@@ -496,6 +497,15 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     required IconData activeIcon,
     required VoidCallback onTap,
   }) {
+    // The burst shoots with the camera plugin and saves to the photo
+    // library, neither of which a browser offers: plain tap only.
+    if (kIsWeb) {
+      return IconButton(
+        icon: Icon(icon, color: AppTheme.darkBrown),
+        tooltip: label,
+        onPressed: onTap,
+      );
+    }
     final active = _burst?.direction == direction;
     // No IconButton tooltip: Tooltip claims long-presses itself, which
     // would swallow the burst gesture.

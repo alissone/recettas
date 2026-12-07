@@ -1,5 +1,6 @@
-import 'dart:typed_data';
+import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
@@ -53,6 +54,90 @@ class BotChatRepository {
 
   // --- Chats ---
 
+  /// The inbox's bot chats, newest first. Kept here rather than read
+  /// straight off the realtime stream: Realtime doesn't deliver DELETE
+  /// events on a filtered subscription (and an INSERT can arrive late or
+  /// not at all), so a chat deleted or created in the app has to show up
+  /// in the list right away from what the app itself just did.
+  final ValueNotifier<List<BotChat>> chats = ValueNotifier(const []);
+
+  final Map<String, BotChat> _chatsById = {};
+
+  /// Deleted this session: a stale stream snapshot must not bring them
+  /// back.
+  final Set<String> _deletedChats = {};
+  StreamSubscription<List<BotChat>>? _chatsSubscription;
+  String? _chatsUserId;
+
+  /// Starts (or, after an account switch, restarts) feeding [chats].
+  /// Signed out: empties it.
+  void watchChats() {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == _chatsUserId && (uid == null || _chatsSubscription != null)) {
+      return;
+    }
+    _chatsUserId = uid;
+    _chatsSubscription?.cancel();
+    _chatsSubscription = null;
+    _chatsById.clear();
+    _deletedChats.clear();
+    _publishChats();
+    if (uid == null) return;
+    _chatsSubscription = streamChats().listen(
+      (rows) {
+        for (final c in rows) {
+          _chatsById[c.id] = c;
+        }
+        _publishChats();
+      },
+      // e.g. migration 047 not run yet: the inbox just has no bot chats.
+      onError: (Object e) => debugPrint('Bot chats stream error: $e'),
+    );
+    unawaited(refreshChats());
+  }
+
+  /// One plain read of the chats: the source of truth the stream can't
+  /// always be (see [chats]).
+  Future<void> refreshChats() async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) return;
+    try {
+      final rows = await _client
+          .from('bot_chats')
+          .select()
+          .eq('user_id', uid);
+      if (uid != _chatsUserId) return;
+      _chatsById
+        ..clear()
+        ..addEntries(
+          rows.map(BotChat.fromJson).map((c) => MapEntry(c.id, c)),
+        );
+      _publishChats();
+    } catch (e) {
+      debugPrint('Bot chats refresh error: $e');
+    }
+  }
+
+  void _publishChats() {
+    chats.value = _chatsById.values
+        .where((c) => !_deletedChats.contains(c.id))
+        .toList()
+      ..sort((a, b) => b.sortTime.compareTo(a.sortTime));
+  }
+
+  /// Shows a just-sent message as the chat's preview before the server's
+  /// trigger round-trips.
+  void _bumpLocal(String chatId, String preview) {
+    final c = _chatsById[chatId];
+    if (c == null) return;
+    _chatsById[chatId] = c.copyWith(
+      lastMessage: preview,
+      lastMessageAt: DateTime.now(),
+      lastRole: 'user',
+    );
+    _publishChats();
+  }
+
   Stream<List<BotChat>> streamChats() {
     final uid = _client.auth.currentUser!.id;
     return _client
@@ -95,7 +180,10 @@ class BotChatRepository {
             .insert(attempts[i])
             .select()
             .single();
-        return BotChat.fromJson(row);
+        final chat = BotChat.fromJson(row);
+        _chatsById[chat.id] = chat;
+        _publishChats();
+        return chat;
       } on PostgrestException {
         if (i == attempts.length - 1) rethrow;
       }
@@ -183,11 +271,20 @@ class BotChatRepository {
     await prefs.setString(_modelKey, model);
   }
 
-  Future<void> renameChat(String chatId, String title) =>
-      _client.from('bot_chats').update({'title': title}).eq('id', chatId);
+  Future<void> renameChat(String chatId, String title) async {
+    await _client.from('bot_chats').update({'title': title}).eq('id', chatId);
+    final c = _chatsById[chatId];
+    if (c != null) {
+      _chatsById[chatId] = c.copyWith(title: title);
+      _publishChats();
+    }
+  }
 
   Future<void> deleteChat(String chatId) async {
     await _client.from('bot_chats').delete().eq('id', chatId);
+    _deletedChats.add(chatId);
+    _chatsById.remove(chatId);
+    _publishChats();
     // The chat's audio files go too (best effort: the rows are gone
     // either way).
     try {
@@ -228,6 +325,7 @@ class BotChatRepository {
       if (context != null) 'context': context,
       'status': 'requested',
     });
+    _bumpLocal(chatId, content);
   }
 
   /// Uploads a recorded question (AAC/m4a) and queues it; the PC
@@ -256,6 +354,7 @@ class BotChatRepository {
       'audio_seconds': seconds,
       'status': 'requested',
     });
+    _bumpLocal(chatId, '🎤 Mensagem de voz');
   }
 
   final Map<String, (String, DateTime)> _urls = {};

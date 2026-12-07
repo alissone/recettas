@@ -15,6 +15,7 @@ import '../utils/dates.dart';
 import '../utils/file_types.dart';
 import 'chat_list_screen.dart' show ChatAvatar, formatChatTime;
 import 'files_screen.dart';
+import '../widgets/forward_sheet.dart';
 
 /// How much history the conversation shows. The messages are never
 /// deleted - this only narrows what's on screen, so a phone handed to
@@ -37,10 +38,8 @@ class ChatWindow {
     ChatWindow('Últimos 7 dias', 10080),
   ];
 
-  static ChatWindow fromMinutes(int minutes) => options.firstWhere(
-        (w) => w.minutes == minutes,
-        orElse: () => all,
-      );
+  static ChatWindow fromMinutes(int minutes) =>
+      options.firstWhere((w) => w.minutes == minutes, orElse: () => all);
 }
 
 /// One conversation, live. Messages stream in over Supabase realtime;
@@ -113,8 +112,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   }
 
   void _subscribe() {
-    _subscription =
-        SupabaseService.streamChatMessages(widget.room.id).listen(
+    _subscription = SupabaseService.streamChatMessages(widget.room.id).listen(
       (messages) {
         if (!mounted) return;
         if (!_firstSnapshot) {
@@ -179,8 +177,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   /// The messages the window lets through, oldest first.
   List<ChatMessage> get _visible {
     if (_window.minutes == 0) return _messages;
-    final cutoff =
-        DateTime.now().subtract(Duration(minutes: _window.minutes));
+    final cutoff = DateTime.now().subtract(Duration(minutes: _window.minutes));
     return _messages.where((m) => m.createdAt.isAfter(cutoff)).toList();
   }
 
@@ -220,15 +217,17 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     });
 
     if (failed.isEmpty) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(
-        failed.length == 1
-            ? 'Não foi possível enviar "${failed.first}"'
-            : 'Não foi possível enviar ${failed.length} de '
-                '${picked.length} arquivos',
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          failed.length == 1
+              ? 'Não foi possível enviar "${failed.first}"'
+              : 'Não foi possível enviar ${failed.length} de '
+                    '${picked.length} arquivos',
+        ),
+        backgroundColor: AppTheme.darkBrown,
       ),
-      backgroundColor: AppTheme.darkBrown,
-    ));
+    );
   }
 
   Future<void> _sendFromFiles() async {
@@ -242,10 +241,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       ),
     );
     if (sent == null || sent == 0 || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(sent == 1 ? 'Arquivo enviado' : '$sent arquivos enviados'),
-      backgroundColor: AppTheme.darkBrown,
-    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          sent == 1 ? 'Arquivo enviado' : '$sent arquivos enviados',
+        ),
+        backgroundColor: AppTheme.darkBrown,
+      ),
+    );
   }
 
   Future<void> _send() async {
@@ -258,10 +261,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       _focusNode.requestFocus();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Não foi possível enviar: $e'),
-          backgroundColor: AppTheme.darkBrown,
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Não foi possível enviar: $e'),
+            backgroundColor: AppTheme.darkBrown,
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -306,8 +311,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                   )
                 : Icon(
                     Icons.attach_file,
-                    color:
-                        _sending ? AppTheme.mediumBrown : AppTheme.darkBrown,
+                    color: _sending ? AppTheme.mediumBrown : AppTheme.darkBrown,
                   ),
           ),
           IconButton(
@@ -318,9 +322,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
           PopupMenuButton<ChatWindow>(
             tooltip: 'Mostrar mensagens de',
             icon: Icon(
-              _window.minutes == 0
-                  ? Icons.history_toggle_off
-                  : Icons.timelapse,
+              _window.minutes == 0 ? Icons.history_toggle_off : Icons.timelapse,
               color: _window.minutes == 0
                   ? AppTheme.darkBrown
                   : AppTheme.primaryOrange,
@@ -334,8 +336,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               const PopupMenuItem<ChatWindow>(
                 enabled: false,
                 height: 34,
-                child: Text('Mostrar mensagens de',
-                    style: AppTheme.caption),
+                child: Text('Mostrar mensagens de', style: AppTheme.caption),
               ),
               for (final option in ChatWindow.options)
                 PopupMenuItem<ChatWindow>(
@@ -352,9 +353,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                             : AppTheme.mediumBrown,
                       ),
                       const SizedBox(width: 10),
-                      Text(option.label,
-                          style: AppTheme.bodyText
-                              .copyWith(fontSize: 14)),
+                      Text(
+                        option.label,
+                        style: AppTheme.bodyText.copyWith(fontSize: 14),
+                      ),
                     ],
                   ),
                 ),
@@ -382,14 +384,17 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
-          const Icon(Icons.visibility_off_outlined,
-              size: 16, color: AppTheme.mediumBrown),
+          const Icon(
+            Icons.visibility_off_outlined,
+            size: 16,
+            color: AppTheme.mediumBrown,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               hidden > 0
                   ? '${_window.label.toLowerCase()} · '
-                      '$hidden ${hidden == 1 ? "mensagem oculta" : "mensagens ocultas"}'
+                        '$hidden ${hidden == 1 ? "mensagem oculta" : "mensagens ocultas"}'
                   : _window.label.toLowerCase(),
               style: AppTheme.caption.copyWith(fontWeight: FontWeight.w500),
             ),
@@ -399,8 +404,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             behavior: HitTestBehavior.opaque,
             child: Text(
               'Mostrar tudo',
-              style: AppTheme.caption
-                  .copyWith(color: AppTheme.primaryOrange),
+              style: AppTheme.caption.copyWith(color: AppTheme.primaryOrange),
             ),
           ),
         ],
@@ -509,12 +513,15 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               style: AppTheme.bodyText.copyWith(fontSize: 15),
               decoration: InputDecoration(
                 hintText: 'Escreva uma mensagem...',
-                hintStyle:
-                    AppTheme.caption.copyWith(fontWeight: FontWeight.w400),
+                hintStyle: AppTheme.caption.copyWith(
+                  fontWeight: FontWeight.w400,
+                ),
                 filled: true,
                 fillColor: AppTheme.creamBackground,
                 contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16, vertical: 12),
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
                   borderSide: BorderSide.none,
@@ -526,7 +533,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
                   borderSide: const BorderSide(
-                      color: AppTheme.primaryOrange, width: 1.5),
+                    color: AppTheme.primaryOrange,
+                    width: 1.5,
+                  ),
                 ),
               ),
               onSubmitted: (_) => _send(),
@@ -549,7 +558,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white),
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
                     )
                   : const Icon(Icons.send, color: Colors.white, size: 20),
             ),
@@ -570,12 +581,17 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon,
-                size: 64,
-                color: AppTheme.primaryOrange.withValues(alpha: 0.4)),
+            Icon(
+              icon,
+              size: 64,
+              color: AppTheme.primaryOrange.withValues(alpha: 0.4),
+            ),
             const SizedBox(height: 16),
-            Text(title, style: AppTheme.sectionTitle,
-                textAlign: TextAlign.center),
+            Text(
+              title,
+              style: AppTheme.sectionTitle,
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 8),
             Text(
               body,
@@ -604,8 +620,7 @@ class _ConversationStartBanner extends StatelessWidget {
           constraints: BoxConstraints(
             maxWidth: MediaQuery.of(context).size.width * 0.85,
           ),
-          padding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
             color: AppTheme.lightPeach,
             borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
@@ -644,16 +659,12 @@ class _ChatDateBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Center(
         child: Container(
-          padding:
-              const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
           decoration: BoxDecoration(
             color: AppTheme.lightPeach,
             borderRadius: BorderRadius.circular(20),
           ),
-          child: Text(
-            _label,
-            style: AppTheme.caption.copyWith(fontSize: 11),
-          ),
+          child: Text(_label, style: AppTheme.caption.copyWith(fontSize: 11)),
         ),
       ),
     );
@@ -689,8 +700,7 @@ class _MessageBubbleState extends State<_MessageBubble>
   late final Animation<Offset> _slide = Tween<Offset>(
     begin: Offset(widget.isMine ? 0.25 : -0.25, 0),
     end: Offset.zero,
-  ).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
 
   late final Animation<double> _fade = CurvedAnimation(
     parent: _controller,
@@ -700,8 +710,7 @@ class _MessageBubbleState extends State<_MessageBubble>
   late final Animation<double> _scale = Tween<double>(
     begin: 0.9,
     end: 1.0,
-  ).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
+  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
 
   @override
   void initState() {
@@ -738,63 +747,74 @@ class _MessageBubbleState extends State<_MessageBubble>
           opacity: _fade,
           child: ScaleTransition(
             scale: _scale,
-            child: Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
-              constraints: BoxConstraints(
-                maxWidth: MediaQuery.of(context).size.width * 0.75,
+            child: GestureDetector(
+              onLongPress: () => showMessageActions(
+                context,
+                text: widget.message.content,
+                fileMessage: widget.message.hasFile ? widget.message : null,
+                excludeRoomId: widget.message.roomId,
               ),
-              decoration: BoxDecoration(
-                gradient: mine ? AppTheme.primaryGradient : null,
-                color: mine ? null : AppTheme.white,
-                borderRadius: BorderRadius.only(
-                  topLeft: const Radius.circular(16),
-                  topRight: const Radius.circular(16),
-                  bottomLeft: Radius.circular(mine ? 16 : 4),
-                  bottomRight: Radius.circular(mine ? 4 : 16),
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.of(context).size.width * 0.75,
                 ),
-                boxShadow: AppTheme.softShadow,
-              ),
-              child: _wrapIntrinsic(Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_showCopy)
-                    // Mine: the column already aligns to the right. Theirs:
-                    // pin it to the left (IntrinsicWidth keeps the bubble
-                    // from stretching to its max width because of this).
-                    Align(
-                      alignment:
-                          mine ? Alignment.centerRight : Alignment.centerLeft,
-                      child: _CopyButton(
-                        text: widget.message.content,
-                        mine: mine,
-                      ),
-                    ),
-                  if (widget.message.hasFile)
-                    _AttachmentTile(message: widget.message, mine: mine)
-                  else
-                    Text(
-                      widget.message.content,
-                      style: TextStyle(
-                        fontSize: 15,
-                        height: 1.35,
-                        color: mine ? Colors.white : AppTheme.darkBrown,
-                      ),
-                    ),
-                  const SizedBox(height: 3),
-                  Text(
-                    formatChatTime(widget.message.createdAt),
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w500,
-                      color: mine
-                          ? Colors.white.withValues(alpha: 0.85)
-                          : AppTheme.mediumBrown,
-                    ),
+                decoration: BoxDecoration(
+                  gradient: mine ? AppTheme.primaryGradient : null,
+                  color: mine ? null : AppTheme.white,
+                  borderRadius: BorderRadius.only(
+                    topLeft: const Radius.circular(16),
+                    topRight: const Radius.circular(16),
+                    bottomLeft: Radius.circular(mine ? 16 : 4),
+                    bottomRight: Radius.circular(mine ? 4 : 16),
                   ),
-                ],
-              )),
+                  boxShadow: AppTheme.softShadow,
+                ),
+                child: _wrapIntrinsic(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_showCopy)
+                        // Mine: the column already aligns to the right. Theirs:
+                        // pin it to the left (IntrinsicWidth keeps the bubble
+                        // from stretching to its max width because of this).
+                        Align(
+                          alignment: mine
+                              ? Alignment.centerRight
+                              : Alignment.centerLeft,
+                          child: _CopyButton(
+                            text: widget.message.content,
+                            mine: mine,
+                          ),
+                        ),
+                      if (widget.message.hasFile)
+                        _AttachmentTile(message: widget.message, mine: mine)
+                      else
+                        Text(
+                          widget.message.content,
+                          style: TextStyle(
+                            fontSize: 15,
+                            height: 1.35,
+                            color: mine ? Colors.white : AppTheme.darkBrown,
+                          ),
+                        ),
+                      const SizedBox(height: 3),
+                      Text(
+                        formatChatTime(widget.message.createdAt),
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w500,
+                          color: mine
+                              ? Colors.white.withValues(alpha: 0.85)
+                              : AppTheme.mediumBrown,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -871,18 +891,18 @@ class _AttachmentTileState extends State<_AttachmentTile> {
 
   void _toast(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(text),
-      backgroundColor: AppTheme.darkBrown,
-    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(text), backgroundColor: AppTheme.darkBrown),
+    );
   }
 
   Future<void> _download() async {
     final message = widget.message;
     setState(() => _downloading = true);
     try {
-      final bytes = await CloudFileRepository.instance
-          .downloadChatAttachment(message.filePath!);
+      final bytes = await CloudFileRepository.instance.downloadChatAttachment(
+        message.filePath!,
+      );
       final saved = await FilePicker.saveFile(
         fileName: message.fileName!,
         bytes: bytes,
@@ -916,16 +936,21 @@ class _AttachmentTileState extends State<_AttachmentTile> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(message.fileName!,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: color)),
+                Text(
+                  message.fileName!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: color,
+                  ),
+                ),
                 if (message.fileSize != null)
-                  Text(CloudFile.formatSize(message.fileSize!),
-                      style: TextStyle(fontSize: 12, color: subColor)),
+                  Text(
+                    CloudFile.formatSize(message.fileSize!),
+                    style: TextStyle(fontSize: 12, color: subColor),
+                  ),
               ],
             ),
           ),
@@ -934,8 +959,10 @@ class _AttachmentTileState extends State<_AttachmentTile> {
               ? SizedBox(
                   width: 20,
                   height: 20,
-                  child:
-                      CircularProgressIndicator(strokeWidth: 2, color: color),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: color,
+                  ),
                 )
               : Icon(Icons.download, color: color, size: 22),
         ],

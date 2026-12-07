@@ -1,9 +1,12 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../app_theme.dart';
+import '../utils/platform.dart';
+import 'html_frame.dart';
 
 /// Shows a generated HTML report: in a WebView where webview_flutter has
 /// an implementation, otherwise (desktop) as a button that writes it to a
@@ -21,8 +24,7 @@ class ReportHtmlView extends StatefulWidget {
     required this.fileName,
   });
 
-  static bool get webViewSupported =>
-      Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
+  static bool get webViewSupported => hasWebView;
 
   @override
   State<ReportHtmlView> createState() => _ReportHtmlViewState();
@@ -65,6 +67,7 @@ class _ReportHtmlViewState extends State<ReportHtmlView> {
 
   @override
   Widget build(BuildContext context) {
+    if (kIsWeb) return HtmlFrame(html: widget.html);
     if (_controller != null) return WebViewWidget(controller: _controller!);
 
     return Center(

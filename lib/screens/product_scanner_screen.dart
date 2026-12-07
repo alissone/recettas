@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -8,6 +6,7 @@ import '../services/product_page_extractor.dart';
 import '../services/product_page_parser.dart';
 import '../services/supabase_service.dart';
 import '../models/scanned_product.dart';
+import '../utils/platform.dart';
 import 'product_scanner_confirm_screen.dart';
 
 /// Embedded Extra Mercado browser: the user navigates freely to a product
@@ -28,8 +27,7 @@ class _ProductScannerScreenState extends State<ProductScannerScreen> {
   WebViewController? _controller;
   bool _isExtracting = false;
 
-  static bool get _webViewSupported =>
-      Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
+  static bool get _webViewSupported => hasWebView;
 
   @override
   void initState() {

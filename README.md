@@ -138,10 +138,14 @@ values, and `DD/MM/YYYY` date normalization.
 
 ## Deploying
 
-- Deploying the web app
+- Deploying the web app. It is the same `lib/main.dart` as the phone;
+  the tools a browser can't run (product scanner, accelerometer, GPS
+  tracker, relays, receipt burst, voice notes) are hidden behind
+  `kIsWeb`, and the SQLite cache runs in memory there, so nothing is
+  stored in the browser.
 
-```powershell
-powershell -File scripts/build_chat_web.ps1
+```bash
+python scripts/build_web.py
 firebase deploy --only hosting
 ```
 

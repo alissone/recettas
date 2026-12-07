@@ -1,8 +1,10 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xml/xml.dart' as xml;
 import '../app_theme.dart';
+import 'verse_image_screen.dart';
 
 /// Bíblia (NVI): searchable list of the 66 books, then a chapter grid,
 /// then a swipeable verse reader (Cookie for titles, Noto Serif for text).
@@ -421,6 +423,16 @@ class _BibleReaderScreenState extends State<BibleReaderScreen> {
         .then((prefs) => prefs.setDouble(_fontSizeKey, _fontSize));
   }
 
+  void _openImage(BibleChapter chapter, int verseIndex) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            VerseImageScreen(chapter: chapter, verseIndex: verseIndex),
+      ),
+    );
+  }
+
   void _goTo(int index) {
     _pageController.animateToPage(
       index,
@@ -437,6 +449,13 @@ class _BibleReaderScreenState extends State<BibleReaderScreen> {
       appBar: AppBar(
         title: Text('${chapter.bookShortName} ${chapter.number}'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.image_outlined),
+            tooltip: 'Criar imagem (ou segure um versículo)',
+            onPressed: chapter.verses.isEmpty
+                ? null
+                : () => _openImage(chapter, 0),
+          ),
           IconButton(
             icon: const Icon(Icons.text_decrease),
             tooltip: 'Diminuir letra',
@@ -511,15 +530,12 @@ class _BibleReaderScreenState extends State<BibleReaderScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          Text.rich(
-            TextSpan(
-              children: [
-                for (final verse in chapter.verses) ...[
-                  TextSpan(text: '${verse.number} ', style: numberStyle),
-                  TextSpan(text: '${verse.text}  ', style: textStyle),
-                ],
-              ],
-            ),
+          // Hold a verse to turn it into a picture.
+          _VerseText(
+            chapter: chapter,
+            textStyle: textStyle,
+            numberStyle: numberStyle,
+            onHold: (i) => _openImage(chapter, i),
           ),
         ],
       ),
@@ -549,6 +565,81 @@ class _BibleReaderScreenState extends State<BibleReaderScreen> {
                 ? () => _goTo(_index + 1)
                 : null,
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A chapter's verses as one flowing paragraph; holding a verse calls
+/// [onHold] with its index (and briefly highlights it).
+class _VerseText extends StatefulWidget {
+  final BibleChapter chapter;
+  final TextStyle textStyle;
+  final TextStyle numberStyle;
+  final ValueChanged<int> onHold;
+
+  const _VerseText({
+    required this.chapter,
+    required this.textStyle,
+    required this.numberStyle,
+    required this.onHold,
+  });
+
+  @override
+  State<_VerseText> createState() => _VerseTextState();
+}
+
+class _VerseTextState extends State<_VerseText> {
+  final List<LongPressGestureRecognizer> _recognizers = [];
+  int? _held;
+
+  @override
+  void dispose() {
+    for (final r in _recognizers) {
+      r.dispose();
+    }
+    super.dispose();
+  }
+
+  LongPressGestureRecognizer _recognizer(int i) {
+    while (_recognizers.length <= i) {
+      final index = _recognizers.length;
+      final r = LongPressGestureRecognizer();
+      r.onLongPressStart = (_) => setState(() => _held = index);
+      r.onLongPressEnd = (_) {
+        setState(() => _held = null);
+        widget.onHold(index);
+      };
+      r.onLongPressCancel = () => setState(() => _held = null);
+      _recognizers.add(r);
+    }
+    return _recognizers[i];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final verses = widget.chapter.verses;
+    return Text.rich(
+      TextSpan(
+        children: [
+          for (var i = 0; i < verses.length; i++) ...[
+            TextSpan(
+              text: '${verses[i].number} ',
+              style: widget.numberStyle,
+              recognizer: _recognizer(i),
+            ),
+            TextSpan(
+              text: '${verses[i].text}  ',
+              style: _held == i
+                  ? widget.textStyle.copyWith(
+                      backgroundColor:
+                          AppTheme.primaryOrange.withValues(alpha: 0.18),
+                    )
+                  : widget.textStyle,
+              recognizer: _recognizer(i),
+            ),
+          ],
         ],
       ),
     );

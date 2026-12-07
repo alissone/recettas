@@ -19,13 +19,18 @@ import '../services/todo_repository.dart';
 import '../services/voice_note_repository.dart';
 import '../utils/links.dart';
 import '../widgets/categorize_overlay.dart';
+import '../widgets/daily_nags.dart';
 import '../widgets/mention_suggestions.dart';
 import '../widgets/swipe_action_card.dart';
+import '../widgets/todo_calendar_view.dart';
 import '../widgets/sync_indicator.dart';
 import '../widgets/voice_recorder_sheet.dart';
 import 'clipboard_screen.dart';
 import 'edit_categories_screen.dart';
+import 'gym_screen.dart';
 import 'home_shell.dart';
+import 'quiz_list_screen.dart';
+import 'todo_stats_screen.dart';
 import 'voice_notes_screen.dart';
 
 class TodoScreen extends StatefulWidget {
@@ -101,7 +106,11 @@ class _TodoScreenState extends State<TodoScreen> {
   static const String _prefGroupByCategory = 'todo_group_by_category';
   static const String _prefGroupOrder = 'todo_group_order';
   static const String _prefEventsMode = 'todo_events_mode';
+  static const String _prefCalendar = 'todo_calendar_view';
   bool _groupByCategory = false;
+  // Calendar view (day / week / month) instead of the list.
+  bool _calendarView = false;
+  AppLifecycleListener? _lifecycle;
   // Events (and daily events) tend to pile up at the top: show them as
   // cards, as one compact card of bullets, or not at all.
   _EventsMode _eventsMode = _EventsMode.full;
@@ -143,10 +152,18 @@ class _TodoScreenState extends State<TodoScreen> {
     // sync pulling fresh data from the server).
     _repo.onChange.addListener(_loadAll);
 
+    // "Quiz de hoje" reminder: checked at start, on coming back to the
+    // app and on returning to this tab.
+    DailyNags.instance.refresh();
+    _lifecycle = AppLifecycleListener(
+      onResume: DailyNags.instance.refresh,
+    );
+
     _authSubscription = SupabaseService.authDataChanges.listen((data) {
       if (mounted) {
         setState(() {});
         _loadAll();
+        DailyNags.instance.refresh();
       }
     }, onError: (error) {
       if (SupabaseService.isNetworkError(error)) showNoInternetBanner();
@@ -158,6 +175,7 @@ class _TodoScreenState extends State<TodoScreen> {
     homeTabIndex.removeListener(_pickSurpriseDescription);
     homeTabIndex.removeListener(_onTabChanged);
     _repo.onChange.removeListener(_loadAll);
+    _lifecycle?.dispose();
     _authSubscription?.cancel();
     _textController.dispose();
     _searchController.dispose();
@@ -176,6 +194,7 @@ class _TodoScreenState extends State<TodoScreen> {
   }
 
   void _onTabChanged() {
+    if (homeTabIndex.value == 0) DailyNags.instance.refresh();
     if (homeTabIndex.value == 0 && !_isAdding) {
       _screenFocusNode.requestFocus();
     }
@@ -248,6 +267,7 @@ class _TodoScreenState extends State<TodoScreen> {
       _groupByCategory =
           prefs.getBool(_prefGroupByCategory) ?? false;
       _groupOrder = prefs.getStringList(_prefGroupOrder) ?? [];
+      _calendarView = prefs.getBool(_prefCalendar) ?? false;
       final mode = prefs.getInt(_prefEventsMode) ?? 0;
       _eventsMode =
           _EventsMode.values[mode.clamp(0, _EventsMode.values.length - 1)];
@@ -275,7 +295,55 @@ class _TodoScreenState extends State<TodoScreen> {
     if (events.isEmpty) return null;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: _CompactEventsCard(events: events, onTap: _editTodo),
+      child: _CompactEventsCard(
+        events: events,
+        onTap: _editTodo,
+        categoryColor: (t) => _categoryForTodo(t)?.color,
+      ),
+    );
+  }
+
+  Future<void> _toggleCalendarView() async {
+    setState(() => _calendarView = !_calendarView);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_prefCalendar, _calendarView);
+  }
+
+  void _openStats() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const TodoStatsScreen()),
+    );
+    _screenFocusNode.requestFocus();
+  }
+
+  void _openQuizzes() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const QuizListScreen()),
+    );
+    DailyNags.instance.refresh();
+    _screenFocusNode.requestFocus();
+  }
+
+  void _openGym() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const GymScreen()),
+    );
+    DailyNags.instance.refresh();
+    _screenFocusNode.requestFocus();
+  }
+
+  /// Duolingo-style guilt on top of the list: no quiz answered today, no
+  /// exercise logged today. Each disappears once done.
+  Widget _buildNags() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        NagCard.quiz(onTap: _openQuizzes),
+        NagCard.gym(onTap: _openGym),
+      ],
     );
   }
 
@@ -574,6 +642,7 @@ class _TodoScreenState extends State<TodoScreen> {
                   _buildHeader(),
                   if (_isAuthenticated && _searchVisible)
                     _buildSearchBar(),
+                  if (_isAuthenticated && !_isAdding) _buildNags(),
                   Expanded(child: _buildContent()),
                 ],
               ),
@@ -678,8 +747,38 @@ class _TodoScreenState extends State<TodoScreen> {
                 if (value == 'group_order') _openGroupOrderSheet();
                 if (value == 'events') _cycleEventsMode();
                 if (value == 'categories') _openEditCategories();
+                if (value == 'calendar') _toggleCalendarView();
+                if (value == 'stats') _openStats();
               },
               itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'calendar',
+                  child: Row(
+                    children: [
+                      Icon(
+                        _calendarView
+                            ? Icons.view_list_outlined
+                            : Icons.calendar_month_outlined,
+                        color: AppTheme.primaryOrange,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 12),
+                      Text(_calendarView ? 'Ver lista' : 'Ver calendário'),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'stats',
+                  child: Row(
+                    children: [
+                      Icon(Icons.bar_chart_rounded,
+                          color: AppTheme.primaryOrange, size: 20),
+                      SizedBox(width: 12),
+                      Text('Estatísticas'),
+                    ],
+                  ),
+                ),
+                const PopupMenuDivider(),
                 PopupMenuItem(
                   value: 'group',
                   child: Row(
@@ -749,6 +848,14 @@ class _TodoScreenState extends State<TodoScreen> {
       );
     }
     if (_isAdding) return _buildAddingView();
+    if (_calendarView &&
+        !(_searchVisible && _searchController.text.trim().isNotEmpty)) {
+      return TodoCalendarView(
+        todos: _todos,
+        categories: _categories,
+        onEdit: _editTodo,
+      );
+    }
     if (_todos.isEmpty) return _buildEmptyState();
     if (_searchVisible && _searchController.text.trim().isNotEmpty) {
       return _buildSearchResults();
@@ -965,6 +1072,7 @@ class _TodoScreenState extends State<TodoScreen> {
           todo: todo,
           index: index,
           category: cat,
+          accentColor: cat?.color,
           hasCategories: _categories.isNotEmpty,
           footer: _badgesForTodo(todo),
           onToggle: () => _toggleTodo(todo),
@@ -1194,6 +1302,7 @@ class _TodoScreenState extends State<TodoScreen> {
       todo: todo,
       index: 0,
       category: inGroup ? null : _categoryForTodo(todo),
+      accentColor: _categoryForTodo(todo)?.color,
       hasCategories: _categories.isNotEmpty,
       footer: _badgesForTodo(todo),
       canReorder: false,
@@ -1245,6 +1354,11 @@ class _SwipeableTodoItem extends StatelessWidget {
   final ValueChanged<Offset> onCategorizeDragEnd;
   final bool canReorder;
 
+  /// The todo's category color, even when [category] is left out (inside
+  /// a category group): urgency decorations take it instead of their
+  /// default amber/orange/red.
+  final Color? accentColor;
+
   const _SwipeableTodoItem({
     super.key,
     required this.todo,
@@ -1260,6 +1374,7 @@ class _SwipeableTodoItem extends StatelessWidget {
     required this.onCategorizeDragUpdate,
     required this.onCategorizeDragEnd,
     this.canReorder = true,
+    this.accentColor,
   });
 
   @override
@@ -1285,7 +1400,9 @@ class _SwipeableTodoItem extends StatelessWidget {
         decoration: BoxDecoration(
           color: urgency == 0
               ? AppTheme.white
-              : Color.lerp(AppTheme.white, _urgencyColors[urgency - 1][0],
+              : Color.lerp(
+                  AppTheme.white,
+                  _urgencyPalette(urgency, accentColor)[0],
                   0.05 + 0.03 * urgency),
           borderRadius:
               BorderRadius.circular(AppTheme.radiusMedium),
@@ -1413,7 +1530,8 @@ class _SwipeableTodoItem extends StatelessWidget {
     );
     return urgency == 0
         ? cardWidget
-        : _UrgencyFrame(level: urgency, child: cardWidget);
+        : _UrgencyFrame(
+            level: urgency, accent: accentColor, child: cardWidget);
   }
 }
 
@@ -1441,8 +1559,13 @@ enum _EventsMode {
 class _CompactEventsCard extends StatelessWidget {
   final List<Todo> events;
   final ValueChanged<Todo> onTap;
+  final Color? Function(Todo todo)? categoryColor;
 
-  const _CompactEventsCard({required this.events, required this.onTap});
+  const _CompactEventsCard({
+    required this.events,
+    required this.onTap,
+    this.categoryColor,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1484,7 +1607,7 @@ class _CompactEventsCard extends StatelessWidget {
     final muted = todo.isCompleted || (day != null && day.isBefore(today));
     final urgency = muted ? 0 : card.urgency;
     final dotColor = urgency > 0
-        ? _urgencyColors[urgency - 1][0]
+        ? _urgencyPalette(urgency, categoryColor?.call(todo))[0]
         : (muted
             ? AppTheme.mediumBrown.withValues(alpha: 0.5)
             : AppTheme.primaryOrange);
@@ -1554,6 +1677,22 @@ const _urgencyColors = <List<Color>>[
   [Color(0xFFFF2D87), Color(0xFFFFC400)], // 4: candy
 ];
 
+/// The two tones of urgency [level] (main, secondary). With a category
+/// [accent], every level is built from the category's color: lighter
+/// for "!", a light sweep for "!!", a darker pulse for "!!!".
+List<Color> _urgencyPalette(int level, Color? accent) {
+  if (accent == null) return _urgencyColors[level - 1];
+  final hsl = HSLColor.fromColor(accent);
+  Color shade(double dl) =>
+      hsl.withLightness((hsl.lightness + dl).clamp(0.08, 0.92)).toColor();
+  return switch (level) {
+    1 => [accent, shade(0.18)],
+    2 => [accent, shade(0.22)],
+    3 => [accent, shade(-0.18)],
+    _ => [accent, shade(0.25)],
+  };
+}
+
 /// Border + glow around an urgent card: calm amber for "!", sliding orange
 /// for "!!", pulsing red for "!!!" and a spinning rainbow candy frame with
 /// a heartbeat for "!!!!".
@@ -1561,7 +1700,10 @@ class _UrgencyFrame extends StatefulWidget {
   final int level; // 1..4
   final Widget child;
 
-  const _UrgencyFrame({required this.level, required this.child});
+  /// Category color: the frame is drawn in it instead of the defaults.
+  final Color? accent;
+
+  const _UrgencyFrame({required this.level, required this.child, this.accent});
 
   @override
   State<_UrgencyFrame> createState() => _UrgencyFrameState();
@@ -1617,7 +1759,23 @@ class _UrgencyFrameState extends State<_UrgencyFrame>
   @override
   Widget build(BuildContext context) {
     final level = widget.level;
-    final colors = _urgencyColors[level - 1];
+    final accent = widget.accent;
+    final colors = _urgencyPalette(level, accent);
+    // "!!!!" with a category: its own color spinning through lighter and
+    // darker tones instead of the rainbow.
+    final candy = accent == null
+        ? _candy
+        : [
+            accent,
+            colors[1],
+            accent,
+            HSLColor.fromColor(accent)
+                .withLightness(
+                    (HSLColor.fromColor(accent).lightness - 0.15)
+                        .clamp(0.08, 0.92))
+                .toColor(),
+            accent,
+          ];
     final radius = BorderRadius.circular(AppTheme.radiusMedium + 3);
     return AnimatedBuilder(
       animation: _controller,
@@ -1631,7 +1789,7 @@ class _UrgencyFrameState extends State<_UrgencyFrame>
         switch (level) {
           case 4:
             gradient = SweepGradient(
-              colors: _candy,
+              colors: candy,
               transform: GradientRotation(t * 2 * pi),
             );
             glow = 10 + 8 * tri;
@@ -1652,7 +1810,7 @@ class _UrgencyFrameState extends State<_UrgencyFrame>
             gradient = LinearGradient(colors: colors);
             glow = 0;
         }
-        final glowColor = level == 4
+        final glowColor = level == 4 && accent == null
             ? HSVColor.fromAHSV(1, (t * 360) % 360, 0.7, 1).toColor()
             : colors[0];
         final framed = Container(

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/quiz.dart';
@@ -29,6 +30,55 @@ class QuizRepository {
   SupabaseClient get _client => Supabase.instance.client;
 
   Map<String, Quiz>? _bundled;
+
+  static const _answeredOnKey = 'quiz_answered_on';
+
+  /// Whether the user has answered any quiz question today: null until
+  /// checked. Drives the reminder at the top of Afazeres.
+  final ValueNotifier<bool?> doneToday = ValueNotifier(null);
+
+  static String _dayKey(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
+  /// Called on every answer: a quiz left half-way still counts.
+  Future<void> markAnsweredToday() async {
+    doneToday.value = true;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_answeredOnKey, _dayKey(DateTime.now()));
+  }
+
+  /// Answered today on this device, or an attempt saved today from any
+  /// device. Offline / no table: only the local mark counts.
+  Future<void> refreshDoneToday() async {
+    final now = DateTime.now();
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getString(_answeredOnKey) == _dayKey(now)) {
+      doneToday.value = true;
+      return;
+    }
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) {
+      doneToday.value = null;
+      return;
+    }
+    try {
+      final start = DateTime(now.year, now.month, now.day).toUtc();
+      final rows = await _client
+          .from(_attempts)
+          .select('answers')
+          .eq('user_id', uid)
+          .gte('created_at', start.toIso8601String())
+          .limit(20);
+      // An attempt of only blanks ("---") isn't answering.
+      doneToday.value = rows.any(
+        (r) => '${r['answers']}'.replaceAll('-', '').isNotEmpty,
+      );
+    } catch (e) {
+      debugPrint('Quiz done-today check failed: $e');
+      doneToday.value ??= false;
+    }
+  }
 
   /// Full quizzes already fetched, so reopening one is instant.
   final _cache = <String, Quiz>{};

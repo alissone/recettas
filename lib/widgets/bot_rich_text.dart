@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
 import '../app_theme.dart';
+import '../screens/note_screen.dart';
 
 /// An assistant reply: Markdown (tables included), plus two fenced blocks
 /// the model can write (see transcriber/bot_chat.py, "Formatação no chat"):
@@ -19,6 +20,10 @@ import '../app_theme.dart';
 /// ```
 ///
 /// A block that doesn't parse is shown as plain code, never dropped.
+///
+/// Links open in the browser, except `note:<id>#s<n>` citations of the
+/// user's notes (transcriber/bot_notes.py), which open that note at the
+/// cited section.
 class BotRichText extends StatelessWidget {
   final String text;
   final TextStyle style;
@@ -79,10 +84,19 @@ class BotRichText extends StatelessWidget {
       data: data,
       selectable: true,
       softLineBreak: true,
+      onTapLink: (text, href, title) {
+        if (href != null) NoteScreen.openLink(context, href);
+      },
       styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
         p: style,
         listBullet: style,
         strong: style.copyWith(fontWeight: FontWeight.w700),
+        a: style.copyWith(
+          color: AppTheme.primaryOrange,
+          fontWeight: FontWeight.w600,
+          decoration: TextDecoration.underline,
+          decorationColor: AppTheme.primaryOrange.withValues(alpha: 0.5),
+        ),
         code: style.copyWith(
           fontFamily: 'monospace',
           fontSize: 13,

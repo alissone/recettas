@@ -52,3 +52,6 @@ firmware/**/secrets.h
 
 # Kokoro TTS model files (downloaded by transcriber/setup.bat)
 /transcriber/models/
+
+# Rust tray app (rust/recettas-tray)
+/rust/*/target/

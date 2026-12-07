@@ -52,6 +52,9 @@ dependencies:
   sqflite_common_ffi_web: ^1.1.2
   video_player: ^2.9.2
   flutter_markdown_plus: ^1.0.3
+  # Already a dependency of flutter_markdown_plus; named here because the
+  # notes preview defines its own inline syntaxes (note_markdown.dart).
+  markdown: ^7.3.0
   url_launcher: ^6.3.2
   pasteboard: ^0.6.0
   camera: ^0.12.1

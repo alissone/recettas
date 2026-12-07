@@ -11,6 +11,7 @@ nothing at startup.
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
@@ -21,7 +22,11 @@ flutter = shutil.which("flutter")
 if flutter is None:
     sys.exit("flutter not found on PATH")
 
-code = subprocess.call([flutter, "build", "web", "--release"], cwd=root)
+# Shown on the "Mais" tab as when the site was published (this script runs
+# right before `firebase deploy`); lib/utils/build_info.dart formats it in GMT-3.
+build_time = int(time.time() * 1000)
+code = subprocess.call([flutter, "build", "web", "--release",
+                        f"--dart-define=BUILD_TIME={build_time}"], cwd=root)
 if code != 0:
     sys.exit(code)
 

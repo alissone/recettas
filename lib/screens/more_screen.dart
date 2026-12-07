@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../app_theme.dart';
+import '../utils/build_info.dart';
 import '../services/supabase_service.dart';
 import 'accelerometer_screen.dart';
 import 'bible_screen.dart';
@@ -82,7 +83,15 @@ class _MoreScreenState extends State<MoreScreen> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            const Text('Mais', style: AppTheme.headingLarge),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Expanded(
+                  child: Text('Mais', style: AppTheme.headingLarge),
+                ),
+                const _BuildStamp(),
+              ],
+            ),
             const SizedBox(height: 4),
             Text(
               'Perfil e utilidades',
@@ -322,6 +331,42 @@ class _MoreScreenState extends State<MoreScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Top right of "Mais": when this build was compiled (app) or published
+/// (web), in GMT-3. Nothing when the build carries no stamp.
+class _BuildStamp extends StatelessWidget {
+  const _BuildStamp();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<DateTime?>(
+      future: BuildInfo.time(),
+      builder: (context, snap) {
+        final t = snap.data;
+        if (t == null) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                BuildInfo.label,
+                style: AppTheme.caption.copyWith(fontSize: 11),
+              ),
+              Text(
+                '${BuildInfo.formatGmt3(t)} (GMT-3)',
+                style: AppTheme.caption.copyWith(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

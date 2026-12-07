@@ -1097,6 +1097,8 @@ class _ActionLineState extends State<_ActionLine> {
     'pin_todo': Icons.push_pin_outlined,
     'move_todo': Icons.swap_vert,
     'archive_todo': Icons.delete_outline,
+    'save_note': Icons.sticky_note_2_outlined,
+    'append_note': Icons.playlist_add,
   };
 
   Future<void> _undo() async {

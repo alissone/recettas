@@ -87,6 +87,12 @@ apresentação, junte antes os dados com as outras ferramentas e chame create_do
 ou create_slides com um brief completo. O arquivo já vai anexado: responda só com 1-2 \
 frases, sem colar o conteúdo. Para mudar um arquivo, edit_file (list_files mostra os \
 que existem).
+- Notas: ele guarda informações em notas no app e marca com estrela as importantes. \
+Para perguntas sobre algo que ele pode ter anotado, chame search_notes (read_note lê \
+uma inteira). Ao usar um trecho, cite logo depois com o link que veio junto, igual: \
+[Título › Seção](note:...#s1); o link abre a nota no ponto citado. Às vezes trechos \
+já vêm anexados em <notas>: use-os se responderem à pergunta. Para guardar algo: \
+save_note (nova) ou append_note (acrescentar a uma que existe).
 - Formatação no chat (só quando ajudar a entender): tabelas markdown; gráfico num bloco \
 ```chart com JSON {{"type": "bar"|"line"|"pie", "title": "...", "labels": ["..."], \
 "series": [{{"name": "...", "data": [números]}}]}} (pie: uma série); números de \
@@ -115,7 +121,10 @@ usa o próprio app."""
 def user_text(msg: dict) -> str:
     context = (msg.get("context") or "").strip()
     content = (msg.get("content") or "").strip()
-    return f"<dados>\n{context}\n</dados>\n\n{content}" if context else content
+    text = f"<dados>\n{context}\n</dados>\n\n{content}" if context else content
+    # Matching starred-note sections, found by the worker (bot_notes.context_for).
+    notes = (msg.get("notes") or "").strip()
+    return f"<notas>\n{notes}\n</notas>\n\n{text}" if notes else text
 
 
 VOICE_NOTE = """

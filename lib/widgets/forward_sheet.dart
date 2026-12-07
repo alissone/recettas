@@ -7,6 +7,7 @@ import '../screens/chat_list_screen.dart' show ChatAvatar;
 import '../services/chat_notifier.dart';
 import '../services/cloud_file_repository.dart';
 import '../services/supabase_service.dart';
+import 'notes_list.dart';
 
 /// Long-press menu of a chat bubble (person or assistant): copy the text
 /// or forward it to someone in the inbox.
@@ -35,6 +36,12 @@ Future<void> showMessageActions(
               title: const Text('Copiar'),
               onTap: () => Navigator.pop(context, 'copy'),
             ),
+          if (fileMessage == null)
+            ListTile(
+              leading: const Icon(Icons.sticky_note_2_outlined),
+              title: const Text('Salvar em nota'),
+              onTap: () => Navigator.pop(context, 'note'),
+            ),
           ListTile(
             leading: const Icon(Icons.forward_rounded),
             title: const Text('Encaminhar'),
@@ -49,6 +56,10 @@ Future<void> showMessageActions(
   if (action == 'copy') {
     await Clipboard.setData(ClipboardData(text: text));
     if (context.mounted) _snack(context, 'Copiado');
+    return;
+  }
+  if (action == 'note') {
+    await saveTextToNote(context, text);
     return;
   }
   await forwardMessage(

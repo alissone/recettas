@@ -421,7 +421,8 @@ def todos_text(rows: list[dict], categories: dict[str, str], now: datetime | Non
 
 ACTIONS = {"add_todos", "create_event", "add_shopping_items", "add_expenses", "log_sleep",
            "save_pantry", "log_habit", "log_weight", "log_meter",
-           "complete_todo", "pin_todo", "move_todo", "archive_todo"}
+           "complete_todo", "pin_todo", "move_todo", "archive_todo",
+           "save_note", "append_note"}
 
 # Questions that need live data. If the model answers one of these without
 # calling any tool (the 9B sometimes invents news or numbers), bot_chat
@@ -433,6 +434,7 @@ NEEDS_TOOL = [
     (re.compile(r"cozinha|despensa|geladeira|cozinho|cozinhar|receita", re.I), "get_pantry"),
     (re.compile(r"h[áa]bito", re.I), "get_habits"),
     (re.compile(r"reuni[ãa]o|reuni[õo]es|meeting", re.I), "list_meetings"),
+    (re.compile(r"(nas|minhas|segundo as|pelas) notas|o que (eu )?anotei", re.I), "search_notes"),
     (re.compile(r"\b(sono|dormi|dormindo|peso|academia|treino|consumo)\b", re.I), "get_trends"),
     (re.compile(r"afazer|tarefa|pend[êe]ncia|prioridade|to-?do", re.I), "get_todos"),
 ]
@@ -491,6 +493,7 @@ AREAS = [
     ("Reuniões", ["list_meetings", "read_meeting", "read_transcript"]),
     ("Notícias", ["get_news"]),
     ("Documentos e slides", ["create_document", "create_slides", "edit_file", "list_files"]),
+    ("Notas", ["search_notes", "read_note", "save_note", "append_note"]),
 ]
 
 
@@ -506,6 +509,38 @@ def capabilities_text(tools: list[dict]) -> str:
                "chat (tabelas, gráficos, números de destaque).")
     return "\n".join(out)
 
+
+# The user's notes (bot_notes.py), run by worker.py through ToolContext.notes.
+NOTES = {"search_notes", "read_note"}
+
+NOTE_TOOLS = [
+    tool("search_notes",
+         "Procura nas notas dele (as marcadas com estrela, por padrão) e traz os trechos com "
+         "o link de cada um. Use para qualquer pergunta sobre algo que ele pode ter anotado: "
+         "senhas de wi-fi, contatos, números, configurações, como fazer algo, decisões.",
+         {"query": {"type": "string", "description": "Palavras-chave do que procurar"},
+          "scope": {"type": "string", "enum": ["starred", "all"],
+                    "description": "'starred' (padrão) = só as com estrela; 'all' = todas"}},
+         required=["query"]),
+    tool("read_note", "Lê uma nota inteira, seção por seção, com os links para citar.",
+         {"note": {"type": "string", "description": "id, link note:... ou o título"}}),
+]
+
+NOTE_ACTIONS = [
+    tool("save_note",
+         "Cria uma nota nova (aba Chat > Notas) quando ele pedir para anotar/guardar/salvar "
+         "uma informação numa nota. Markdown; pode usar ::: tip / ::: warn ... ::: para "
+         "destacar.",
+         {"title": {"type": "string"},
+          "content": {"type": "string", "description": "O texto da nota, completo"},
+          "starred": {"type": "boolean",
+                      "description": "true se ele quiser que você consulte depois "
+                                     "('importante', 'lembra disso')"}},
+         required=["content"]),
+    tool("append_note", "Acrescenta texto no fim de uma nota que já existe.",
+         {"note": {"type": "string", "description": "O título (ou id) da nota"},
+          "content": {"type": "string"}}),
+]
 
 # Read tools answered by worker.py through ToolContext.read (bot_data.py).
 READS = {"get_pantry", "get_recipes", "get_trends", "get_news"}
@@ -682,6 +717,8 @@ class ToolContext:
     read: Callable[[str, dict], str] | None = None
     # files(name, args) -> text, for FILES (documents and slides).
     files: Callable[[str, dict], str] | None = None
+    # notes(name, args) -> text, for NOTES (search_notes, read_note).
+    notes: Callable[[str, dict], str] | None = None
 
     def tools(self) -> list[dict]:
         out = list(TOOLS)
@@ -695,6 +732,10 @@ class ToolContext:
                 out.append(log_habit_tool(self.habits))
         if self.files:
             out += FILE_TOOLS
+        if self.notes:
+            out += NOTE_TOOLS
+            if self.act:
+                out += NOTE_ACTIONS
         return out + [LIST_CAPABILITIES]
 
 
@@ -710,6 +751,8 @@ def run(name: str, args: dict, ctx: ToolContext) -> str:
             return capabilities_text(ctx.tools())
         if name in FILES:
             return ctx.files(name, args) if ctx.files else "Documentos indisponíveis agora."
+        if name in NOTES:
+            return ctx.notes(name, args) if ctx.notes else "Notas indisponíveis agora."
         if name in READS:
             return ctx.read(name, args) if ctx.read else "Indisponível agora."
         if name == "get_habits":

@@ -73,6 +73,7 @@ try:
     import bot_chat
     import bot_data
     import bot_files
+    import bot_notes
     import briefing
     import bot_tools
 except Exception as _e:  # noqa: BLE001
@@ -885,6 +886,19 @@ async def chat_files(sb: AsyncClient, user_id: str, chat_id: str, llm, name: str
         raise
 
 
+async def chat_notes(sb: AsyncClient, user_id: str, name: str, args: dict) -> str:
+    """bot_tools.NOTES: search_notes, read_note (bot_notes.py)."""
+    try:
+        if name == "search_notes":
+            return await bot_notes.search_text(sb, user_id, args.get("query") or "",
+                                               args.get("scope") or "starred")
+        return await bot_notes.read_text(sb, user_id, args.get("note") or "")
+    except Exception as e:  # noqa: BLE001
+        if table_missing(e):
+            return "Notas ainda não ativadas (falta a migração 055 no Supabase)."
+        raise
+
+
 async def chat_read(sb: AsyncClient, user_id: str, name: str, args: dict) -> str:
     """bot_tools.READS: pantry, recipes, trends, news (bot_data.py)."""
     if name == "get_pantry":
@@ -1002,6 +1016,18 @@ async def chat_action(sb: AsyncClient, user_id: str, owner_id: str, cats: list[d
         return text
     if name == "log_habit":
         return await log_habit(sb, user_id, args, habits[0], habits[1], actions, said)
+    if name in ("save_note", "append_note"):
+        try:
+            fn = bot_notes.save_note if name == "save_note" else bot_notes.append_note
+            text, action = await fn(sb, user_id, args)
+        except Exception as e:  # noqa: BLE001
+            if table_missing(e):
+                return "Notas ainda não ativadas (falta a migração 055 no Supabase)."
+            raise
+        if action:
+            actions.append(action)
+            log(f"Chat: {action['summary']}")
+        return text
     if name == "save_pantry":
         items, seen = [], set()
         for it in args.get("items") or []:
@@ -1084,6 +1110,16 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
             habits = ([], [])
         today = datetime.now().astimezone().date()
         said = (history.data[-1].get("content") or "") if history.data else ""
+        # Starred-note sections that match the question go in as data.
+        if said.strip():
+            try:
+                found = await bot_notes.context_for(sb, chat["user_id"], said)
+                if found:
+                    history.data[-1]["notes"] = found
+                    log(f"Chat: notas anexadas ({found.count('](note:')} trecho(s))")
+            except Exception as e:  # noqa: BLE001 - the chat still works without them
+                if not table_missing(e):
+                    log(f"Chat: notas indisponíveis ({e})")
 
         def act(name: str, args: dict) -> str:
             return on_loop(chat_action(sb, chat["user_id"], owner_id, cats.data, name, args,
@@ -1099,6 +1135,7 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
             habits=habits[0],
             get_habits=lambda: bot_tools.habits_text(habits[0], habits[1], today),
             read=lambda name, args: on_loop(chat_read(sb, chat["user_id"], name, args), 60),
+            notes=lambda name, args: on_loop(chat_notes(sb, chat["user_id"], name, args), 60),
             files=lambda name, args: on_loop(chat_files(
                 sb, chat["user_id"], msg["chat_id"], llm, name, args, attachments),
                 bot_files.BUILD_TIMEOUT * 3))

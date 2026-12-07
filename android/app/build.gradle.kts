@@ -28,6 +28,14 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // When this APK was compiled (UTC epoch ms), shown on the "Mais"
+        // tab (lib/utils/build_info.dart). Set on every build, so no
+        // database or extra flag is needed.
+        buildConfigField("long", "BUILD_TIME", "${System.currentTimeMillis()}L")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     buildTypes {

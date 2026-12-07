@@ -8,11 +8,14 @@ import '../models/bot_chat.dart';
 import '../models/chat.dart';
 import '../services/bot_chat_repository.dart';
 import '../services/chat_notifier.dart';
+import '../services/notes_repository.dart';
 import '../services/supabase_service.dart';
 import '../utils/dates.dart';
+import '../widgets/notes_list.dart';
 import 'bot_chat_screen.dart';
 import 'chat_room_screen.dart';
 import 'files_screen.dart';
+import 'note_screen.dart';
 import 'quiz_list_screen.dart';
 
 /// "Chat" tab: the inbox. Rows are styled like the utility tiles on the
@@ -40,6 +43,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
   bool _opening = false;
   StreamSubscription<AuthState>? _authSubscription;
 
+  /// The top-right switch: conversations or notes.
+  bool _showNotes = false;
+
 
   bool get _isAuthenticated => SupabaseService.currentUser != null;
 
@@ -50,6 +56,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
     // later has to swap the placeholder for the inbox from here.
     _authSubscription = SupabaseService.authDataChanges.listen((_) {
       BotChatRepository.instance.watchChats();
+      if (_showNotes) NotesRepository.instance.watch();
       if (mounted) setState(() {});
     }, onError: (_) {});
     BotChatRepository.instance.watchChats();
@@ -135,6 +142,13 @@ class _ChatListScreenState extends State<ChatListScreen> {
     );
   }
 
+  void _newNote() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const NoteScreen()),
+    );
+  }
+
   void _openFiles() {
     Navigator.push(
       context,
@@ -155,7 +169,14 @@ class _ChatListScreenState extends State<ChatListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.creamBackground,
-      floatingActionButton: _isAuthenticated
+      floatingActionButton: _isAuthenticated && _showNotes
+          ? FloatingActionButton(
+              heroTag: 'note_fab',
+              tooltip: 'Nova nota',
+              onPressed: _newNote,
+              child: const Icon(Icons.edit_note_rounded),
+            )
+          : _isAuthenticated
           ? Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -200,8 +221,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
               padding: const EdgeInsets.fromLTRB(20, 12, 8, 4),
               child: Row(
                 children: [
-                  const Expanded(
-                    child: Text('Conversas', style: AppTheme.headingLarge),
+                  Expanded(
+                    child: Text(
+                      _showNotes ? 'Notas' : 'Conversas',
+                      style: AppTheme.headingLarge,
+                    ),
                   ),
                   if (_isAuthenticated)
                     IconButton(
@@ -212,6 +236,20 @@ class _ChatListScreenState extends State<ChatListScreen> {
                       ),
                       onPressed: _openFiles,
                     ),
+                  if (_isAuthenticated)
+                    IconButton(
+                      tooltip: _showNotes ? 'Ver conversas' : 'Ver notas',
+                      icon: Icon(
+                        _showNotes
+                            ? Icons.forum_outlined
+                            : Icons.sticky_note_2_outlined,
+                        color: AppTheme.darkBrown,
+                      ),
+                      onPressed: () {
+                        setState(() => _showNotes = !_showNotes);
+                        if (_showNotes) NotesRepository.instance.watch();
+                      },
+                    ),
                   ...widget.headerActions,
                 ],
               ),
@@ -219,11 +257,17 @@ class _ChatListScreenState extends State<ChatListScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
               child: Text(
-                'Mensagens em tempo real',
+                _showNotes
+                    ? 'Marque com estrela o que o assistente deve consultar'
+                    : 'Mensagens em tempo real',
                 style: AppTheme.bodyText.copyWith(color: AppTheme.mediumBrown),
               ),
             ),
-            Expanded(child: _buildContent()),
+            Expanded(
+              child: _showNotes && _isAuthenticated
+                  ? const NotesList()
+                  : _buildContent(),
+            ),
           ],
         ),
       ),

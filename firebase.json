@@ -23,16 +23,7 @@
         ]
       },
       {
-        "source": "/assets/**",
-        "headers": [
-          {
-            "key": "Cache-Control",
-            "value": "public, max-age=604800"
-          }
-        ]
-      },
-      {
-        "source": "**/*.@(wasm|ttf|otf|png|jpg|mp4)",
+        "source": "**/*.@(png|jpg|jpeg|gif|webp|mp4)",
         "headers": [
           {
             "key": "Cache-Control",

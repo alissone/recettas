@@ -1,0 +1,19 @@
+{
+  "name": "recettas-note-editor",
+  "private": true,
+  "description": "CodeMirror 6 + Vim for the notes editor on the web build. `npm run build` writes ../web/editor/note_editor.js (committed), so building the app needs no Node.",
+  "scripts": {
+    "build": "esbuild src/editor.js --bundle --minify --format=iife --target=es2020 --outfile=../web/editor/note_editor.js"
+  },
+  "devDependencies": {
+    "@codemirror/commands": "^6",
+    "@codemirror/lang-markdown": "^6",
+    "@codemirror/language": "^6",
+    "@codemirror/search": "^6",
+    "@codemirror/state": "^6",
+    "@codemirror/view": "^6",
+    "@lezer/highlight": "^1",
+    "@replit/codemirror-vim": "^6",
+    "esbuild": "^0.25"
+  }
+}

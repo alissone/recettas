@@ -7,6 +7,7 @@ mod api;
 mod net;
 mod rtf;
 mod store;
+mod voice;
 
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
@@ -159,6 +160,8 @@ const ID_RICH: i32 = 104;
 const ID_INPUT: i32 = 105;
 const ID_SEND: i32 = 106;
 const ID_STATUS: i32 = 107;
+const ID_MIC: i32 = 108;
+const TIMER_REC: usize = 2;
 const ID_TITLE: i32 = 110;
 const ID_EMAIL: i32 = 111;
 const ID_PASS: i32 = 112;
@@ -189,6 +192,7 @@ enum Event {
     Replied(String, String),
     Note(String, String, usize),
     Error(String),
+    Transcribed(Result<String, String>),
 }
 
 #[derive(Clone)]
@@ -328,6 +332,7 @@ struct Ui {
     rich: HWND,
     input: HWND,
     send: HWND,
+    mic: HWND,
     status: HWND,
     title: HWND,
     email: HWND,
@@ -598,7 +603,9 @@ fn layout() {
         mv(u.rich, m, rich_top, w - 2 * m, rich_bottom - rich_top);
         mv(u.status, m, rich_bottom + px(2), w - 2 * m, status_h);
         mv(u.input, m, h - m - input_h, w - 2 * m - px(78), input_h);
-        mv(u.send, w - m - px(70), h - m - input_h, px(70), input_h);
+        let half = (input_h - px(4)) / 2;
+        mv(u.send, w - m - px(70), h - m - input_h, px(70), half);
+        mv(u.mic, w - m - px(70), h - m - half, px(70), half);
         let inset = RECT { left: px(6), top: px(4), right: w - 2 * m - px(6), bottom: rich_bottom - rich_top - px(4) };
         SendMessageW(u.rich, EM_SETRECT_, 0, &inset as *const RECT as LPARAM);
     }
@@ -606,7 +613,7 @@ fn layout() {
     for h in [u.title, u.email, u.pass, u.login, u.login_msg] {
         show(h, login);
     }
-    for h in [u.rich, u.input, u.send, u.status] {
+    for h in [u.rich, u.input, u.send, u.mic, u.status] {
         show(h, !login);
     }
     show(u.combo, view == View::Chat);
@@ -837,7 +844,84 @@ fn handle_event(ev: Event) {
             state(|s| s.waiting = 0);
             set_status(&format!("\u{26A0} {e}"));
         }
+        Event::Transcribed(result) => {
+            unsafe { EnableWindow(u.mic, 1) };
+            match result {
+                Ok(text) => {
+                    let old = get_text(u.input);
+                    let joined = if old.trim().is_empty() {
+                        text
+                    } else {
+                        format!("{} {text}", old.trim_end())
+                    };
+                    set_text(u.input, &joined);
+                    unsafe {
+                        SetFocus(u.input);
+                        let end = joined.encode_utf16().count();
+                        SendMessageW(u.input, 0x00B1 /* EM_SETSEL */, end, end as LPARAM);
+                    }
+                    set_status("Confira o texto e tecle Enter para enviar.");
+                }
+                Err(e) => set_status(&format!("\u{26A0} {e}")),
+            }
+        }
     }
+}
+
+// --- Voice input (voice.rs) ---
+
+thread_local! {
+    static RECORDING: RefCell<Option<(voice::Recording, Instant)>> = const { RefCell::new(None) };
+}
+
+/// The mic button / F2: start recording, or stop and transcribe.
+fn toggle_mic() {
+    let u = ui();
+    let current = RECORDING.with(|r| r.borrow_mut().take());
+    if let Some((rec, _)) = current {
+        unsafe {
+            KillTimer(u.hwnd, TIMER_REC);
+            EnableWindow(u.mic, 0);
+        }
+        set_text(u.mic, "\u{1F3A4} Falar");
+        set_status("Transcrevendo…");
+        let w = worker();
+        std::thread::spawn(move || {
+            let result = rec.finish().and_then(|samples| voice::transcribe(&samples));
+            w.emit(Event::Transcribed(result));
+        });
+        return;
+    }
+    match voice::start() {
+        Ok(rec) => {
+            RECORDING.with(|r| *r.borrow_mut() = Some((rec, Instant::now())));
+            set_text(u.mic, "\u{25A0} Parar");
+            unsafe { SetTimer(u.hwnd, TIMER_REC, 200, None) };
+            recording_tick();
+        }
+        Err(e) => set_status(&format!("\u{26A0} {e}")),
+    }
+}
+
+/// "● Gravando 0:04 ▮▮▮▯▯" while recording; stops at the time limit.
+fn recording_tick() {
+    let info = RECORDING.with(|r| {
+        r.borrow().as_ref().map(|(rec, at)| {
+            (at.elapsed().as_secs() as u32, rec.level.load(std::sync::atomic::Ordering::Relaxed))
+        })
+    });
+    let Some((secs, level)) = info else { return };
+    if secs >= voice::MAX_SECONDS {
+        toggle_mic();
+        return;
+    }
+    let bars = (((level as f32 / 32767.0).sqrt() * 8.0).round() as usize).min(8);
+    let meter = "\u{25AE}".repeat(bars) + &"\u{25AF}".repeat(8 - bars);
+    set_status(&format!(
+        "\u{25CF} Gravando {}:{:02}   {meter}   (F2 ou \u{25A0} para parar)",
+        secs / 60,
+        secs % 60
+    ));
 }
 
 // --- Window procedure ---
@@ -874,6 +958,12 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
         }
         WM_HOTKEY => {
             toggle_popup();
+            0
+        }
+        WM_TIMER => {
+            if wparam == TIMER_REC {
+                recording_tick();
+            }
             0
         }
         WM_EVENT => {
@@ -923,6 +1013,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             }
             match (id, code) {
                 (ID_SEND, _) => send_current(),
+                (ID_MIC, _) => toggle_mic(),
                 (ID_LOGIN, _) => do_login(),
                 (ID_NEW, _) => {
                     set_status("Nova conversa…");
@@ -1175,6 +1266,7 @@ fn main() {
                 ID_INPUT,
             ),
             send: child(hwnd, "BUTTON", "Enviar", BS_DEFPUSHBUTTON as u32 | WS_TABSTOP, 0, ID_SEND),
+            mic: child(hwnd, "BUTTON", "\u{1F3A4} Falar", BS_PUSHBUTTON as u32 | WS_TABSTOP, 0, ID_MIC),
             status: child(hwnd, "STATIC", "", STATIC_LEFT | STATIC_END_ELLIPSIS, 0, ID_STATUS),
             title: child(hwnd, "STATIC", "Assistente Recettas", STATIC_CENTER, 0, ID_TITLE),
             email: child(hwnd, "EDIT", "", ES_AUTOHSCROLL as u32 | WS_TABSTOP, WS_EX_CLIENTEDGE, ID_EMAIL),
@@ -1195,7 +1287,7 @@ fn main() {
             dpi,
         };
         UI.with(|u| u.set(Some(ui)));
-        for h in [ui.combo, ui.new_btn, ui.back, ui.input, ui.send, ui.status, ui.email, ui.pass, ui.login, ui.login_msg] {
+        for h in [ui.combo, ui.new_btn, ui.back, ui.input, ui.send, ui.mic, ui.status, ui.email, ui.pass, ui.login, ui.login_msg] {
             SendMessageW(h, WM_SETFONT, ui.font as WPARAM, 1);
         }
         SendMessageW(ui.title, WM_SETFONT, ui.font_big as WPARAM, 1);
@@ -1244,6 +1336,10 @@ fn main() {
                 }
                 if key == VK_TAB && msg.hwnd == ui.email {
                     SetFocus(ui.pass);
+                    continue;
+                }
+                if key == VK_F2 && state(|s| s.view) == View::Chat {
+                    toggle_mic();
                     continue;
                 }
                 if key == VK_ESCAPE {

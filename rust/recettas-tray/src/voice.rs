@@ -91,7 +91,7 @@ fn record(
         let _ = ready.send(Ok(()));
 
         let mut out: Vec<i16> = Vec::new();
-        let mut take = |h: &mut WAVEHDR, out: &mut Vec<i16>| {
+        let take = |h: &mut WAVEHDR, out: &mut Vec<i16>| {
             let n = h.dwBytesRecorded as usize / 2;
             let samples = std::slice::from_raw_parts(h.lpData as *const i16, n);
             let peak = samples.iter().map(|s| s.unsigned_abs() as u32).max().unwrap_or(0);
@@ -213,5 +213,30 @@ mod tests {
         assert_eq!(u32::from_le_bytes(b[24..28].try_into().unwrap()), 16_000);
         assert_eq!(u32::from_le_bytes(b[40..44].try_into().unwrap()), 8);
         assert_eq!(b.len(), 52);
+    }
+}
+
+#[cfg(test)]
+mod live {
+    /// RECETTAS_TEST_RAW=<16 kHz s16le file>: run through Parakeet.
+    #[test]
+    #[ignore]
+    fn transcribes_a_file() {
+        let path = std::env::var("RECETTAS_TEST_RAW").unwrap();
+        let bytes = std::fs::read(path).unwrap();
+        let samples: Vec<i16> = bytes.chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]])).collect();
+        let text = super::transcribe(&samples).unwrap();
+        println!("TRANSCRIPT: {text}");
+        assert!(text.to_lowercase().contains("senha"));
+    }
+
+    #[test]
+    #[ignore]
+    fn records_the_microphone() {
+        let rec = super::start().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(1500));
+        let samples = rec.finish().unwrap();
+        println!("RECORDED: {} samples", samples.len());
+        assert!(samples.len() > 16_000 && samples.len() < 32_000);
     }
 }

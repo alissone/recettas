@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_theme.dart';
 import '../models/note.dart';
 import '../services/notes_repository.dart';
 import '../utils/links.dart';
 import '../widgets/note_markdown.dart';
+import '../widgets/source_editor.dart';
 
 /// One note: the source on the left (or the "Editar" tab on a phone) and
 /// the live preview on the right, like a LaTeX editor that rebuilds on
@@ -32,7 +34,9 @@ class NoteScreen extends StatefulWidget {
 
   /// Opens a `note:<id>#s<section>` link (assistant citations).
   static Future<void> openRef(BuildContext context, String href) async {
-    final m = RegExp(r'^note:([0-9a-fA-F-]{36})(?:#s(\d+))?').firstMatch(href.trim());
+    final m = RegExp(
+      r'^note:([0-9a-fA-F-]{36})(?:#s(\d+))?',
+    ).firstMatch(href.trim());
     if (m == null) return;
     final messenger = ScaffoldMessenger.of(context);
     Note? note;
@@ -41,16 +45,16 @@ class NoteScreen extends StatefulWidget {
     } catch (_) {}
     if (!context.mounted) return;
     if (note == null) {
-      messenger.showSnackBar(const SnackBar(content: Text('Essa nota não existe mais.')));
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Essa nota não existe mais.')),
+      );
       return;
     }
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => NoteScreen(
-          note: note,
-          section: int.tryParse(m.group(2) ?? ''),
-        ),
+        builder: (_) =>
+            NoteScreen(note: note, section: int.tryParse(m.group(2) ?? '')),
       ),
     );
   }
@@ -74,6 +78,10 @@ class _NoteScreenState extends State<NoteScreen> {
   Note? _note;
   late bool _starred;
   late bool _preview;
+  // Web only: the CodeMirror source editor and its Vim keys (remembered).
+  final _source = SourceEditorController();
+  bool _vim = false;
+  static const _vimKey = 'notes_vim';
   _Save _state = _Save.saved;
   Timer? _debounce;
   Future<void> _saving = Future.value();
@@ -85,12 +93,29 @@ class _NoteScreenState extends State<NoteScreen> {
     super.initState();
     _note = widget.note;
     _starred = widget.note?.starred ?? false;
-    _title = TextEditingController(text: widget.note?.title ?? widget.initialTitle);
-    _body = TextEditingController(text: widget.note?.body ?? widget.initialBody);
-    _preview = widget.section != null || (widget.note?.body.trim().isNotEmpty ?? false);
+    _title = TextEditingController(
+      text: widget.note?.title ?? widget.initialTitle,
+    );
+    _body = TextEditingController(
+      text: widget.note?.body ?? widget.initialBody,
+    );
+    _preview =
+        widget.section != null ||
+        (widget.note?.body.trim().isNotEmpty ?? false);
     _title.addListener(_changed);
     _body.addListener(_changed);
     if (widget.note == null && widget.initialBody.isNotEmpty) _changed();
+    if (kSourceEditorAvailable) {
+      SharedPreferences.getInstance().then((p) {
+        if (mounted) setState(() => _vim = p.getBool(_vimKey) ?? false);
+      });
+    }
+  }
+
+  Future<void> _toggleVim() async {
+    setState(() => _vim = !_vim);
+    (await SharedPreferences.getInstance()).setBool(_vimKey, _vim);
+    _source.focus();
   }
 
   @override
@@ -105,7 +130,11 @@ class _NoteScreenState extends State<NoteScreen> {
   }
 
   void _changed() {
-    if (_note != null && _title.text == _note!.title && _body.text == _note!.body) return;
+    if (_note != null &&
+        _title.text == _note!.title &&
+        _body.text == _note!.body) {
+      return;
+    }
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 700), _save);
     if (mounted) setState(() => _state = _Save.pending);
@@ -131,7 +160,11 @@ class _NoteScreenState extends State<NoteScreen> {
             return;
           }
           _mark(_Save.saving);
-          _note = await NotesRepository.instance.update(_note!, title: title, body: body);
+          _note = await NotesRepository.instance.update(
+            _note!,
+            title: title,
+            body: body,
+          );
         }
         _mark(_debounce?.isActive ?? false ? _Save.pending : _Save.saved);
       } catch (e) {
@@ -151,7 +184,10 @@ class _NoteScreenState extends State<NoteScreen> {
     await _save();
     if (_note != null && _note!.starred != _starred) {
       try {
-        _note = await NotesRepository.instance.update(_note!, starred: _starred);
+        _note = await NotesRepository.instance.update(
+          _note!,
+          starred: _starred,
+        );
       } catch (e) {
         _snack('Não foi possível salvar: $e');
       }
@@ -165,8 +201,14 @@ class _NoteScreenState extends State<NoteScreen> {
         title: const Text('Apagar nota?'),
         content: Text('"${_note?.displayTitle ?? 'Sem título'}" será apagada.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Apagar')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Apagar'),
+          ),
         ],
       ),
     );
@@ -194,13 +236,16 @@ class _NoteScreenState extends State<NoteScreen> {
 
   void _snack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   // --- Editing helpers ---
 
   void _wrap(String left, [String? right]) {
     right ??= left;
+    if (_source.attached) return _source.wrap(left, right);
     final text = _body.text;
     var sel = _body.selection;
     if (!sel.isValid) sel = TextSelection.collapsed(offset: text.length);
@@ -219,6 +264,7 @@ class _NoteScreenState extends State<NoteScreen> {
   /// Inserts [block] on its own lines at the cursor; [cursorAt] is where
   /// the cursor lands inside it.
   void _insertBlock(String block, {int? cursorAt}) {
+    if (_source.attached) return _source.insertBlock(block, cursorAt: cursorAt);
     final text = _body.text;
     var sel = _body.selection;
     if (!sel.isValid) sel = TextSelection.collapsed(offset: text.length);
@@ -238,7 +284,9 @@ class _NoteScreenState extends State<NoteScreen> {
     }
     _body.value = TextEditingValue(
       text: text.replaceRange(sel.start, sel.end, '$lead$insert'),
-      selection: TextSelection.collapsed(offset: sel.start + lead.length + cursor),
+      selection: TextSelection.collapsed(
+        offset: sel.start + lead.length + cursor,
+      ),
     );
   }
 
@@ -251,66 +299,85 @@ class _NoteScreenState extends State<NoteScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, c) {
-      final wide = c.maxWidth >= _wide;
-      return Scaffold(
-        backgroundColor: AppTheme.creamBackground,
-        appBar: AppBar(
+    return LayoutBuilder(
+      builder: (context, c) {
+        final wide = c.maxWidth >= _wide;
+        return Scaffold(
           backgroundColor: AppTheme.creamBackground,
-          surfaceTintColor: Colors.transparent,
-          foregroundColor: AppTheme.darkBrown,
-          titleSpacing: 0,
-          title: _status(),
-          actions: [
-            IconButton(
-              tooltip: _starred ? 'Tirar estrela' : 'Marcar com estrela (o assistente consulta)',
-              icon: Icon(
-                _starred ? Icons.star_rounded : Icons.star_border_rounded,
-                color: _starred ? const Color(0xFFE9B949) : AppTheme.darkBrown,
-              ),
-              onPressed: _toggleStar,
-            ),
-            if (!wide)
+          appBar: AppBar(
+            backgroundColor: AppTheme.creamBackground,
+            surfaceTintColor: Colors.transparent,
+            foregroundColor: AppTheme.darkBrown,
+            titleSpacing: 0,
+            title: _status(),
+            actions: [
               IconButton(
-                tooltip: _preview ? 'Editar' : 'Visualizar',
-                icon: Icon(_preview ? Icons.edit_outlined : Icons.visibility_outlined),
-                onPressed: () {
-                  FocusScope.of(context).unfocus();
-                  setState(() => _preview = !_preview);
-                },
+                tooltip: _starred
+                    ? 'Tirar estrela'
+                    : 'Marcar com estrela (o assistente consulta)',
+                icon: Icon(
+                  _starred ? Icons.star_rounded : Icons.star_border_rounded,
+                  color: _starred
+                      ? const Color(0xFFE9B949)
+                      : AppTheme.darkBrown,
+                ),
+                onPressed: _toggleStar,
               ),
-            PopupMenuButton<String>(
-              onSelected: (v) {
-                if (v == 'delete') _delete();
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'delete', child: Text('Apagar nota')),
-              ],
-            ),
-          ],
-        ),
-        body: SafeArea(
-          top: false,
-          child: wide
-              ? Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(child: _editor()),
-                    const VerticalDivider(width: 1, color: AppTheme.lightPeach),
-                    Expanded(child: _previewPane()),
-                  ],
-                )
-              : _preview
-              ? _previewPane()
-              : _editor(),
-        ),
-      );
-    });
+              if (!wide)
+                // Labelled, so it can't be missed.
+                TextButton.icon(
+                  icon: Icon(
+                    _preview ? Icons.edit_outlined : Icons.visibility_outlined,
+                    size: 18,
+                  ),
+                  label: Text(_preview ? 'Editar' : 'Ver'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppTheme.darkBrown,
+                  ),
+                  onPressed: () {
+                    FocusScope.of(context).unfocus();
+                    setState(() => _preview = !_preview);
+                  },
+                ),
+              PopupMenuButton<String>(
+                onSelected: (v) {
+                  if (v == 'delete') _delete();
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'delete', child: Text('Apagar nota')),
+                ],
+              ),
+            ],
+          ),
+          body: SafeArea(
+            top: false,
+            child: wide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: _editor()),
+                      const VerticalDivider(
+                        width: 1,
+                        color: AppTheme.lightPeach,
+                      ),
+                      Expanded(child: _previewPane()),
+                    ],
+                  )
+                : _preview
+                ? _previewPane()
+                : _editor(),
+          ),
+        );
+      },
+    );
   }
 
   Widget _status() {
     final (text, color) = switch (_state) {
-      _Save.saved => (_note == null ? 'Nova nota' : 'Salvo', AppTheme.mediumBrown),
+      _Save.saved => (
+        _note == null ? 'Nova nota' : 'Salvo',
+        AppTheme.mediumBrown,
+      ),
       _Save.pending || _Save.saving => ('Salvando…', AppTheme.mediumBrown),
       _Save.failed => ('Não salvou — toque para tentar', Colors.red.shade700),
     };
@@ -341,27 +408,40 @@ class _NoteScreenState extends State<NoteScreen> {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: TextField(
-              controller: _body,
-              autofocus: widget.note == null && widget.initialBody.isEmpty,
-              maxLines: null,
-              expands: true,
-              textAlignVertical: TextAlignVertical.top,
-              keyboardType: TextInputType.multiline,
-              textCapitalization: TextCapitalization.sentences,
-              style: const TextStyle(
-                fontFamily: 'monospace',
-                fontSize: 14,
-                height: 1.5,
-                color: AppTheme.darkBrown,
-              ),
-              decoration: const InputDecoration(
-                hintText: 'Escreva em Markdown.\n\n'
-                    '::: tip Dica\nCallouts com :::, ==destaque==, [Alta]{.hi}\n'
-                    'e [[links para outras notas]].\n:::',
-                border: InputBorder.none,
-              ),
-            ),
+            child: kSourceEditorAvailable
+                ? SourceEditor(
+                    text: _body,
+                    controller: _source,
+                    vim: _vim,
+                    placeholder:
+                        'Escreva em Markdown: ::: tip, ==destaque==, '
+                        '[Alta]{.hi}, [[outra nota]]…',
+                    onSave: _save,
+                    onQuit: () => Navigator.maybePop(context),
+                  )
+                : TextField(
+                    controller: _body,
+                    autofocus:
+                        widget.note == null && widget.initialBody.isEmpty,
+                    maxLines: null,
+                    expands: true,
+                    textAlignVertical: TextAlignVertical.top,
+                    keyboardType: TextInputType.multiline,
+                    textCapitalization: TextCapitalization.sentences,
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 14,
+                      height: 1.5,
+                      color: AppTheme.darkBrown,
+                    ),
+                    decoration: const InputDecoration(
+                      hintText:
+                          'Escreva em Markdown.\n\n'
+                          '::: tip Dica\nCallouts com :::, ==destaque==, [Alta]{.hi}\n'
+                          'e [[links para outras notas]].\n:::',
+                      border: InputBorder.none,
+                    ),
+                  ),
           ),
         ),
       ],
@@ -380,18 +460,37 @@ class _NoteScreenState extends State<NoteScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
         children: [
+          if (kSourceEditorAvailable)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: FilterChip(
+                label: const Text('Vim'),
+                tooltip: 'Teclas do Vim (:w salva, :q volta, jk = Esc)',
+                selected: _vim,
+                showCheckmark: false,
+                visualDensity: VisualDensity.compact,
+                onSelected: (_) => _toggleVim(),
+              ),
+            ),
           btn(Icons.title, 'Título de seção', () => _insertBlock('## ')),
           btn(Icons.format_bold, 'Negrito', () => _wrap('**')),
           btn(Icons.format_italic, 'Itálico', () => _wrap('*')),
           btn(Icons.highlight, 'Destaque', () => _wrap('==')),
-          btn(Icons.check_box_outlined, 'Caixa de seleção', () => _insertBlock('- [ ] ')),
+          btn(
+            Icons.check_box_outlined,
+            'Caixa de seleção',
+            () => _insertBlock('- [ ] '),
+          ),
           btn(Icons.format_list_bulleted, 'Lista', () => _insertBlock('- ')),
           btn(Icons.link, 'Link para nota', () => _wrap('[[', ']]')),
           btn(Icons.label_outline, 'Etiqueta', () => _wrap('[', ']{.hi}')),
           PopupMenuButton<String>(
             tooltip: 'Bloco colorido',
-            icon: const Icon(Icons.dashboard_customize_outlined,
-                size: 20, color: AppTheme.lightBrown),
+            icon: const Icon(
+              Icons.dashboard_customize_outlined,
+              size: 20,
+              color: AppTheme.lightBrown,
+            ),
             onSelected: (v) {
               if (v == 'split') {
                 _insertBlock(
@@ -425,11 +524,16 @@ class _NoteScreenState extends State<NoteScreen> {
 
   Widget _previewPane() {
     return ListenableBuilder(
-      listenable: Listenable.merge([_title, _body, NotesRepository.instance.notes]),
+      listenable: Listenable.merge([
+        _title,
+        _body,
+        NotesRepository.instance.notes,
+      ]),
       builder: (context, _) {
         final current = _note?.copyWith(title: _title.text, body: _body.text);
-        final backlinks =
-            current == null ? const <Note>[] : NotesRepository.instance.backlinks(current);
+        final backlinks = current == null
+            ? const <Note>[]
+            : NotesRepository.instance.backlinks(current);
         final title = _title.text.trim();
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 48),
@@ -439,7 +543,9 @@ class _NoteScreenState extends State<NoteScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(6, 0, 6, 12),
                 child: Text(
-                  title.isEmpty ? (current?.displayTitle ?? 'Sem título') : title,
+                  title.isEmpty
+                      ? (current?.displayTitle ?? 'Sem título')
+                      : title,
                   style: AppTheme.headingLarge,
                 ),
               ),
@@ -459,15 +565,23 @@ class _NoteScreenState extends State<NoteScreen> {
                 const SizedBox(height: 24),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Text('MENCIONADA EM',
-                      style: AppTheme.caption.copyWith(
-                          fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.w700)),
+                  child: Text(
+                    'MENCIONADA EM',
+                    style: AppTheme.caption.copyWith(
+                      fontSize: 11,
+                      letterSpacing: 1,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
                 for (final n in backlinks)
                   ListTile(
                     dense: true,
-                    leading: const Icon(Icons.subdirectory_arrow_right,
-                        size: 18, color: AppTheme.mediumBrown),
+                    leading: const Icon(
+                      Icons.subdirectory_arrow_right,
+                      size: 18,
+                      color: AppTheme.mediumBrown,
+                    ),
                     title: Text(n.displayTitle, style: AppTheme.valueBold),
                     onTap: () => Navigator.push(
                       context,

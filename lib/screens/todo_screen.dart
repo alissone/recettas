@@ -305,7 +305,8 @@ class _TodoScreenState extends State<TodoScreen> {
             onToggleExpanded: () => setState(() {
               if (!_expandedErrands.remove(kind)) _expandedErrands.add(kind);
             }),
-            itemBuilder: _buildGroupedItem,
+            onToggle: _toggleTodo,
+            onEdit: _editTodo,
           ),
     ];
   }
@@ -1694,24 +1695,43 @@ enum _ErrandKind {
     }
     return null;
   }
+
+  /// Verbs that carry meaning the card title doesn't ("avisar" in
+  /// "Mensagens"): those todos keep their whole text.
+  static const _keepVerb = {'apressar', 'avisar', 'perguntar', 'explicar'};
+
+  /// The title without the verb the card already says ("achar chave" ->
+  /// "Chave"), first letter capitalized.
+  static String item(Todo todo) {
+    final kind = of(todo);
+    final title = todo.title.trim();
+    if (kind == null) return title;
+    final m = _patterns[kind]!.firstMatch(title)!;
+    if (_keepVerb.contains(m.group(0)!.trim().toLowerCase())) return title;
+    final rest = title.substring(m.end).replaceFirst(RegExp(r'^[\s:,-]+'), '');
+    if (rest.isEmpty) return title;
+    return rest[0].toUpperCase() + rest.substring(1);
+  }
 }
 
-/// One errand group: a gradient header in the style of the gym/quiz nag
-/// cards (title, how many are left, chevron). Tapping it opens the group
-/// and shows its actual todo cards.
+/// One errand group, in the style of the gym/quiz nag cards: title, how
+/// many are left and a chevron. Tapping the title opens the list; there,
+/// tap the circle to tick an item off, the text to edit it.
 class _ErrandsCard extends StatelessWidget {
   final _ErrandKind kind;
   final List<Todo> todos;
   final bool expanded;
   final VoidCallback onToggleExpanded;
-  final Widget Function(Todo todo) itemBuilder;
+  final ValueChanged<Todo> onToggle;
+  final ValueChanged<Todo> onEdit;
 
   const _ErrandsCard({
     required this.kind,
     required this.todos,
     required this.expanded,
     required this.onToggleExpanded,
-    required this.itemBuilder,
+    required this.onToggle,
+    required this.onEdit,
   });
 
   @override
@@ -1803,10 +1823,10 @@ class _ErrandsCard extends StatelessWidget {
               alignment: Alignment.topCenter,
               child: expanded
                   ? Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
+                      padding: const EdgeInsets.fromLTRB(6, 0, 14, 8),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [for (final t in sorted) itemBuilder(t)],
+                        children: [for (final t in sorted) _row(t)],
                       ),
                     )
                   : const SizedBox(width: double.infinity),
@@ -1814,6 +1834,47 @@ class _ErrandsCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _row(Todo todo) {
+    final done = todo.isCompleted;
+    return Row(
+      children: [
+        InkResponse(
+          onTap: () => onToggle(todo),
+          radius: 22,
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Icon(
+              done
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              color: Colors.white.withValues(alpha: done ? 0.7 : 1),
+              size: 22,
+            ),
+          ),
+        ),
+        Expanded(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onEdit(todo),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                _ErrandKind.item(todo),
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: done ? 0.6 : 1),
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  decoration: done ? TextDecoration.lineThrough : null,
+                  decorationColor: Colors.white70,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

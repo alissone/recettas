@@ -14,6 +14,7 @@ import '../models/todo_category.dart';
 import '../models/todo_daily.dart';
 import '../models/todo_tags.dart';
 import '../services/category_store.dart';
+import '../services/lists_repository.dart';
 import '../services/supabase_service.dart';
 import '../services/todo_repository.dart';
 import '../services/voice_note_repository.dart';
@@ -454,10 +455,29 @@ class _TodoScreenState extends State<TodoScreen> {
     });
   }
 
+  /// "comprar leite" goes to the shopping list as "Leite", not to the
+  /// todos.
+  static final _buyPattern = RegExp(
+    r'^comprar\s+(.+)$',
+    caseSensitive: false,
+    dotAll: true,
+  );
+
   Future<void> _addTodo() async {
     final title = _textController.text.trim();
     if (title.isEmpty) return;
     _textController.clear();
+    final buy = _buyPattern.firstMatch(title)?.group(1)?.trim();
+    if (buy != null && buy.isNotEmpty) {
+      final item = buy[0].toUpperCase() + buy.substring(1);
+      await ListsRepository.instance.addShoppingItem(item);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('"$item" adicionado à lista de compras'),
+        backgroundColor: AppTheme.darkBrown,
+      ));
+      return;
+    }
     await _repo.addTodo(title);
   }
 

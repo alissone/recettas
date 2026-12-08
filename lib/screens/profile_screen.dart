@@ -324,7 +324,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _buildTextField(
               _nameController, 'Display Name', Icons.person_outline),
         _buildTextField(
-            _emailController, 'Email', Icons.email_outlined),
+            _emailController, 'Email', Icons.email_outlined,
+            isEmail: true),
         _buildTextField(
             _passwordController, 'Password', Icons.lock_outline,
             isPassword: true),
@@ -405,12 +406,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildTextField(
       TextEditingController controller, String hint, IconData icon,
-      {bool isPassword = false}) {
+      {bool isPassword = false, bool isEmail = false}) {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       child: TextField(
         controller: controller,
         obscureText: isPassword,
+        // Email: no autocorrect, suggestions or auto-capitalization, which
+        // would otherwise turn "joao@..." into "Joao@..." on phones.
+        keyboardType: isEmail ? TextInputType.emailAddress : null,
+        textCapitalization: TextCapitalization.none,
+        autocorrect: !(isEmail || isPassword),
+        enableSuggestions: !(isEmail || isPassword),
+        autofillHints: isEmail ? const [AutofillHints.email] : null,
         decoration: InputDecoration(
           hintText: hint,
           hintStyle:

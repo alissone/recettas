@@ -1185,6 +1185,8 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
         }).eq("id", msg_id).execute()
         log(f"Chat: pronto {msg_id} ({model}, {len(text)} caracteres"
             + (f", {audio['audio_seconds']}s de áudio)" if audio else ")"))
+        await name_new_chat(sb, msg["chat_id"], llm, history.data, text)
+        _bot_last_used = time.monotonic()
     except Exception as e:  # noqa: BLE001 - reported on the message
         log(f"Erro (chat) {msg_id}: {e}")
         # No reply to undo them from: don't leave half a request saved.
@@ -1198,6 +1200,30 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
             "error_message": str(e)[:ERROR_TAIL_CHARS],
             "updated_at": now_iso(),
         }).eq("id", msg_id).eq("status", "processing").execute()
+
+
+async def name_new_chat(sb: AsyncClient, chat_id: str, llm, history: list[dict],
+                        answer_text: str) -> None:
+    """A chat still called "Assistente" gets a title from its first
+    question and answer, by the model that answered (as ChatGPT and Claude
+    name their chats). Never fails the answer, which is already saved."""
+    try:
+        res = await sb.table("bot_chats").select("title").eq("id", chat_id).execute()
+        if not res.data or (res.data[0].get("title") or "").strip() != bot_chat.DEFAULT_TITLE:
+            return
+        question = next((m.get("content") or "" for m in history
+                         if m.get("role") == "user" and (m.get("content") or "").strip()), "")
+        if not question.strip():
+            return
+        title = await asyncio.to_thread(bot_chat.chat_title, llm, question, answer_text)
+        if not title:
+            return
+        # Only if nobody renamed it meanwhile.
+        await (sb.table("bot_chats").update({"title": title})
+               .eq("id", chat_id).eq("title", bot_chat.DEFAULT_TITLE).execute())
+        log(f"Chat: título \"{title}\"")
+    except Exception as e:  # noqa: BLE001
+        log(f"Chat: título não gerado ({e})")
 
 
 # --- Messages the assistant sends on its own (briefing.py, migration 051) ---

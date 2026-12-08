@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from datetime import datetime
 from typing import Callable
@@ -226,6 +227,37 @@ def answer(llm: LocalLLM, history: list[dict], now: datetime | None = None,
     if not text:
         raise RuntimeError("o modelo respondeu vazio")
     return text
+
+
+# Chats start with this title (app and tray); the worker names them after
+# their first answer, as ChatGPT and Claude do. A rename keeps its name.
+DEFAULT_TITLE = "Assistente"
+TITLE_PROMPT = (
+    "Dê um título curto para esta conversa, de 2 a 6 palavras, no idioma do "
+    "usuário, como os títulos de conversas do ChatGPT. Responda só com o "
+    "título: sem aspas, sem ponto final, sem emoji."
+)
+
+
+def chat_title(llm: LocalLLM, question: str, answer_text: str) -> str:
+    """A short name for a chat from its first exchange, by the model that
+    answered it (a LocalLLM or a claude_llm.ClaudeLLM). '' if none came."""
+    reply = llm.complete(
+        [{"role": "system", "content": TITLE_PROMPT},
+         {"role": "user", "content":
+          f"Usuário: {question[:2000]}\n\nAssistente: {answer_text[:2000]}"}],
+        think=False, max_tokens=40)
+    return clean_title(reply.content or "")
+
+
+def clean_title(text: str) -> str:
+    """First line of the model's answer, without thinking, "Título:",
+    quotes, markdown or a final period; at most 60 characters."""
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)
+    line = next((ln for ln in text.splitlines() if ln.strip()), "").strip()
+    line = re.sub(r"^t[ií]tulo\s*:\s*", "", line, flags=re.I)
+    line = line.strip(" \t\"'“”‘’*#`.").strip()
+    return line[:60].rstrip()
 
 
 def pick_model(name: str | None) -> str:

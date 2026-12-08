@@ -121,6 +121,8 @@ class _BotChatScreenState extends State<BotChatScreen> {
   @override
   void initState() {
     super.initState();
+    // The PC names a new chat after its first answer: show it here too.
+    _repo.chats.addListener(_onChatsChanged);
     // The model is one choice for the whole app (migration 050).
     _repo.assistantModel().then((m) {
       if (m != null && mounted) setState(() => _model = BotModel.byId(m).id);
@@ -158,8 +160,18 @@ class _BotChatScreenState extends State<BotChatScreen> {
 
   @override
   void dispose() {
+    _repo.chats.removeListener(_onChatsChanged);
     _subscription?.cancel();
     super.dispose();
+  }
+
+  void _onChatsChanged() {
+    final chat = _repo.chats.value
+        .where((c) => c.id == widget.chat.id)
+        .firstOrNull;
+    if (chat != null && chat.title != _title && mounted) {
+      setState(() => _title = chat.title);
+    }
   }
 
   // --- Actions ---

@@ -133,6 +133,14 @@ flutter:
     - family: Cookie
       fonts:
         - asset: assets/fonts/Cookie-Regular.ttf
+    # Gym chronometer (gym_chrono_screen.dart).
+    - family: BebasNeue
+      fonts:
+        - asset: assets/fonts/BebasNeue-Regular.ttf
+    # Variable font: weights are set through fontVariations.
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

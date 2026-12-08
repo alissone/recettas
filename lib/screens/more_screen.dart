@@ -10,6 +10,7 @@ import 'bible_screen.dart';
 import 'currency_converter_screen.dart';
 import 'date_calculator_screen.dart';
 import 'gps_tracker_screen.dart';
+import 'gym_chrono_screen.dart';
 import 'harpa_screen.dart';
 import 'home_shell.dart' show showNoInternetBanner;
 import 'job_reply_screen.dart';
@@ -140,6 +141,12 @@ class _MoreScreenState extends State<MoreScreen> {
                 subtitle: 'Importe a tabela nutricional de um site',
                 screen: const ProductScannerScreen(),
               ),
+            _buildUtilityTile(
+              icon: Icons.timer,
+              title: 'Cronômetro de treino',
+              subtitle: 'AMRAP, EMOM, Tabata e intervalos',
+              screen: const GymChronoScreen(),
+            ),
             _buildUtilityTile(
               icon: Icons.calendar_month_outlined,
               title: 'Calculadora de datas',

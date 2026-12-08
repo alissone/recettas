@@ -282,11 +282,29 @@ class _TodoScreenState extends State<TodoScreen> {
 
   bool _isEvent(Todo t) => TodoCard.parse(t.title).kind == TodoKind.event;
 
-  /// Todos shown as regular cards: all of them, minus the events when
-  /// those are compacted or hidden.
-  List<Todo> get _listTodos => _eventsMode == _EventsMode.full
-      ? _todos
-      : _todos.where((t) => !_isEvent(t)).toList();
+  /// Todos shown as regular cards: all of them, minus the "achar"/"levar"
+  /// errands (they have their own cards) and the events when those are
+  /// compacted or hidden.
+  List<Todo> get _listTodos => _todos
+      .where((t) => _ErrandKind.of(t) == null)
+      .where((t) => _eventsMode == _EventsMode.full || !_isEvent(t))
+      .toList();
+
+  /// One card per errand kind ("achar ...", "levar ..."), listing every
+  /// todo of that kind; nothing when there are none.
+  List<Widget> _buildErrandCards() {
+    return [
+      for (final kind in _ErrandKind.values)
+        if (_todos.where((t) => _ErrandKind.of(t) == kind).toList()
+            case final items when items.isNotEmpty)
+          _ErrandsCard(
+            kind: kind,
+            todos: items,
+            onToggle: _toggleTodo,
+            onEdit: _editTodo,
+          ),
+    ];
+  }
 
   /// The compact card of event bullets; null outside compact mode.
   Widget? _buildCompactEvents() {
@@ -366,6 +384,7 @@ class _TodoScreenState extends State<TodoScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildNags(inList: true),
+        if (withEvents) ..._buildErrandCards(),
         if (withEvents) ?_buildCompactEvents(),
       ],
     );
@@ -1582,6 +1601,181 @@ enum _EventsMode {
 }
 
 /// All events as one slim card of bullets, for "Compactar eventos".
+/// Todos written as "achar ..." or "levar ..." (any case): instead of a
+/// card each, they're gathered into one card per kind on top of the list.
+enum _ErrandKind {
+  find(
+    'achar',
+    'Para achar',
+    Icons.travel_explore_rounded,
+    [Color(0xFF00897B), Color(0xFF26A69A)],
+  ),
+  take(
+    'levar',
+    'Para levar',
+    Icons.backpack_rounded,
+    [Color(0xFF1E88E5), Color(0xFF3949AB)],
+  );
+
+  final String verb;
+  final String title;
+  final IconData icon;
+  final List<Color> colors;
+
+  const _ErrandKind(this.verb, this.title, this.icon, this.colors);
+
+  static final _pattern = RegExp(
+    r'^\s*(achar|levar)\b[\s:,-]*',
+    caseSensitive: false,
+  );
+
+  /// Null for anything else. Only plain todos: a "levar" card made with the
+  /// editor (front matter) keeps its own layout.
+  static _ErrandKind? of(Todo todo) {
+    final m = _pattern.firstMatch(todo.title);
+    if (m == null) return null;
+    return m.group(1)!.toLowerCase() == 'achar' ? find : take;
+  }
+
+  /// The title without the verb, first letter capitalized.
+  static String item(Todo todo) {
+    final rest = todo.title.replaceFirst(_pattern, '').trim();
+    if (rest.isEmpty) return todo.title.trim();
+    return rest[0].toUpperCase() + rest.substring(1);
+  }
+}
+
+/// The gathered "achar"/"levar" todos, in the style of the gym/quiz nag
+/// cards. Tap the circle to tick an item off, the text to edit it.
+class _ErrandsCard extends StatelessWidget {
+  final _ErrandKind kind;
+  final List<Todo> todos;
+  final ValueChanged<Todo> onToggle;
+  final ValueChanged<Todo> onEdit;
+
+  const _ErrandsCard({
+    required this.kind,
+    required this.todos,
+    required this.onToggle,
+    required this.onEdit,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pending = todos.where((t) => !t.isCompleted).length;
+    // Still to do first; ticked ones stay (struck through) until archived.
+    final sorted = [
+      ...todos.where((t) => !t.isCompleted),
+      ...todos.where((t) => t.isCompleted),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(colors: kind.colors),
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: kind.colors.first.withValues(alpha: 0.3),
+              blurRadius: 12,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(kind.icon, color: Colors.white, size: 22),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    kind.title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    pending == 0 ? 'Tudo feito' : '$pending',
+                    style: TextStyle(
+                      color: kind.colors.first,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            for (final todo in sorted) _row(todo),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _row(Todo todo) {
+    final done = todo.isCompleted;
+    return Row(
+      children: [
+        InkResponse(
+          onTap: () => onToggle(todo),
+          radius: 22,
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Icon(
+              done
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              color: Colors.white.withValues(alpha: done ? 0.7 : 1),
+              size: 22,
+            ),
+          ),
+        ),
+        Expanded(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onEdit(todo),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                _ErrandKind.item(todo),
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: done ? 0.6 : 1),
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  decoration: done ? TextDecoration.lineThrough : null,
+                  decorationColor: Colors.white70,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _CompactEventsCard extends StatelessWidget {
   final List<Todo> events;
   final ValueChanged<Todo> onTap;

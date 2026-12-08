@@ -283,16 +283,16 @@ class _TodoScreenState extends State<TodoScreen> {
 
   bool _isEvent(Todo t) => TodoCard.parse(t.title).kind == TodoKind.event;
 
-  /// Todos shown as regular cards: all of them, minus the "achar"/"levar"
-  /// errands (they have their own cards) and the events when those are
+  /// Todos shown as regular cards: all of them, minus the errands
+  /// ("achar", "levar", ...: they have their own cards) and the events when those are
   /// compacted or hidden.
   List<Todo> get _listTodos => _todos
       .where((t) => _ErrandKind.of(t) == null)
       .where((t) => _eventsMode == _EventsMode.full || !_isEvent(t))
       .toList();
 
-  /// One card per errand kind ("achar ...", "levar ..."), listing every
-  /// todo of that kind; nothing when there are none.
+  /// One card per errand kind ("achar ...", "levar ...", ...), holding
+  /// every todo of that kind; nothing for a kind with none.
   List<Widget> _buildErrandCards() {
     return [
       for (final kind in _ErrandKind.values)
@@ -301,11 +301,18 @@ class _TodoScreenState extends State<TodoScreen> {
           _ErrandsCard(
             kind: kind,
             todos: items,
-            onToggle: _toggleTodo,
-            onEdit: _editTodo,
+            expanded: _expandedErrands.contains(kind),
+            onToggleExpanded: () => setState(() {
+              if (!_expandedErrands.remove(kind)) _expandedErrands.add(kind);
+            }),
+            itemBuilder: _buildGroupedItem,
           ),
     ];
   }
+
+  /// Errand cards opened by tapping their title; all closed at start.
+  final Set<_ErrandKind> _expandedErrands = {};
+
 
   /// The compact card of event bullets; null outside compact mode.
   Widget? _buildCompactEvents() {
@@ -1622,80 +1629,106 @@ enum _EventsMode {
 }
 
 /// All events as one slim card of bullets, for "Compactar eventos".
-/// Todos written as "achar ..." or "levar ..." (any case): instead of a
-/// card each, they're gathered into one card per kind on top of the list.
+/// Todos starting with certain words ("achar ...", "levar ...", "mandar
+/// mensagem ...") leave the regular list and are gathered into one card
+/// per kind on top of it, collapsed until its title is tapped.
 enum _ErrandKind {
   find(
-    'achar',
     'Para achar',
+    ['achar', 'ver se tem', 'apressar'],
     Icons.travel_explore_rounded,
     [Color(0xFF00897B), Color(0xFF26A69A)],
   ),
   take(
-    'levar',
     'Para levar',
+    ['levar'],
     Icons.backpack_rounded,
     [Color(0xFF1E88E5), Color(0xFF3949AB)],
+  ),
+  choose(
+    'Para escolher',
+    ['escolher'],
+    Icons.fact_check_rounded,
+    [Color(0xFF8E24AA), Color(0xFFAB47BC)],
+  ),
+  message(
+    'Mensagens',
+    ['mandar mensagem', 'mensagem', 'avisar', 'perguntar', 'explicar'],
+    Icons.chat_rounded,
+    [Color(0xFF2E7D32), Color(0xFF43A047)],
+  ),
+  printing(
+    'Para imprimir',
+    ['imprimir', 'print'],
+    Icons.print_rounded,
+    [Color(0xFF455A64), Color(0xFF607D8B)],
+  ),
+  lights(
+    'Desligar a luz',
+    ['desligar a luz', 'desligar luz'],
+    Icons.lightbulb_rounded,
+    [Color(0xFFEF6C00), Color(0xFFF9A825)],
   );
 
-  final String verb;
   final String title;
+  final List<String> prefixes;
   final IconData icon;
   final List<Color> colors;
 
-  const _ErrandKind(this.verb, this.title, this.icon, this.colors);
+  const _ErrandKind(this.title, this.prefixes, this.icon, this.colors);
 
-  static final _pattern = RegExp(
-    r'^\s*(achar|levar)\b[\s:,-]*',
-    caseSensitive: false,
-  );
+  /// "achar ...", "Ver se tem ...": the prefix as a whole word, any case.
+  static final Map<_ErrandKind, RegExp> _patterns = {
+    for (final k in values)
+      k: RegExp(
+        '^\\s*(?:${k.prefixes.map(RegExp.escape).join('|')})\\b',
+        caseSensitive: false,
+      ),
+  };
 
   /// Null for anything else. Only plain todos: a "levar" card made with the
   /// editor (front matter) keeps its own layout.
   static _ErrandKind? of(Todo todo) {
-    final m = _pattern.firstMatch(todo.title);
-    if (m == null) return null;
-    return m.group(1)!.toLowerCase() == 'achar' ? find : take;
-  }
-
-  /// The title without the verb, first letter capitalized.
-  static String item(Todo todo) {
-    final rest = todo.title.replaceFirst(_pattern, '').trim();
-    if (rest.isEmpty) return todo.title.trim();
-    return rest[0].toUpperCase() + rest.substring(1);
+    for (final kind in values) {
+      if (_patterns[kind]!.hasMatch(todo.title)) return kind;
+    }
+    return null;
   }
 }
 
-/// The gathered "achar"/"levar" todos, in the style of the gym/quiz nag
-/// cards. Tap the circle to tick an item off, the text to edit it.
+/// One errand group: a gradient header in the style of the gym/quiz nag
+/// cards (title, how many are left, chevron). Tapping it opens the group
+/// and shows its actual todo cards.
 class _ErrandsCard extends StatelessWidget {
   final _ErrandKind kind;
   final List<Todo> todos;
-  final ValueChanged<Todo> onToggle;
-  final ValueChanged<Todo> onEdit;
+  final bool expanded;
+  final VoidCallback onToggleExpanded;
+  final Widget Function(Todo todo) itemBuilder;
 
   const _ErrandsCard({
     required this.kind,
     required this.todos,
-    required this.onToggle,
-    required this.onEdit,
+    required this.expanded,
+    required this.onToggleExpanded,
+    required this.itemBuilder,
   });
 
   @override
   Widget build(BuildContext context) {
     final pending = todos.where((t) => !t.isCompleted).length;
-    // Still to do first; ticked ones stay (struck through) until archived.
+    // Still to do first; ticked ones stay until archived.
     final sorted = [
       ...todos.where((t) => !t.isCompleted),
       ...todos.where((t) => t.isCompleted),
     ];
+    final radius = BorderRadius.circular(20);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
         decoration: BoxDecoration(
           gradient: LinearGradient(colors: kind.colors),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: radius,
           boxShadow: [
             BoxShadow(
               color: kind.colors.first.withValues(alpha: 0.3),
@@ -1705,94 +1738,82 @@ class _ErrandsCard extends StatelessWidget {
           ],
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    shape: BoxShape.circle,
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: radius,
+                onTap: onToggleExpanded,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(kind.icon, color: Colors.white, size: 20),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          kind.title,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          pending == 0 ? 'Tudo feito' : '$pending',
+                          style: TextStyle(
+                            color: kind.colors.first,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      AnimatedRotation(
+                        turns: expanded ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        child: const Icon(Icons.expand_more_rounded,
+                            color: Colors.white),
+                      ),
+                    ],
                   ),
-                  child: Icon(kind.icon, color: Colors.white, size: 22),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    kind.title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    pending == 0 ? 'Tudo feito' : '$pending',
-                    style: TextStyle(
-                      color: kind.colors.first,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            for (final todo in sorted) _row(todo),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _row(Todo todo) {
-    final done = todo.isCompleted;
-    return Row(
-      children: [
-        InkResponse(
-          onTap: () => onToggle(todo),
-          radius: 22,
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Icon(
-              done
-                  ? Icons.check_circle_rounded
-                  : Icons.radio_button_unchecked_rounded,
-              color: Colors.white.withValues(alpha: done ? 0.7 : 1),
-              size: 22,
-            ),
-          ),
-        ),
-        Expanded(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => onEdit(todo),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(
-                _ErrandKind.item(todo),
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: done ? 0.6 : 1),
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  decoration: done ? TextDecoration.lineThrough : null,
-                  decorationColor: Colors.white70,
                 ),
               ),
             ),
-          ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              alignment: Alignment.topCenter,
+              child: expanded
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [for (final t in sorted) itemBuilder(t)],
+                      ),
+                    )
+                  : const SizedBox(width: double.infinity),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

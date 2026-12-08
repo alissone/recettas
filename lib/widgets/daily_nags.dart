@@ -108,6 +108,9 @@ class NagCard extends StatefulWidget {
   final IconData icon;
   final VoidCallback onTap;
 
+  /// Side padding: 20 on its own, 0 inside a list that already pads.
+  final double horizontalPadding;
+
   const NagCard._({
     required this.done,
     required this.streak,
@@ -115,24 +118,33 @@ class NagCard extends StatefulWidget {
     required this.colors,
     required this.icon,
     required this.onTap,
+    this.horizontalPadding = 20,
   });
 
-  factory NagCard.quiz({required VoidCallback onTap}) => NagCard._(
+  factory NagCard.quiz({
+    required VoidCallback onTap,
+    double horizontalPadding = 20,
+  }) => NagCard._(
     done: QuizRepository.instance.doneToday,
     streak: DailyNags.instance.quizStreak,
     copy: NagCopy.quiz,
     colors: const [Color(0xFF5B6BC0), Color(0xFF7E57C2)],
     icon: Icons.quiz_rounded,
     onTap: onTap,
+    horizontalPadding: horizontalPadding,
   );
 
-  factory NagCard.gym({required VoidCallback onTap}) => NagCard._(
+  factory NagCard.gym({
+    required VoidCallback onTap,
+    double horizontalPadding = 20,
+  }) => NagCard._(
     done: DailyNags.instance.gymDoneToday,
     streak: DailyNags.instance.gymStreak,
     copy: NagCopy.gym,
     colors: const [Color(0xFFD84315), Color(0xFFE53935)],
     icon: Icons.fitness_center_rounded,
     onTap: onTap,
+    horizontalPadding: horizontalPadding,
   );
 
   @override
@@ -222,7 +234,12 @@ class _NagCardState extends State<NagCard> with SingleTickerProviderStateMixin {
         return Transform.translate(offset: Offset(dx, 0), child: child);
       },
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+        padding: EdgeInsets.fromLTRB(
+          widget.horizontalPadding,
+          0,
+          widget.horizontalPadding,
+          12,
+        ),
         child: Material(
           color: Colors.transparent,
           child: InkWell(

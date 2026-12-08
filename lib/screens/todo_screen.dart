@@ -336,13 +336,37 @@ class _TodoScreenState extends State<TodoScreen> {
   }
 
   /// Duolingo-style guilt on top of the list: no quiz answered today, no
-  /// exercise logged today. Each disappears once done.
-  Widget _buildNags() {
+  /// exercise logged today. Each disappears once done. [inList]: inside a
+  /// list that already has the side padding.
+  Widget _buildNags({bool inList = false}) {
+    final pad = inList ? 0.0 : 20.0;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        NagCard.quiz(onTap: _openQuizzes),
-        NagCard.gym(onTap: _openGym),
+        NagCard.quiz(onTap: _openQuizzes, horizontalPadding: pad),
+        NagCard.gym(onTap: _openGym, horizontalPadding: pad),
+      ],
+    );
+  }
+
+  /// Whether the nags scroll as the first item of the list (list, grouped
+  /// and search views) rather than sitting fixed above the content.
+  bool get _nagsInList {
+    if (_isLoading || _isAdding || _todos.isEmpty) return false;
+    final searching =
+        _searchVisible && _searchController.text.trim().isNotEmpty;
+    if (_calendarView && !searching) return false;
+    return !searching || _visibleTodos.isNotEmpty;
+  }
+
+  /// What scrolls above the todos: the nags, then the compact events.
+  Widget _buildListHeader({bool withEvents = true}) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildNags(inList: true),
+        if (withEvents) ?_buildCompactEvents(),
       ],
     );
   }
@@ -642,7 +666,8 @@ class _TodoScreenState extends State<TodoScreen> {
                   _buildHeader(),
                   if (_isAuthenticated && _searchVisible)
                     _buildSearchBar(),
-                  if (_isAuthenticated && !_isAdding) _buildNags(),
+                  if (_isAuthenticated && !_isAdding && !_nagsInList)
+                    _buildNags(),
                   Expanded(child: _buildContent()),
                 ],
               ),
@@ -870,6 +895,7 @@ class _TodoScreenState extends State<TodoScreen> {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       children: [
+        _buildListHeader(withEvents: false),
         for (final todo in visible) _buildGroupedItem(todo),
       ],
     );
@@ -1062,7 +1088,7 @@ class _TodoScreenState extends State<TodoScreen> {
         );
       },
       onReorder: _onReorder,
-      header: _buildCompactEvents(),
+      header: _buildListHeader(),
       itemCount: listTodos.length,
       itemBuilder: (context, index) {
         final todo = listTodos[index];
@@ -1117,7 +1143,7 @@ class _TodoScreenState extends State<TodoScreen> {
 
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      children: [?_buildCompactEvents(), ...children],
+      children: [_buildListHeader(), ...children],
     );
   }
 

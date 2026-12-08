@@ -32,6 +32,7 @@ import 'gym_screen.dart';
 import 'home_shell.dart';
 import 'quiz_list_screen.dart';
 import 'todo_stats_screen.dart';
+import 'todo_tips_screen.dart';
 import 'voice_notes_screen.dart';
 
 class TodoScreen extends StatefulWidget {
@@ -340,6 +341,26 @@ class _TodoScreenState extends State<TodoScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const TodoStatsScreen()),
+    );
+    _screenFocusNode.requestFocus();
+  }
+
+  void _openTips() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TodoTipsScreen(cards: [
+          for (final k in _ErrandKind.values)
+            TodoTipsCard(
+              title: k.title,
+              icon: k.icon,
+              colors: k.colors,
+              words: k.prefixes,
+              example: k.example,
+              shownAs: _ErrandKind.itemText(k.example),
+            ),
+        ]),
+      ),
     );
     _screenFocusNode.requestFocus();
   }
@@ -821,6 +842,7 @@ class _TodoScreenState extends State<TodoScreen> {
                 if (value == 'categories') _openEditCategories();
                 if (value == 'calendar') _toggleCalendarView();
                 if (value == 'stats') _openStats();
+                if (value == 'tips') _openTips();
               },
               itemBuilder: (_) => [
                 PopupMenuItem(
@@ -901,6 +923,18 @@ class _TodoScreenState extends State<TodoScreen> {
                           color: AppTheme.primaryOrange, size: 20),
                       SizedBox(width: 12),
                       Text('Editar Categorias'),
+                    ],
+                  ),
+                ),
+                const PopupMenuDivider(),
+                const PopupMenuItem(
+                  value: 'tips',
+                  child: Row(
+                    children: [
+                      Icon(Icons.help_outline_rounded,
+                          color: AppTheme.primaryOrange, size: 20),
+                      SizedBox(width: 12),
+                      Text('Como usar'),
                     ],
                   ),
                 ),
@@ -1636,47 +1670,57 @@ enum _EventsMode {
 enum _ErrandKind {
   find(
     'Para achar',
+    'ver se tem pilha AA',
     ['achar', 'ver se tem', 'apressar'],
     Icons.travel_explore_rounded,
     [Color(0xFF00897B), Color(0xFF26A69A)],
   ),
   take(
     'Para levar',
+    'levar o guarda-chuva',
     ['levar'],
     Icons.backpack_rounded,
     [Color(0xFF1E88E5), Color(0xFF3949AB)],
   ),
   choose(
     'Para escolher',
+    'escolher o presente da Ana',
     ['escolher'],
     Icons.fact_check_rounded,
     [Color(0xFF8E24AA), Color(0xFFAB47BC)],
   ),
   message(
     'Mensagens',
+    'avisar a Ana do jantar',
     ['mandar mensagem', 'mensagem', 'avisar', 'perguntar', 'explicar'],
     Icons.chat_rounded,
     [Color(0xFF2E7D32), Color(0xFF43A047)],
   ),
   printing(
     'Para imprimir',
+    'imprimir o boleto',
     ['imprimir', 'print'],
     Icons.print_rounded,
     [Color(0xFF455A64), Color(0xFF607D8B)],
   ),
   lights(
     'Desligar a luz',
+    'desligar a luz da garagem',
     ['desligar a luz', 'desligar luz'],
     Icons.lightbulb_rounded,
     [Color(0xFFEF6C00), Color(0xFFF9A825)],
   );
 
   final String title;
+
+  /// Shown on the "Como usar" page.
+  final String example;
   final List<String> prefixes;
   final IconData icon;
   final List<Color> colors;
 
-  const _ErrandKind(this.title, this.prefixes, this.icon, this.colors);
+  const _ErrandKind(
+      this.title, this.example, this.prefixes, this.icon, this.colors);
 
   /// "achar ...", "Ver se tem ...": the prefix as a whole word, any case.
   static final Map<_ErrandKind, RegExp> _patterns = {
@@ -1689,9 +1733,11 @@ enum _ErrandKind {
 
   /// Null for anything else. Only plain todos: a "levar" card made with the
   /// editor (front matter) keeps its own layout.
-  static _ErrandKind? of(Todo todo) {
+  static _ErrandKind? of(Todo todo) => ofText(todo.title);
+
+  static _ErrandKind? ofText(String title) {
     for (final kind in values) {
-      if (_patterns[kind]!.hasMatch(todo.title)) return kind;
+      if (_patterns[kind]!.hasMatch(title)) return kind;
     }
     return null;
   }
@@ -1702,9 +1748,11 @@ enum _ErrandKind {
 
   /// The title without the verb the card already says ("achar chave" ->
   /// "Chave"), first letter capitalized.
-  static String item(Todo todo) {
-    final kind = of(todo);
-    final title = todo.title.trim();
+  static String item(Todo todo) => itemText(todo.title);
+
+  static String itemText(String text) {
+    final kind = ofText(text);
+    final title = text.trim();
     if (kind == null) return title;
     final m = _patterns[kind]!.firstMatch(title)!;
     if (_keepVerb.contains(m.group(0)!.trim().toLowerCase())) return title;

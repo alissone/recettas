@@ -1067,6 +1067,7 @@ class _TodoScreenState extends State<TodoScreen> {
               controller: _textController,
               focusNode: _focusNode,
               textCapitalization: TextCapitalization.sentences,
+              inputFormatters: [_CapitalizeStartFormatter()],
               decoration: InputDecoration(
                 hintText: 'O que precisa fazer?',
                 hintStyle: TextStyle(
@@ -2893,7 +2894,10 @@ class _EditTodoScreenState extends State<_EditTodoScreen> {
               keyboardType: TextInputType.multiline,
               textInputAction: TextInputAction.newline,
               textCapitalization: TextCapitalization.sentences,
-              inputFormatters: [_ListContinuationFormatter()],
+              inputFormatters: [
+                _ListContinuationFormatter(),
+                _CapitalizeStartFormatter(),
+              ],
               style: _baseStyle,
               decoration: InputDecoration(
                 border: InputBorder.none,
@@ -2987,6 +2991,7 @@ class _EditTodoScreenState extends State<_EditTodoScreen> {
       TextField(
         controller: controller,
         textCapitalization: TextCapitalization.sentences,
+        inputFormatters: [_CapitalizeStartFormatter()],
         style: _baseStyle,
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
@@ -3024,6 +3029,7 @@ class _EditTodoScreenState extends State<_EditTodoScreen> {
             controller: _eventTitleController,
             autofocus: _eventTitleController.text.isEmpty,
             textCapitalization: TextCapitalization.sentences,
+            inputFormatters: [_CapitalizeStartFormatter()],
             style: _baseStyle.copyWith(fontWeight: FontWeight.w700),
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
@@ -3213,6 +3219,41 @@ class _EditorToolbarButton extends StatelessWidget {
 
 /// Return at the end of a list item starts the next one (`- `, `- [ ] `,
 /// `1. `); Return on an empty item ends the list instead.
+/// Capitalizes a letter typed at the start of the text, of a line, or of
+/// a list item ("- [ ] ", "- ", "1. "). TextCapitalization.sentences is
+/// only a hint to the on-screen keyboard: a hardware keyboard (iPad,
+/// desktop) ignores it, and after an inserted "- [ ] " even the on-screen
+/// one sees the middle of a line.
+class _CapitalizeStartFormatter extends TextInputFormatter {
+  static final _linePrefix =
+      RegExp(r'^\s*(?:[-*+] \[[ xX]\] |[-*+] |\d+[.)] )?$');
+
+  @override
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    final sel = newValue.selection;
+    final text = newValue.text;
+    // Only a single character typed at the cursor, not a paste or a
+    // keyboard's word replacement.
+    if (!sel.isCollapsed || text.length != oldValue.text.length + 1) {
+      return newValue;
+    }
+    final pos = sel.baseOffset;
+    if (pos < 1 || pos > text.length) return newValue;
+    if (text.substring(0, pos - 1) + text.substring(pos) != oldValue.text) {
+      return newValue;
+    }
+    final ch = text[pos - 1];
+    final upper = ch.toUpperCase();
+    if (upper == ch) return newValue; // not a lowercase letter
+    final lineStart = pos < 2 ? 0 : text.lastIndexOf('\n', pos - 2) + 1;
+    if (!_linePrefix.hasMatch(text.substring(lineStart, pos - 1))) {
+      return newValue;
+    }
+    return newValue.copyWith(text: text.replaceRange(pos - 1, pos, upper));
+  }
+}
+
 class _ListContinuationFormatter extends TextInputFormatter {
   static final _marker =
       RegExp(r'^(\s*)(?:([-*+]) \[[ xX]\] |([-*+]) |(\d+)([.)]) )');

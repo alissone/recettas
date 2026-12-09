@@ -13,11 +13,26 @@ import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
 import { tags as t } from "@lezer/highlight";
 import { vim, Vim, getCM } from "@replit/codemirror-vim";
 
+// JetBrains Mono (SIL OFL), served next to this bundle in editor/fonts/.
+(function loadFont() {
+  const base = (document.currentScript && document.currentScript.src || "editor/note_editor.js")
+    .replace(/[^/]*$/, "") + "fonts/";
+  const face = (weight, style, file) =>
+    `@font-face{font-family:'JetBrains Mono';font-weight:${weight};font-style:${style};` +
+    `font-display:swap;src:url('${base}${file}') format('woff2');}`;
+  const css = document.createElement("style");
+  css.textContent =
+    face(400, "normal", "jetbrains-mono-latin-400-normal.woff2") +
+    face(700, "normal", "jetbrains-mono-latin-700-normal.woff2") +
+    face(400, "italic", "jetbrains-mono-latin-400-italic.woff2");
+  document.head.appendChild(css);
+})();
+
 const theme = EditorView.theme({
   "&": { height: "100%", backgroundColor: "#FFFFFF", color: "#2D1B14", fontSize: "14px" },
   "&.cm-focused": { outline: "none" },
   ".cm-scroller": {
-    fontFamily: "'Cascadia Code', Consolas, 'Courier New', monospace",
+    fontFamily: "'JetBrains Mono', 'Cascadia Code', Consolas, monospace",
     lineHeight: "1.55",
   },
   ".cm-content": { padding: "10px 4px 40px", caretColor: "#FF8C42" },

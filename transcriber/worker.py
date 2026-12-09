@@ -171,6 +171,23 @@ JOB_REPLY_SCHEMA = {
     "required": ["assunto", "resposta", "notas"],
     "additionalProperties": False,
 }
+# TIL cards (Mais > TIL, migration 056): translation + optional context
+# note. Local Qwen by default (the user asked for it); row model 'claude'
+# goes through the API.
+TIL_TABLE = "til_cards"
+TIL_MODEL = os.environ.get("TIL_MODEL") or "qwen4-35b-a3b"
+TIL_PROMPT = (SCRIPT_DIR / "til_prompt.md").read_text(encoding="utf-8")
+TIL_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "traducao": {"type": "string"},
+        "idioma_original": {"type": "string"},
+        "nota": {"type": ["string", "null"]},
+    },
+    "required": ["traducao", "idioma_original", "nota"],
+    "additionalProperties": False,
+}
+TIL_LANGS = {"pt": "português do Brasil", "en": "inglês", "es": "espanhol"}
 WEEKDAYS_PT = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira",
                "sexta-feira", "sábado", "domingo"]
 # Models that accept the server-side refusal fallback ("default" routing).
@@ -676,6 +693,94 @@ async def process_forecasts(sb: AsyncClient) -> None:
         return
     for row in pending.data:
         await forecast_task(sb, row)
+
+
+# --- TIL cards (til_prompt.md, migration 056) ---
+
+_til_table_warned = False
+
+
+def til_message(row: dict) -> str:
+    target = TIL_LANGS.get(row.get("target_lang") or "")
+    return "\n\n".join([
+        f"Idioma de destino: {target or '(nenhum: mantenha o original)'}",
+        f"Nota de contexto: {'sim' if row.get('want_note') else 'não (nota = null)'}",
+        f"Texto original:\n\n{row['text']}",
+    ])
+
+
+async def til_task(sb: AsyncClient, row: dict) -> None:
+    global _bot_last_used
+    row_id = row["id"]
+    claimed = await (
+        sb.table(TIL_TABLE).update({"status": "processing", "updated_at": now_iso()})
+        .eq("id", row_id).eq("status", "requested").execute()
+    )
+    if not claimed.data:
+        return
+    log(f"TIL {row_id}...")
+    try:
+        if row.get("model") == "claude":
+            llm, name = await assistant_llm(bot_chat.CLAUDE, "low")
+        else:
+            llm, name = await bot_llm(TIL_MODEL)
+        fmt = {"type": "json_schema", "json_schema": {"name": "output", "schema": TIL_SCHEMA,
+                                                      "strict": True}}
+        system = (TIL_PROMPT + "\n\nResponda só com um JSON que siga este schema:\n"
+                  + json.dumps(TIL_SCHEMA, ensure_ascii=False))
+        try:
+            # A context note is a fact check: let the model think a little.
+            reply = await asyncio.to_thread(
+                llm.complete, [{"role": "system", "content": system},
+                               {"role": "user", "content": til_message(row)}],
+                response_format=fmt, max_tokens=4000,
+                think="low" if row.get("want_note") else False)
+        except LocalLLMError as e:
+            raise RuntimeError(f"{name} não respondeu: {e}") from e
+        finally:
+            _bot_last_used = time.monotonic()
+        out = json.loads(reply.content)
+        note = (out.get("nota") or "").strip() if row.get("want_note") else ""
+        # Only if still ours and the text wasn't edited meanwhile (an edit
+        # puts the row back to 'requested' and it is picked up again).
+        res = await sb.table(TIL_TABLE).update({
+            "status": "done",
+            "translation": (out.get("traducao") or "").strip() or None,
+            "source_lang": (out.get("idioma_original") or "").strip().lower()[:5] or None,
+            "note": note or None,
+            "model_used": answered_by(llm, name),
+            "error_message": None,
+            "updated_at": now_iso(),
+        }).eq("id", row_id).eq("status", "processing").eq("text", row["text"]).execute()
+        log(f"Pronto: TIL {row_id}" if res.data else f"TIL mudou no app: {row_id}")
+    except Exception as e:  # noqa: BLE001 - reported on the row
+        message = api_error_message(e)
+        log(f"Erro (TIL) {row_id}: {message}")
+        await sb.table(TIL_TABLE).update({
+            "status": "error", "error_message": message[:ERROR_TAIL_CHARS],
+            "updated_at": now_iso(),
+        }).eq("id", row_id).eq("status", "processing").execute()
+
+
+async def process_tils(sb: AsyncClient) -> None:
+    global _til_table_warned
+    if bot_chat is None:
+        return
+    try:
+        pending = await (
+            sb.table(TIL_TABLE).select("id, user_id, text, target_lang, want_note, model")
+            .eq("status", "requested").order("updated_at").execute()
+        )
+    except Exception as e:  # noqa: BLE001
+        if not table_missing(e):
+            raise
+        if not _til_table_warned:
+            _til_table_warned = True
+            log(f"Tabela {TIL_TABLE} não existe: TIL desligado "
+                "(rode migrations/056_til_cards.sql; não precisa reiniciar)")
+        return
+    for row in pending.data:
+        await til_task(sb, row)
 
 
 # --- Bot chats (bot_chat.py, speech.py) ---
@@ -1346,6 +1451,7 @@ async def process_pending(sb: AsyncClient, client: anthropic.Anthropic) -> None:
     await process_bot_messages(sb)
     await run_proactive(sb)
     await process_forecasts(sb)
+    await process_tils(sb)
 
     for status_column in TASKS:
         requested = await (
@@ -1405,7 +1511,7 @@ async def reset_interrupted(sb: AsyncClient) -> None:
         if not table_missing(e):
             raise
         warn_job_table_missing()
-    for table in (BOT_TABLE, FORECAST_TABLE):
+    for table in (BOT_TABLE, FORECAST_TABLE, TIL_TABLE):
         try:
             await sb.table(table).update({"status": "requested"}).eq(
                 "status", "processing").execute()
@@ -1444,14 +1550,15 @@ async def main() -> None:
     def on_change(_payload) -> None:
         loop.call_soon_threadsafe(wake.set)
 
-    # Realtime only for tables that exist (053 may not be run yet); a
+    # Realtime only for tables that exist (053, 056 may not be run yet); a
     # missing one is still polled and picked up once its migration runs.
     forecast_tables = []
-    try:
-        await sb.table(FORECAST_TABLE).select("id").limit(1).execute()
-        forecast_tables = [FORECAST_TABLE]
-    except Exception:  # noqa: BLE001
-        pass
+    for table in (FORECAST_TABLE, TIL_TABLE):
+        try:
+            await sb.table(table).select("id").limit(1).execute()
+            forecast_tables.append(table)
+        except Exception:  # noqa: BLE001
+            pass
     try:
         channel = sb.channel("voice-notes-worker")
         for table in forecast_tables:

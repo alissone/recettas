@@ -41,6 +41,13 @@ phone ──upload .m4a──▶ Supabase Storage (voice-notes)  ◀──downlo
    request, so keep it current) and writes back `subject`, `reply` and
    `notes` (fit and gaps, for you only).
 
+   **TIL** (Mais tab, or the sparkle button in a to-do's editor) works the
+   same way on `til_cards` (migration 056): the worker translates `text`
+   into `target_lang` with the local Qwen (`TIL_MODEL`) using
+   `til_prompt.md` and, when `want_note` is set, adds a Community-Notes
+   style context note. Rows with `model = 'claude'` go to Claude instead.
+   While the PC is off the app shares the picture in the original language.
+
 5. **Local assistant** (`agent.py`, no cloud). Right after a note is
    transcribed, the worker loads a small local LLM (`C:\dev\locallama`,
    Qwen3.5-9B by default), asks it whether the note asks for something,
@@ -105,6 +112,7 @@ interrupted mid-job is requeued when the worker starts.
 | `AGENT_MIN_CONFIDENCE` | `0.75` | below this an action waits for confirmation |
 | `AGENT_THINK` | (off) | `low`/`medium`/`high`: slower, more careful |
 | `AGENT_CTX` | `8192` | context size the model is loaded with |
+| `TIL_MODEL` | `qwen4-35b-a3b` | local model for TIL translation / context notes |
 | `LOCALLAMA_DIR` | `C:\dev\locallama` | where `locallm.py` and the start scripts are |
 
 `WHISPER_LANGUAGE` is now only the fallback for notes without a language.

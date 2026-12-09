@@ -12,6 +12,7 @@
     "@codemirror/search": "^6",
     "@codemirror/state": "^6",
     "@codemirror/view": "^6",
+    "@fontsource/jetbrains-mono": "^5.3.1",
     "@lezer/highlight": "^1",
     "@replit/codemirror-vim": "^6",
     "esbuild": "^0.25"

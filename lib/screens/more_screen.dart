@@ -14,6 +14,7 @@ import 'gym_chrono_screen.dart';
 import 'harpa_screen.dart';
 import 'home_shell.dart' show showNoInternetBanner;
 import 'job_reply_screen.dart';
+import 'til_screen.dart';
 import 'product_scanner_screen.dart';
 import 'nutrition_report_screen.dart';
 import 'people_screen.dart';
@@ -113,6 +114,12 @@ class _MoreScreenState extends State<MoreScreen> {
               subtitle:
                   'O assistente escreve a resposta para e-mails e LinkedIn',
               screen: const JobReplyScreen(),
+            ),
+            _buildUtilityTile(
+              icon: Icons.auto_awesome_outlined,
+              title: 'TIL',
+              subtitle: 'Curiosidade em imagem, traduzida pelo Qwen',
+              screen: const TilScreen(),
             ),
             _buildUtilityTile(
               icon: Icons.restaurant_menu_outlined,

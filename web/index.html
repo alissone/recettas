@@ -32,6 +32,35 @@
   <title>recettas</title>
   <link rel="manifest" href="manifest.json">
 
+  <!-- Keys typed in the notes code editor (CodeMirror, web/editor/) belong
+       to it. Flutter listens on window in the capture phase and marks keys
+       it has a shortcut for as handled (Esc = dismiss), so Vim's Esc never
+       arrived. Must run before flutter_bootstrap.js registers its listeners. -->
+  <script>
+    (function () {
+      var add = window.addEventListener, remove = window.removeEventListener;
+      var wrapped = new WeakMap();
+      function inEditor(e) {
+        var t = e.target;
+        return !!(t && t.closest && t.closest('.cm-editor'));
+      }
+      window.addEventListener = function (type, fn, opts) {
+        if ((type === 'keydown' || type === 'keyup') && typeof fn === 'function') {
+          var w = wrapped.get(fn);
+          if (!w) {
+            w = function (e) { if (!inEditor(e)) return fn.call(this, e); };
+            wrapped.set(fn, w);
+          }
+          return add.call(this, type, w, opts);
+        }
+        return add.call(this, type, fn, opts);
+      };
+      window.removeEventListener = function (type, fn, opts) {
+        return remove.call(this, type, (fn && wrapped.get(fn)) || fn, opts);
+      };
+    })();
+  </script>
+
   <!-- Passkeys Web SDK, required by the `passkeys` plugin on web -->
   <script src="bundle.js"></script>
 </head>

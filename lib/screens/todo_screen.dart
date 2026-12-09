@@ -31,6 +31,7 @@ import 'edit_categories_screen.dart';
 import 'gym_screen.dart';
 import 'home_shell.dart';
 import 'quiz_list_screen.dart';
+import 'til_screen.dart';
 import 'todo_stats_screen.dart';
 import 'todo_tips_screen.dart';
 import 'voice_notes_screen.dart';
@@ -622,7 +623,11 @@ class _TodoScreenState extends State<TodoScreen> {
       MaterialPageRoute(
         fullscreenDialog: true,
         builder: (_) =>
-            _EditTodoScreen(initialTitle: initial, contacts: _contacts),
+            _EditTodoScreen(
+              initialTitle: initial,
+              contacts: _contacts,
+              todoId: todo.id,
+            ),
       ),
     );
     _screenFocusNode.requestFocus();
@@ -2678,9 +2683,13 @@ class _EditTodoScreen extends StatefulWidget {
   /// For "@" autocomplete in the body.
   final List<Contact> contacts;
 
+  /// Passed on to the TIL screen ("TIL" button).
+  final String? todoId;
+
   const _EditTodoScreen({
     required this.initialTitle,
     this.contacts = const [],
+    this.todoId,
   });
 
   @override
@@ -2906,6 +2915,21 @@ class _EditTodoScreenState extends State<_EditTodoScreen> {
         ),
         title: Text(_screenTitle),
         actions: [
+          // Turns what's typed into a shareable TIL picture.
+          IconButton(
+            icon: const Icon(Icons.auto_awesome_outlined),
+            tooltip: 'Virar TIL',
+            onPressed: () {
+              final text = TodoTags.stripToday(_controller.text).trim();
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      TilScreen(initialText: text, todoId: widget.todoId),
+                ),
+              );
+            },
+          ),
           IconButton(
             icon: Icon(_showPreview
                 ? Icons.edit_outlined

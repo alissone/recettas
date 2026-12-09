@@ -918,7 +918,7 @@ class TilCardView extends StatelessWidget {
   static const _designWidth = 360.0;
   static const _padX = 30.0;
 
-  String? get _font => theme.mono ? 'monospace' : 'Inter';
+  String get _font => theme.mono ? 'JetBrainsMono' : 'Inter';
 
   List<Shadow>? _glow(Color c, [double blur = 12]) => theme.neon
       ? [
@@ -1018,101 +1018,83 @@ class TilCardView extends StatelessWidget {
         return FittedBox(
           child: Material(
             type: MaterialType.transparency,
-            child: DefaultTextStyle(
-              // "monospace" isn't a family on Windows.
-              style: const TextStyle(
-                fontFamilyFallback: [
-                  'Consolas',
-                  'Cascadia Mono',
-                  'Courier New',
-                  'Menlo',
-                  'Roboto Mono',
-                ],
-              ),
-              child: SizedBox(
-                width: _designWidth,
-                height: h,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: theme.begin,
-                      end: theme.end,
-                      colors: theme.background.length > 1
-                          ? theme.background
-                          : [theme.background.first, theme.background.first],
-                    ),
+            child: SizedBox(
+              width: _designWidth,
+              height: h,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: theme.begin,
+                    end: theme.end,
+                    colors: theme.background.length > 1
+                        ? theme.background
+                        : [theme.background.first, theme.background.first],
                   ),
-                  child: Stack(
-                    clipBehavior: Clip.hardEdge,
-                    children: [
-                      _blob(theme.glowA, 260, top: -90, right: -80),
-                      _blob(theme.glowB, 300, bottom: -130, left: -110),
-                      if (theme.mono)
-                        const Positioned.fill(child: _Scanlines()),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          _padX,
-                          26,
-                          _padX,
-                          22,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _header(captions.$1),
-                            const SizedBox(height: 14),
-                            Expanded(
-                              child: Align(
+                ),
+                child: Stack(
+                  clipBehavior: Clip.hardEdge,
+                  children: [
+                    _blob(theme.glowA, 260, top: -90, right: -80),
+                    _blob(theme.glowB, 300, bottom: -130, left: -110),
+                    if (theme.mono) const Positioned.fill(child: _Scanlines()),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(_padX, 26, _padX, 22),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _header(captions.$1),
+                          const SizedBox(height: 14),
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
                                 alignment: Alignment.centerLeft,
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: side
-                                      ? Row(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.center,
-                                          children: [
-                                            text,
-                                            const SizedBox(width: gap),
-                                            SizedBox(
-                                              width: noteW,
-                                              child: _note(captions.$2),
-                                            ),
-                                          ],
-                                        )
-                                      : text,
-                                ),
+                                child: side
+                                    ? Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.center,
+                                        children: [
+                                          text,
+                                          const SizedBox(width: gap),
+                                          SizedBox(
+                                            width: noteW,
+                                            child: _note(captions.$2),
+                                          ),
+                                        ],
+                                      )
+                                    : text,
                               ),
                             ),
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                Container(
-                                  width: 28,
-                                  height: 3,
-                                  decoration: BoxDecoration(
-                                    color: theme.accent,
-                                    borderRadius: BorderRadius.circular(2),
-                                  ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Container(
+                                width: 28,
+                                height: 3,
+                                decoration: BoxDecoration(
+                                  color: theme.accent,
+                                  borderRadius: BorderRadius.circular(2),
                                 ),
-                                const Spacer(),
-                                Text(
-                                  '#TIL',
-                                  style: TextStyle(
-                                    fontFamily: _font,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 1.5,
-                                    color: theme.text.withValues(alpha: 0.55),
-                                  ),
+                              ),
+                              const Spacer(),
+                              Text(
+                                '#TIL',
+                                style: TextStyle(
+                                  fontFamily: _font,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 1.5,
+                                  color: theme.text.withValues(alpha: 0.55),
                                 ),
-                              ],
-                            ),
-                          ],
-                        ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),

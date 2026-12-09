@@ -157,9 +157,9 @@ enum TilShape {
 
 /// Captions printed on the card, in the card's language.
 const _captions = {
-  'pt': ('Hoje eu aprendi', 'Leitores adicionaram contexto'),
-  'en': ('Today I learned', 'Readers added context'),
-  'es': ('Hoy aprendí', 'Los lectores añadieron contexto'),
+  'pt': 'Hoje eu aprendi',
+  'en': 'Today I learned',
+  'es': 'Hoy aprendí',
 };
 
 /// Mais > TIL, or "TIL" in a to-do's editor: a fun fact becomes a flashy
@@ -189,7 +189,6 @@ class _TilScreenState extends State<TilScreen> {
   int _theme = 0;
   TilShape _shape = TilShape.square;
   bool _showTranslation = true;
-  bool _showNote = true;
   bool _busy = false;
 
   String? _rowId;
@@ -263,31 +262,69 @@ class _TilScreenState extends State<TilScreen> {
 
   bool get _needsWorker => _target != null || _wantNote;
 
-  /// Sends the current text/options to the worker when they changed.
+  /// Everything the worker has answered this session, so switching the
+  /// note or the language back never asks the model again. Keyed by the
+  /// trimmed text (and language).
+  final _translations = <String, String>{};
+  final _notes = <String, String>{};
+
+  String get _key => _text.text.trim();
+  String _langKey(String text, String lang) => '$lang\u0000$text';
+
+  void _remember(TilCard row) {
+    final text = row.text.trim();
+    final t = row.translation?.trim() ?? '';
+    if (row.targetLang != null && t.isNotEmpty) {
+      _translations[_langKey(text, row.targetLang!)] = t;
+    }
+    final n = row.note?.trim() ?? '';
+    if (n.isNotEmpty) _notes[text] = n;
+  }
+
+  /// Sends only what is still missing (translation into [_target] and/or
+  /// the context note) for the current text.
   Future<void> _sync() async {
     _debounce?.cancel();
-    final text = _text.text.trim();
+    final text = _key;
     if (text.isEmpty || !_needsWorker || !_repo.signedIn) return;
-    final sig = '$text|$_target|$_wantNote|$_model';
+    final row = _row;
+    final sameText = row != null && row.text.trim() == text;
+    final pending = sameText && row.isBusy;
+    final needTranslation =
+        _target != null &&
+        !_translations.containsKey(_langKey(text, _target!)) &&
+        !(pending && row.targetLang == _target && row.translation == null);
+    final needNote =
+        _wantNote &&
+        !_notes.containsKey(text) &&
+        !(pending && row.wantNote && row.note == null);
+    if (!needTranslation && !needNote) return;
+    final sig = '$text|${needTranslation ? _target : ''}|$needNote';
     if (sig == _sent) return;
     _sent = sig;
     try {
       if (_rowId == null) {
         final id = await _repo.create(
           text: text,
-          targetLang: _target,
-          wantNote: _wantNote,
+          targetLang: needTranslation ? _target : null,
+          wantNote: needNote,
           model: _model,
           theme: tilThemes[_theme].id,
           todoId: widget.todoId,
         );
         _listen(id);
       } else {
+        // A translation already on the row stays (and isn't redone)
+        // unless the text or the language changed.
         await _repo.request(
           _rowId!,
           text: text,
-          targetLang: _target,
-          wantNote: _wantNote,
+          targetLang: needTranslation
+              ? _target
+              : (sameText ? row.targetLang : null),
+          clearTranslation: needTranslation || !sameText,
+          wantNote: needNote,
+          clearNote: !sameText,
           model: _model,
         );
       }
@@ -310,39 +347,38 @@ class _TilScreenState extends State<TilScreen> {
     _sub?.cancel();
     _rowId = id;
     _sub = _repo.watch(id).listen((row) {
-      if (mounted) setState(() => _row = row);
+      if (!mounted) return;
+      setState(() {
+        _row = row;
+        if (row != null) _remember(row);
+      });
     }, onError: (_) {});
   }
 
-  /// The worker's answer, only while it still matches what's typed.
-  TilCard? get _answer {
-    final r = _row;
-    if (r == null || r.status != TilStatus.done) return null;
-    if (r.text.trim() != _text.text.trim()) return null;
-    return r;
+  /// Translation of the current text into [_target], if known and
+  /// actually different from the original.
+  String? get _translation {
+    if (_target == null) return null;
+    final t = _translations[_langKey(_key, _target!)];
+    return t == null || t == _key ? null : t;
   }
 
-  bool get _translated {
-    final a = _answer;
-    return a != null &&
-        a.targetLang != null &&
-        (a.translation ?? '').isNotEmpty &&
-        a.translation!.trim() != a.text.trim();
-  }
+  bool get _translated => _translation != null;
 
   String get _shownText =>
-      _translated && _showTranslation ? _answer!.translation! : _text.text;
+      _translated && _showTranslation ? _translation! : _text.text;
 
   String get _shownLang {
-    if (_translated && _showTranslation) return _answer!.targetLang!;
-    final src = _answer?.sourceLang ?? guessLang(_text.text);
+    if (_translated && _showTranslation) return _target!;
+    final row = _row;
+    final src = row != null && row.text.trim() == _key && row.sourceLang != null
+        ? row.sourceLang!
+        : guessLang(_text.text);
     return _captions.containsKey(src) ? src : 'en';
   }
 
-  String? get _shownNote {
-    final n = _answer?.note;
-    return _showNote && n != null && n.trim().isNotEmpty ? n.trim() : null;
-  }
+  /// The context note: always in Portuguese, hidden while the switch is off.
+  String? get _shownNote => _wantNote ? _notes[_key] : null;
 
   String get _modelName => _model == 'claude' ? 'Claude' : 'Qwen';
 
@@ -446,7 +482,8 @@ class _TilScreenState extends State<TilScreen> {
       final t = tilThemes.indexWhere((t) => t.id == picked.theme);
       if (t >= 0) _theme = t;
       _row = picked;
-      _sent = '${picked.text.trim()}|$_target|$_wantNote|$_model';
+      _remember(picked);
+      _sent = null;
       _sentAt = picked.updatedAt;
       _showTranslation = true;
     });
@@ -555,7 +592,12 @@ class _TilScreenState extends State<TilScreen> {
         trailing: TextButton(onPressed: _sync, child: const Text('Tentar')),
       );
     }
-    if (row == null || stale || row.isBusy) {
+    final missing =
+        (_target != null &&
+            _translation == null &&
+            !_translations.containsKey(_langKey(_key, _target!))) ||
+        (_wantNote && !_notes.containsKey(_key));
+    if (missing && (row == null || stale || row.isBusy)) {
       final waiting =
           _sentAt != null &&
           DateTime.now().difference(_sentAt!) > _offlineAfter;
@@ -566,8 +608,10 @@ class _TilScreenState extends State<TilScreen> {
         );
       }
       final what = [
-        if (_target != null) 'traduzindo',
-        if (_wantNote) 'checando os fatos',
+        if (row != null && row.targetLang != null && row.translation == null)
+          'traduzindo',
+        if (row != null && row.wantNote && row.note == null)
+          'checando os fatos',
       ].join(' e ');
       return line(
         Icons.hourglass_top_rounded,
@@ -576,7 +620,7 @@ class _TilScreenState extends State<TilScreen> {
             : 'Na fila para o $_modelName…',
       );
     }
-    if (row.status == TilStatus.error) {
+    if (row != null && row.status == TilStatus.error && missing) {
       return line(
         Icons.error_outline_rounded,
         'Sem resposta: ${row.errorMessage ?? 'erro'}. A imagem vai no original.',
@@ -589,7 +633,7 @@ class _TilScreenState extends State<TilScreen> {
         ),
       );
     }
-    final hasNote = (row.note ?? '').trim().isNotEmpty;
+    if (!_translated) return const SizedBox(height: 4);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 12, 4),
       child: Wrap(
@@ -597,25 +641,18 @@ class _TilScreenState extends State<TilScreen> {
         runSpacing: 4,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          if (_translated) ...[
-            ChoiceChip(
-              label: const Text('Original'),
-              selected: !_showTranslation,
-              onSelected: (_) => setState(() => _showTranslation = false),
-            ),
-            ChoiceChip(
-              label: Text(tilLangs[row.targetLang] ?? 'Tradução'),
-              selected: _showTranslation,
-              onSelected: (_) => setState(() => _showTranslation = true),
-            ),
-          ],
-          if (hasNote)
-            FilterChip(
-              label: const Text('Contexto'),
-              selected: _showNote,
-              onSelected: (v) => setState(() => _showNote = v),
-            ),
-          Text('por ${row.modelUsed ?? _modelName}', style: AppTheme.caption),
+          ChoiceChip(
+            label: const Text('Original'),
+            selected: !_showTranslation,
+            onSelected: (_) => setState(() => _showTranslation = false),
+          ),
+          ChoiceChip(
+            label: Text(tilLangs[_target] ?? 'Tradução'),
+            selected: _showTranslation,
+            onSelected: (_) => setState(() => _showTranslation = true),
+          ),
+          if (row?.modelUsed != null)
+            Text('por ${row!.modelUsed}', style: AppTheme.caption),
         ],
       ),
     );
@@ -962,7 +999,7 @@ class TilCardView extends StatelessWidget {
   }) {
     final noteH = note == null || !withNote
         ? 0.0
-        : 44 +
+        : 22 +
               _textHeight(
                 note!,
                 _noteStyle.copyWith(fontFamily: _font),
@@ -985,7 +1022,7 @@ class TilCardView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final captions = _captions[lang] ?? _captions['en']!;
+    final caption = _captions[lang] ?? _captions['en']!;
     final blocks = parseTil(text);
     return LayoutBuilder(
       builder: (context, c) {
@@ -1010,7 +1047,7 @@ class TilCardView extends StatelessWidget {
               ],
               if (note != null && !side) ...[
                 SizedBox(height: size * 0.9),
-                _note(captions.$2),
+                _note(),
               ],
             ],
           ),
@@ -1042,7 +1079,7 @@ class TilCardView extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _header(captions.$1),
+                          _header(caption),
                           const SizedBox(height: 14),
                           Expanded(
                             child: Align(
@@ -1059,7 +1096,7 @@ class TilCardView extends StatelessWidget {
                                           const SizedBox(width: gap),
                                           SizedBox(
                                             width: noteW,
-                                            child: _note(captions.$2),
+                                            child: _note(),
                                           ),
                                         ],
                                       )
@@ -1230,7 +1267,7 @@ class TilCardView extends StatelessWidget {
   }
 
   /// Community-Notes-style box.
-  Widget _note(String caption) {
+  Widget _note() {
     final onDark = theme.dark;
     return Container(
       width: double.infinity,
@@ -1244,41 +1281,12 @@ class TilCardView extends StatelessWidget {
           color: theme.text.withValues(alpha: onDark ? 0.25 : 0.15),
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                Icons.people_alt_rounded,
-                size: 13,
-                color: theme.text.withValues(alpha: 0.8),
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  caption,
-                  style: TextStyle(
-                    fontFamily: _font,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    fontVariations: const [FontVariation('wght', 700)],
-                    color: theme.text.withValues(alpha: 0.85),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Text(
-            note!,
-            style: _noteStyle.copyWith(
-              fontFamily: _font,
-              color: theme.text.withValues(alpha: 0.9),
-            ),
-          ),
-        ],
+      child: Text(
+        note!,
+        style: _noteStyle.copyWith(
+          fontFamily: _font,
+          color: theme.text.withValues(alpha: 0.9),
+        ),
       ),
     );
   }

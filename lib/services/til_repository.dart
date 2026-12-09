@@ -58,13 +58,15 @@ class TilRepository {
     return row['id'] as String;
   }
 
-  /// Asks again with new text/options. Old results are cleared so the
-  /// card falls back to the original while the worker is busy.
+  /// Asks for what is missing. The worker only fills empty fields, so a
+  /// translation or note that is kept (not cleared) is never redone.
   Future<void> request(
     String id, {
     required String text,
     String? targetLang,
+    required bool clearTranslation,
     required bool wantNote,
+    required bool clearNote,
     required String model,
   }) async {
     await _client
@@ -75,8 +77,9 @@ class TilRepository {
           'want_note': wantNote,
           'model': model,
           'status': 'requested',
-          'translation': null,
-          'note': null,
+          if (clearTranslation) 'translation': null,
+          if (clearTranslation) 'source_lang': null,
+          if (clearNote) 'note': null,
           'error_message': null,
           'updated_at': DateTime.now().toUtc().toIso8601String(),
         })

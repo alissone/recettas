@@ -700,11 +700,22 @@ async def process_forecasts(sb: AsyncClient) -> None:
 _til_table_warned = False
 
 
-def til_message(row: dict) -> str:
+def til_needs(row: dict) -> tuple[bool, bool]:
+    """(translate, note): only what the row is still missing. The app
+    keeps earlier results on the row, so toggling the note or adding it
+    later never redoes the translation, and vice versa."""
+    translate = bool(TIL_LANGS.get(row.get("target_lang") or "")) and not row.get("translation")
+    note = bool(row.get("want_note")) and not row.get("note")
+    return translate, note
+
+
+def til_message(row: dict, translate: bool, note: bool) -> str:
     target = TIL_LANGS.get(row.get("target_lang") or "")
+    if not translate:
+        target = '(nenhum: traducao = "")'
     return "\n\n".join([
-        f"Idioma de destino: {target or '(nenhum: mantenha o original)'}",
-        f"Nota de contexto: {'sim' if row.get('want_note') else 'não (nota = null)'}",
+        f"Idioma de destino: {target}",
+        f"Nota de contexto: {'sim' if note else 'não (nota = null)'}",
         f"Texto original:\n\n{row['text']}",
     ])
 
@@ -718,7 +729,13 @@ async def til_task(sb: AsyncClient, row: dict) -> None:
     )
     if not claimed.data:
         return
-    log(f"TIL {row_id}...")
+    translate, want_note = til_needs(row)
+    if not translate and not want_note:
+        await sb.table(TIL_TABLE).update({"status": "done", "updated_at": now_iso()}).eq(
+            "id", row_id).eq("status", "processing").execute()
+        return
+    log(f"TIL {row_id} ({'tradução' if translate else ''}"
+        f"{' + ' if translate and want_note else ''}{'nota' if want_note else ''})...")
     try:
         if row.get("model") == "claude":
             llm, name = await assistant_llm(bot_chat.CLAUDE, "low")
@@ -732,26 +749,30 @@ async def til_task(sb: AsyncClient, row: dict) -> None:
             # A context note is a fact check: let the model think a little.
             reply = await asyncio.to_thread(
                 llm.complete, [{"role": "system", "content": system},
-                               {"role": "user", "content": til_message(row)}],
+                               {"role": "user", "content": til_message(row, translate, want_note)}],
                 response_format=fmt, max_tokens=4000,
-                think="low" if row.get("want_note") else False)
+                think="low" if want_note else False)
         except LocalLLMError as e:
             raise RuntimeError(f"{name} não respondeu: {e}") from e
         finally:
             _bot_last_used = time.monotonic()
         out = json.loads(reply.content)
-        note = (out.get("nota") or "").strip() if row.get("want_note") else ""
-        # Only if still ours and the text wasn't edited meanwhile (an edit
-        # puts the row back to 'requested' and it is picked up again).
-        res = await sb.table(TIL_TABLE).update({
+        fields = {
             "status": "done",
-            "translation": (out.get("traducao") or "").strip() or None,
             "source_lang": (out.get("idioma_original") or "").strip().lower()[:5] or None,
-            "note": note or None,
             "model_used": answered_by(llm, name),
             "error_message": None,
             "updated_at": now_iso(),
-        }).eq("id", row_id).eq("status", "processing").eq("text", row["text"]).execute()
+        }
+        # Only the parts asked for: a kept translation/note stays as is.
+        if translate:
+            fields["translation"] = (out.get("traducao") or "").strip() or row["text"]
+        if want_note:
+            fields["note"] = (out.get("nota") or "").strip() or None
+        # Only if still ours and the text wasn't edited meanwhile (an edit
+        # puts the row back to 'requested' and it is picked up again).
+        res = await sb.table(TIL_TABLE).update(fields).eq("id", row_id).eq(
+            "status", "processing").eq("text", row["text"]).execute()
         log(f"Pronto: TIL {row_id}" if res.data else f"TIL mudou no app: {row_id}")
     except Exception as e:  # noqa: BLE001 - reported on the row
         message = api_error_message(e)
@@ -768,7 +789,8 @@ async def process_tils(sb: AsyncClient) -> None:
         return
     try:
         pending = await (
-            sb.table(TIL_TABLE).select("id, user_id, text, target_lang, want_note, model")
+            sb.table(TIL_TABLE).select("id, user_id, text, target_lang, want_note, model, "
+                                       "translation, note")
             .eq("status", "requested").order("updated_at").execute()
         )
     except Exception as e:  # noqa: BLE001

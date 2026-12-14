@@ -236,7 +236,7 @@ class _GpsTrackerScreenState extends State<GpsTrackerScreen> {
                 _buildErrorBanner(),
               ],
               const SizedBox(height: 24),
-              const Text('Gravações salvas', style: AppTheme.sectionTitle),
+              Text('Gravações salvas', style: AppTheme.sectionTitle),
               const SizedBox(height: 12),
               if (_isLoadingHistory)
                 const Padding(
@@ -267,7 +267,7 @@ class _GpsTrackerScreenState extends State<GpsTrackerScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Nova gravação', style: AppTheme.sectionTitle),
+          Text('Nova gravação', style: AppTheme.sectionTitle),
           const SizedBox(height: 4),
           Text(
             'Mantenha o app aberto durante a gravação.',
@@ -394,7 +394,7 @@ class _GpsTrackerScreenState extends State<GpsTrackerScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.red.shade50,
+        color: AppTheme.pale(Colors.red.shade50, Colors.red),
         borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
         border: Border.all(color: Colors.red.shade200),
       ),
@@ -475,7 +475,7 @@ class _GpsTrackerScreenState extends State<GpsTrackerScreen> {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: AppTheme.mediumBrown),
+                Icon(Icons.chevron_right, color: AppTheme.mediumBrown),
               ],
             ),
           ),
@@ -527,8 +527,8 @@ class _RecordingDetailDialogState extends State<_RecordingDetailDialog> {
         backgroundColor: AppTheme.creamBackground,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppTheme.radiusLarge)),
-        title: const Text('Excluir gravação', style: AppTheme.sectionTitle),
-        content: const Text(
+        title: Text('Excluir gravação', style: AppTheme.sectionTitle),
+        content: Text(
           'Essa gravação será apagada permanentemente.',
           style: AppTheme.bodyText,
         ),

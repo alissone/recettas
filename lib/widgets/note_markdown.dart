@@ -246,8 +246,9 @@ List<NoteBlock> _parseBlocks(List<String> lines, {List<NoteSection>? sections}) 
 
 class _Tone {
   final Color fg;
-  final Color bg;
-  const _Tone(this.fg, this.bg);
+  final Color _lightBg;
+  const _Tone(this.fg, this._lightBg);
+  Color get bg => AppTheme.pale(_lightBg, fg);
 }
 
 const _accent = _Tone(AppTheme.primaryOrange, Color(0xFFFFF1E7));
@@ -380,7 +381,7 @@ class _Blocks extends StatelessWidget {
   }
 }
 
-const _baseStyle = TextStyle(fontSize: 15, height: 1.45, color: AppTheme.darkBrown);
+TextStyle get _baseStyle => TextStyle(fontSize: 15, height: 1.45, color: AppTheme.darkBrown);
 
 /// One Markdown chunk with the quick-note inline extensions.
 class _NoteMarkdown extends StatelessWidget {
@@ -436,7 +437,7 @@ MarkdownStyleSheet noteStyleSheet(BuildContext context, TextStyle base) {
       backgroundColor: AppTheme.lightPeach.withValues(alpha: 0.6),
     ),
     codeblockDecoration: BoxDecoration(
-      color: const Color(0xFFF6F1EC),
+      color: AppTheme.pale(const Color(0xFFF6F1EC), AppTheme.mediumBrown),
       borderRadius: BorderRadius.circular(AppTheme.radiusXSmall),
     ),
     tableHead: base.copyWith(fontSize: 13, fontWeight: FontWeight.w700),
@@ -444,11 +445,11 @@ MarkdownStyleSheet noteStyleSheet(BuildContext context, TextStyle base) {
     tableBorder: TableBorder.all(color: AppTheme.lightPeach),
     tableCellsPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
     tableColumnWidth: const IntrinsicColumnWidth(),
-    blockquoteDecoration: const BoxDecoration(
-      color: Color(0xFFFBF5F0),
+    blockquoteDecoration: BoxDecoration(
+      color: AppTheme.pale(const Color(0xFFFBF5F0), AppTheme.lightOrange),
       border: Border(left: BorderSide(color: AppTheme.lightOrange, width: 3)),
     ),
-    horizontalRuleDecoration: const BoxDecoration(
+    horizontalRuleDecoration: BoxDecoration(
       border: Border(top: BorderSide(color: AppTheme.lightPeach, width: 1)),
     ),
   );
@@ -670,7 +671,7 @@ class _NoteImage extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(
-      color: const Color(0xFFF6F1EC),
+      color: AppTheme.pale(const Color(0xFFF6F1EC), AppTheme.mediumBrown),
       borderRadius: BorderRadius.circular(AppTheme.radiusXSmall),
     ),
     child: Text(
@@ -706,7 +707,7 @@ class _Unsupported extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               block.raw.trim(),
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'monospace',
                 fontSize: 12,
                 color: AppTheme.lightBrown,

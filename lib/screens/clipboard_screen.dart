@@ -180,7 +180,7 @@ class _ClipboardScreenState extends State<ClipboardScreen>
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
               _buildLocalCard(),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(4, 20, 4, 8),
                 child: Text('Enviados', style: AppTheme.sectionTitle),
               ),
@@ -219,7 +219,7 @@ class _ClipboardScreenState extends State<ClipboardScreen>
         child: Image.memory(_localImage!, fit: BoxFit.contain),
       );
     } else {
-      preview = const Text(
+      preview = Text(
           'Nada lido. Copie algo e toque em Enviar (no navegador, '
           'permita o acesso à área de transferência).',
           style: AppTheme.caption);
@@ -228,7 +228,7 @@ class _ClipboardScreenState extends State<ClipboardScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Neste dispositivo', style: AppTheme.sectionTitle),
+          Text('Neste dispositivo', style: AppTheme.sectionTitle),
           const SizedBox(height: 8),
           Align(alignment: Alignment.centerLeft, child: preview),
           const SizedBox(height: 12),
@@ -269,7 +269,7 @@ class _ClipboardScreenState extends State<ClipboardScreen>
       ];
     }
     if (_items.isEmpty) {
-      return const [
+      return [
         Padding(
           padding: EdgeInsets.all(32),
           child: Text('Nada enviado ainda',

@@ -567,7 +567,7 @@ class _CurrencyConverterScreenState
   InputDecoration _inputDecoration(String? label) {
     return InputDecoration(
       labelText: label,
-      labelStyle: const TextStyle(color: AppTheme.mediumBrown),
+      labelStyle: TextStyle(color: AppTheme.mediumBrown),
       filled: true,
       fillColor: AppTheme.creamBackground,
       contentPadding:

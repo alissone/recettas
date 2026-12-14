@@ -193,7 +193,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(20, 20, 20, 4),
               child: Text(
                 'Transcrição dos seus áudios',
@@ -246,7 +246,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(20, 20, 20, 4),
                 child: Text(
                   'Modelo do assistente',
@@ -319,7 +319,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(20, 20, 20, 4),
                 child: Text('Resumo da manhã', style: AppTheme.sectionTitle),
               ),
@@ -430,7 +430,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
         builder: (context, scroll) => ListView(
           controller: scroll,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(20, 20, 20, 4),
               child: Text(
                 'Voz do assistente (Kokoro)',
@@ -516,7 +516,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: AppTheme.creamBackground,
-        title: const Text('Nome da conversa', style: AppTheme.sectionTitle),
+        title: Text('Nome da conversa', style: AppTheme.sectionTitle),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -558,7 +558,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
   void _snack(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: AppTheme.darkBrown),
+      SnackBar(content: Text(message), backgroundColor: AppTheme.snackBar),
     );
   }
 
@@ -580,7 +580,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
           controller: scroll,
           padding: const EdgeInsets.all(20),
           children: [
-            const Text(
+            Text(
               'Enviado junto para o assistente',
               style: AppTheme.sectionTitle,
             ),
@@ -770,7 +770,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
                   fontWeight: FontWeight.w600,
                 ),
                 backgroundColor: AppTheme.white,
-                side: const BorderSide(color: AppTheme.lightPeach),
+                side: BorderSide(color: AppTheme.lightPeach),
                 shape: const StadiumBorder(),
                 onPressed: _sending ? null : () => _quick(a),
               ),
@@ -799,7 +799,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
           color: AppTheme.primaryOrange.withValues(alpha: 0.5),
         ),
         const SizedBox(height: 10),
-        const Text(
+        Text(
           'Como posso ajudar?',
           textAlign: TextAlign.center,
           style: AppTheme.sectionTitle,
@@ -826,7 +826,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
                       color: AppTheme.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
-                        side: const BorderSide(color: AppTheme.lightPeach),
+                        side: BorderSide(color: AppTheme.lightPeach),
                       ),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(14),
@@ -840,7 +840,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
                               Expanded(
                                 child: Text(
                                   a.label,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                     color: AppTheme.darkBrown,
@@ -894,7 +894,7 @@ Future<bool> confirmDeleteBotChat(BuildContext context, String title) async {
     context: context,
     builder: (context) => AlertDialog(
       backgroundColor: AppTheme.creamBackground,
-      title: const Text('Apagar conversa?', style: AppTheme.sectionTitle),
+      title: Text('Apagar conversa?', style: AppTheme.sectionTitle),
       content: Text('"$title" e todas as mensagens dela serão apagadas.'),
       actions: [
         TextButton(
@@ -1068,13 +1068,13 @@ class _AttachmentChipState extends State<_AttachmentChip> {
         f.version > 1 ? '${f.name} · v${f.version}' : f.name,
         overflow: TextOverflow.ellipsis,
       ),
-      labelStyle: const TextStyle(
+      labelStyle: TextStyle(
         fontSize: 12,
         color: AppTheme.darkBrown,
         fontWeight: FontWeight.w600,
       ),
       backgroundColor: AppTheme.creamBackground,
-      side: const BorderSide(color: AppTheme.lightPeach),
+      side: BorderSide(color: AppTheme.lightPeach),
       shape: const StadiumBorder(),
     );
   }
@@ -1181,7 +1181,7 @@ class _ActionLineState extends State<_ActionLine> {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               child: Text(
                 undone ? 'desfeito' : 'erro',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   color: AppTheme.mediumBrown,
                 ),
@@ -1320,7 +1320,7 @@ class _BotBubble extends StatelessWidget {
                   padding: const EdgeInsets.only(right: 6),
                   child: Text(
                     BotModel.byId(message.model).name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
                       color: AppTheme.mediumBrown,
                     ),

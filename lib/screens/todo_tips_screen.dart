@@ -281,7 +281,7 @@ class _Example extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 2, right: 6),
                 child: Icon(Icons.subdirectory_arrow_right_rounded,
                     size: 16, color: AppTheme.mediumBrown),

@@ -175,7 +175,7 @@ class BotStats extends StatelessWidget {
               children: [
                 Text(
                   s.label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     color: AppTheme.mediumBrown,
                     fontWeight: FontWeight.w600,
@@ -184,7 +184,7 @@ class BotStats extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   s.value,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: AppTheme.darkBrown,
@@ -193,7 +193,7 @@ class BotStats extends StatelessWidget {
                 if (s.hint != null)
                   Text(
                     s.hint!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       color: AppTheme.mediumBrown,
                     ),
@@ -278,7 +278,7 @@ class BotChart extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
                 spec.title!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: AppTheme.darkBrown,
@@ -354,7 +354,7 @@ class _Legend extends StatelessWidget {
                 values != null && values![i].isNotEmpty
                     ? '${items[i].$1} · ${values![i]}'
                     : items[i].$1,
-                style: const TextStyle(fontSize: 11, color: AppTheme.darkBrown),
+                style: TextStyle(fontSize: 11, color: AppTheme.darkBrown),
               ),
             ],
           ),

@@ -515,7 +515,7 @@ class QuizNetworkImage extends StatelessWidget {
               height: 120,
               color: AppTheme.lightPeach,
               alignment: Alignment.center,
-              child: const Column(
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(

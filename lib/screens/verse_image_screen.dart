@@ -136,7 +136,7 @@ class _VerseImageScreenState extends State<VerseImageScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Não foi possível criar a imagem: $e'),
-          backgroundColor: AppTheme.darkBrown,
+          backgroundColor: AppTheme.snackBar,
         ),
       );
     } finally {
@@ -202,7 +202,7 @@ class _VerseImageScreenState extends State<VerseImageScreen> {
         children: [
           Row(
             children: [
-              const Text('Versículos', style: AppTheme.caption),
+              Text('Versículos', style: AppTheme.caption),
               const Spacer(),
               IconButton(
                 tooltip: 'Começar antes',

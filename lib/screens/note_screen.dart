@@ -356,7 +356,7 @@ class _NoteScreenState extends State<NoteScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Expanded(child: _editor()),
-                      const VerticalDivider(
+                      VerticalDivider(
                         width: 1,
                         color: AppTheme.lightPeach,
                       ),
@@ -404,7 +404,7 @@ class _NoteScreenState extends State<NoteScreen> {
           ),
         ),
         _toolbar(),
-        const Divider(height: 1, color: AppTheme.lightPeach),
+        Divider(height: 1, color: AppTheme.lightPeach),
         Expanded(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -428,7 +428,7 @@ class _NoteScreenState extends State<NoteScreen> {
                     textAlignVertical: TextAlignVertical.top,
                     keyboardType: TextInputType.multiline,
                     textCapitalization: TextCapitalization.sentences,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'monospace',
                       fontSize: 14,
                       height: 1.5,
@@ -486,7 +486,7 @@ class _NoteScreenState extends State<NoteScreen> {
           btn(Icons.label_outline, 'Etiqueta', () => _wrap('[', ']{.hi}')),
           PopupMenuButton<String>(
             tooltip: 'Bloco colorido',
-            icon: const Icon(
+            icon: Icon(
               Icons.dashboard_customize_outlined,
               size: 20,
               color: AppTheme.lightBrown,
@@ -577,7 +577,7 @@ class _NoteScreenState extends State<NoteScreen> {
                 for (final n in backlinks)
                   ListTile(
                     dense: true,
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.subdirectory_arrow_right,
                       size: 18,
                       color: AppTheme.mediumBrown,

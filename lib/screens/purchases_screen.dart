@@ -672,7 +672,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Gastos', style: AppTheme.headingLarge),
+                Text('Gastos', style: AppTheme.headingLarge),
                 const SizedBox(height: 4),
                 Text(
                   _purchases.isEmpty
@@ -729,13 +729,13 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                   ),
             IconButton(
               tooltip: 'Fila de cupons',
-              icon: const Icon(Icons.receipt_long_outlined,
+              icon: Icon(Icons.receipt_long_outlined,
                   color: AppTheme.darkBrown),
               onPressed: _openQueue,
             ),
             PopupMenuButton<String>(
               icon:
-                  const Icon(Icons.more_vert, color: AppTheme.darkBrown),
+                  Icon(Icons.more_vert, color: AppTheme.darkBrown),
               shape: RoundedRectangleBorder(
                 borderRadius:
                     BorderRadius.circular(AppTheme.radiusSmall),
@@ -805,13 +805,13 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
             hintText: 'Buscar por item, local ou importância',
             hintStyle: TextStyle(
                 color: AppTheme.mediumBrown.withValues(alpha: 0.5)),
-            prefixIcon: const Icon(Icons.search,
+            prefixIcon: Icon(Icons.search,
                 color: AppTheme.mediumBrown),
             suffixIcon: _searchController.text.isEmpty
                 ? null
                 : IconButton(
                     tooltip: 'Limpar',
-                    icon: const Icon(Icons.close,
+                    icon: Icon(Icons.close,
                         color: AppTheme.mediumBrown),
                     onPressed: () =>
                         setState(_searchController.clear),
@@ -839,7 +839,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
           children: [
             IconButton(
               tooltip: 'Mês anterior',
-              icon: const Icon(Icons.chevron_left,
+              icon: Icon(Icons.chevron_left,
                   color: AppTheme.mediumBrown),
               onPressed: () => _changeMonth(-1),
             ),
@@ -859,7 +859,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
             ),
             IconButton(
               tooltip: 'Próximo mês',
-              icon: const Icon(Icons.chevron_right,
+              icon: Icon(Icons.chevron_right,
                   color: AppTheme.mediumBrown),
               onPressed: () => _changeMonth(1),
             ),
@@ -902,10 +902,10 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
               color:
                   AppTheme.primaryOrange.withValues(alpha: 0.3)),
           const SizedBox(height: 16),
-          const Text('Nenhum gasto encontrado',
+          Text('Nenhum gasto encontrado',
               style: AppTheme.sectionTitle),
           const SizedBox(height: 8),
-          const Text('Tente outro termo de busca',
+          Text('Tente outro termo de busca',
               style: AppTheme.caption),
         ],
       ),
@@ -930,7 +930,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                   size: 48, color: AppTheme.primaryOrange),
             ),
             const SizedBox(height: 24),
-            const Text('Sign in to manage purchases',
+            Text('Sign in to manage purchases',
                 style: AppTheme.headingMedium,
                 textAlign: TextAlign.center),
             const SizedBox(height: 8),
@@ -959,7 +959,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
           Text('Nenhum gasto em $_monthLabel',
               style: AppTheme.sectionTitle),
           const SizedBox(height: 8),
-          const Text('Toque em + ou fotografe um cupom',
+          Text('Toque em + ou fotografe um cupom',
               style: AppTheme.caption),
         ],
       ),
@@ -1006,7 +1006,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                                 children: [
                                   Text(
                                     p.item,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 16,
                                       color: AppTheme.darkBrown,
                                       fontWeight: FontWeight.w500,

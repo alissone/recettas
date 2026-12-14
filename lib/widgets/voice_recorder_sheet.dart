@@ -182,7 +182,7 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Nota de voz', style: AppTheme.sectionTitle),
+              Text('Nota de voz', style: AppTheme.sectionTitle),
               const SizedBox(height: 20),
               if (_error != null)
                 Padding(

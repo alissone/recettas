@@ -193,11 +193,11 @@ class _BibleScreenState extends State<BibleScreen> {
           hintStyle:
               AppTheme.bodyText.copyWith(color: AppTheme.borderBrown),
           prefixIcon:
-              const Icon(Icons.search, color: AppTheme.mediumBrown),
+              Icon(Icons.search, color: AppTheme.mediumBrown),
           suffixIcon: _query.isEmpty
               ? null
               : IconButton(
-                  icon: const Icon(Icons.clear,
+                  icon: Icon(Icons.clear,
                       color: AppTheme.mediumBrown, size: 20),
                   onPressed: () {
                     _searchController.clear();
@@ -278,7 +278,7 @@ class _BibleScreenState extends State<BibleScreen> {
                     children: [
                       Text(
                         book.name,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'NotoSerif',
                           fontWeight: FontWeight.w500,
                           fontSize: 17,
@@ -296,7 +296,7 @@ class _BibleScreenState extends State<BibleScreen> {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right,
+                Icon(Icons.chevron_right,
                     color: AppTheme.mediumBrown),
               ],
             ),
@@ -511,7 +511,7 @@ class _BibleReaderScreenState extends State<BibleReaderScreen> {
           Text(
             '${chapter.bookName} ${chapter.number}',
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Cookie',
               fontSize: 36,
               color: AppTheme.darkBrown,
@@ -545,7 +545,7 @@ class _BibleReaderScreenState extends State<BibleReaderScreen> {
   Widget _buildNavBar() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      decoration: const BoxDecoration(color: AppTheme.white),
+      decoration: BoxDecoration(color: AppTheme.white),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [

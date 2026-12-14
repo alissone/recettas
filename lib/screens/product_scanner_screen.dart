@@ -154,7 +154,7 @@ class _ProductScannerScreenState extends State<ProductScannerScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.desktop_access_disabled,
+              Icon(Icons.desktop_access_disabled,
                   size: 48, color: AppTheme.mediumBrown),
               const SizedBox(height: 12),
               Text(

@@ -276,7 +276,7 @@ class _ReportScreenState extends State<ReportScreen> {
         child: Row(
           children: [
             IconButton(
-              icon: const Icon(Icons.chevron_left,
+              icon: Icon(Icons.chevron_left,
                   color: AppTheme.mediumBrown),
               onPressed: _isLoading ? null : () => _changeMonth(-1),
             ),
@@ -288,7 +288,7 @@ class _ReportScreenState extends State<ReportScreen> {
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.chevron_right,
+              icon: Icon(Icons.chevron_right,
                   color: AppTheme.mediumBrown),
               onPressed: _isLoading ? null : () => _changeMonth(1),
             ),

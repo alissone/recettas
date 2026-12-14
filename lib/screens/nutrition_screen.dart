@@ -1216,7 +1216,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Alimentos do dia', style: AppTheme.sectionTitle),
+          Text('Alimentos do dia', style: AppTheme.sectionTitle),
           const SizedBox(height: 8),
           if (entries.isEmpty)
             Padding(
@@ -1364,7 +1364,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text('Peso corporal', style: AppTheme.sectionTitle),
               ),
               IconButton(
@@ -1495,7 +1495,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(Icons.warning_amber_rounded,
                   size: 18, color: AppTheme.primaryOrange),
@@ -1678,7 +1678,7 @@ class _QuickWeightDialogState extends State<_QuickWeightDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar',
+          child: Text('Cancelar',
               style: TextStyle(color: AppTheme.mediumBrown)),
         ),
         TextButton(
@@ -2179,7 +2179,7 @@ class _EntrySheetState extends State<_EntrySheet> {
               onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
                 hintText: 'Buscar',
-                prefixIcon: const Icon(Icons.search,
+                prefixIcon: Icon(Icons.search,
                     color: AppTheme.mediumBrown),
                 filled: true,
                 fillColor: AppTheme.white,
@@ -2417,7 +2417,7 @@ class _NutrientBarChartPainter extends CustomPainter {
         '${row.nutrient.unitLabel}',
         Offset(size.width, center),
         anchorRight: true,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 10,
           color: AppTheme.mediumBrown,
           fontWeight: FontWeight.w600,

@@ -114,7 +114,7 @@ class _TodoStatsScreenState extends State<TodoStatsScreen> {
     return Scaffold(
       backgroundColor: AppTheme.creamBackground,
       appBar: AppBar(
-        title: const Text('Estatísticas', style: AppTheme.sectionTitle),
+        title: Text('Estatísticas', style: AppTheme.sectionTitle),
         backgroundColor: AppTheme.creamBackground,
       ),
       body: RefreshIndicator(
@@ -165,7 +165,7 @@ class _TodoStatsScreenState extends State<TodoStatsScreen> {
               fontWeight: FontWeight.w600,
             ),
             backgroundColor: AppTheme.white,
-            side: const BorderSide(color: AppTheme.lightPeach),
+            side: BorderSide(color: AppTheme.lightPeach),
             showCheckmark: false,
             onSelected: (_) {
               if (_days == r) return;
@@ -338,7 +338,7 @@ class _TodoStatsScreenState extends State<TodoStatsScreen> {
           TodoCard.parse(t.title).summary,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppTheme.darkBrown,
             fontWeight: FontWeight.w600,
           ),
@@ -346,7 +346,7 @@ class _TodoStatsScreenState extends State<TodoStatsScreen> {
         subtitle: Text('Arquivada em $when', style: AppTheme.caption),
         trailing: IconButton(
           tooltip: 'Restaurar',
-          icon: const Icon(
+          icon: Icon(
             Icons.unarchive_outlined,
             color: AppTheme.mediumBrown,
           ),
@@ -354,9 +354,9 @@ class _TodoStatsScreenState extends State<TodoStatsScreen> {
             await TodoRepository.instance.unarchiveTodo(t);
             if (!mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
+              SnackBar(
                 content: Text('Tarefa restaurada'),
-                backgroundColor: AppTheme.darkBrown,
+                backgroundColor: AppTheme.snackBar,
               ),
             );
             _load();
@@ -408,7 +408,7 @@ class _StatTile extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             '$value',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 26,
               fontWeight: FontWeight.bold,
               color: AppTheme.darkBrown,

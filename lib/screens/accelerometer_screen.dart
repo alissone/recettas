@@ -227,8 +227,8 @@ class _AccelerometerScreenState extends State<AccelerometerScreen> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: _messageIsError
-            ? Colors.red.shade50
-            : const Color(0xFFF1F8E9),
+            ? AppTheme.pale(Colors.red.shade50, Colors.red)
+            : AppTheme.pale(const Color(0xFFF1F8E9), Colors.green),
         borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
         border: Border.all(
             color: _messageIsError
@@ -261,7 +261,7 @@ class _AccelerometerScreenState extends State<AccelerometerScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Categoria', style: AppTheme.caption),
+        Text('Categoria', style: AppTheme.caption),
         const SizedBox(height: 8),
         SizedBox(
           width: double.infinity,

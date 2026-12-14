@@ -414,7 +414,7 @@ class _FoodLibraryScreenState extends State<FoodLibraryScreen>
       ),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
           color: AppTheme.mediumBrown,

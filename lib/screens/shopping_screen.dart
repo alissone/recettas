@@ -286,7 +286,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Compras', style: AppTheme.headingLarge),
+                Text('Compras', style: AppTheme.headingLarge),
                 const SizedBox(height: 4),
                 Text(
                   pending == 0
@@ -304,13 +304,13 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
             SyncIndicator(state: _repo.syncState),
             IconButton(
               tooltip: 'Previsão de compras',
-              icon: const Icon(Icons.insights_outlined,
+              icon: Icon(Icons.insights_outlined,
                   color: AppTheme.darkBrown),
               onPressed: _openForecast,
             ),
             IconButton(
               tooltip: 'Compartilhar listas',
-              icon: const Icon(Icons.group_add_outlined,
+              icon: Icon(Icons.group_add_outlined,
                   color: AppTheme.darkBrown),
               onPressed: _openInvites,
             ),
@@ -359,7 +359,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                   size: 48, color: AppTheme.primaryOrange),
             ),
             const SizedBox(height: 24),
-            const Text('Faça login para ver sua lista de compras',
+            Text('Faça login para ver sua lista de compras',
                 style: AppTheme.headingMedium,
                 textAlign: TextAlign.center),
             const SizedBox(height: 8),
@@ -385,10 +385,10 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
               color:
                   AppTheme.primaryOrange.withValues(alpha: 0.3)),
           const SizedBox(height: 16),
-          const Text('Lista de compras vazia',
+          Text('Lista de compras vazia',
               style: AppTheme.sectionTitle),
           const SizedBox(height: 8),
-          const Text('Toque em + para adicionar um item',
+          Text('Toque em + para adicionar um item',
               style: AppTheme.caption),
         ],
       ),
@@ -625,7 +625,7 @@ class _CompletePurchaseSheetState extends State<_CompletePurchaseSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Registrar compra', style: AppTheme.headingMedium),
+          Text('Registrar compra', style: AppTheme.headingMedium),
           const SizedBox(height: 4),
           Text(
             widget.item.item,

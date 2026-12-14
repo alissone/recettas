@@ -168,7 +168,7 @@ class _GymHistoryScreenState extends State<GymHistoryScreen> {
           decoration: InputDecoration(
             hintText: 'Buscar',
             prefixIcon:
-                const Icon(Icons.search, color: AppTheme.mediumBrown),
+                Icon(Icons.search, color: AppTheme.mediumBrown),
             filled: true,
             fillColor: AppTheme.white,
             border: OutlineInputBorder(
@@ -251,12 +251,12 @@ class _GymHistoryScreenState extends State<GymHistoryScreen> {
           onSelected: (_) => setState(() => _sort = value),
           selectedColor: AppTheme.primaryOrange,
           backgroundColor: AppTheme.white,
-          checkmarkColor: AppTheme.white,
+          checkmarkColor: Colors.white,
           elevation: 0,
           pressElevation: 0,
           shadowColor: Colors.transparent,
           labelStyle: TextStyle(
-            color: selected ? AppTheme.white : AppTheme.mediumBrown,
+            color: selected ? Colors.white : AppTheme.mediumBrown,
             fontWeight: FontWeight.w600,
             fontSize: 13,
           ),

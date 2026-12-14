@@ -504,7 +504,7 @@ class _TodoScreenState extends State<TodoScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text('"$item" adicionado à lista de compras'),
-        backgroundColor: AppTheme.darkBrown,
+        backgroundColor: AppTheme.snackBar,
       ));
       return;
     }
@@ -643,7 +643,7 @@ class _TodoScreenState extends State<TodoScreen> {
     if (saved != true || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: const Text('Nota de voz salva - será transcrita no PC'),
-      backgroundColor: AppTheme.darkBrown,
+      backgroundColor: AppTheme.snackBar,
       action: SnackBarAction(
         label: 'Ver',
         textColor: AppTheme.lightOrange,
@@ -793,7 +793,7 @@ class _TodoScreenState extends State<TodoScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Afazeres', style: AppTheme.headingLarge),
+                Text('Afazeres', style: AppTheme.headingLarge),
                 const SizedBox(height: 4),
                 Text(
                   _surpriseDescription,
@@ -822,7 +822,7 @@ class _TodoScreenState extends State<TodoScreen> {
                   icon: Badge(
                     isLabelVisible: pending > 0,
                     label: Text('$pending'),
-                    child: const Icon(Icons.graphic_eq,
+                    child: Icon(Icons.graphic_eq,
                         color: AppTheme.darkBrown),
                   ),
                   onPressed: _openVoiceNotes,
@@ -834,7 +834,7 @@ class _TodoScreenState extends State<TodoScreen> {
           if (_isAuthenticated)
             PopupMenuButton<String>(
               icon:
-                  const Icon(Icons.more_vert, color: AppTheme.darkBrown),
+                  Icon(Icons.more_vert, color: AppTheme.darkBrown),
               shape: RoundedRectangleBorder(
                 borderRadius:
                     BorderRadius.circular(AppTheme.radiusSmall),
@@ -996,10 +996,10 @@ class _TodoScreenState extends State<TodoScreen> {
               size: 64,
               color: AppTheme.primaryOrange.withValues(alpha: 0.3)),
           const SizedBox(height: 16),
-          const Text('Nenhuma tarefa encontrada',
+          Text('Nenhuma tarefa encontrada',
               style: AppTheme.sectionTitle),
           const SizedBox(height: 8),
-          const Text('Tente outro termo de busca',
+          Text('Tente outro termo de busca',
               style: AppTheme.caption),
         ],
       ),
@@ -1024,13 +1024,13 @@ class _TodoScreenState extends State<TodoScreen> {
             hintText: 'Buscar por tarefa ou categoria',
             hintStyle: TextStyle(
                 color: AppTheme.mediumBrown.withValues(alpha: 0.5)),
-            prefixIcon: const Icon(Icons.search,
+            prefixIcon: Icon(Icons.search,
                 color: AppTheme.mediumBrown),
             suffixIcon: _searchController.text.isEmpty
                 ? null
                 : IconButton(
                     tooltip: 'Limpar',
-                    icon: const Icon(Icons.close,
+                    icon: Icon(Icons.close,
                         color: AppTheme.mediumBrown),
                     onPressed: () =>
                         setState(_searchController.clear),
@@ -1063,7 +1063,7 @@ class _TodoScreenState extends State<TodoScreen> {
                   size: 48, color: AppTheme.primaryOrange),
             ),
             const SizedBox(height: 24),
-            const Text('Faça login para ver seus afazeres',
+            Text('Faça login para ver seus afazeres',
                 style: AppTheme.headingMedium,
                 textAlign: TextAlign.center),
             const SizedBox(height: 8),
@@ -1089,9 +1089,9 @@ class _TodoScreenState extends State<TodoScreen> {
               color:
                   AppTheme.primaryOrange.withValues(alpha: 0.3)),
           const SizedBox(height: 16),
-          const Text('All clear!', style: AppTheme.sectionTitle),
+          Text('All clear!', style: AppTheme.sectionTitle),
           const SizedBox(height: 8),
-          const Text('Tap + to add a new task',
+          Text('Tap + to add a new task',
               style: AppTheme.caption),
         ],
       ),
@@ -1348,10 +1348,10 @@ class _TodoScreenState extends State<TodoScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Ordem dos grupos',
+                  Text('Ordem dos grupos',
                       style: AppTheme.sectionTitle),
                   const SizedBox(height: 4),
-                  const Text('Arraste para reordenar',
+                  Text('Arraste para reordenar',
                       style: AppTheme.caption),
                   const SizedBox(height: 8),
                   Flexible(
@@ -1383,7 +1383,7 @@ class _TodoScreenState extends State<TodoScreen> {
                             ),
                             title: Text(
                               nameFor(order[i]),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppTheme.darkBrown,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -2373,7 +2373,7 @@ class _TodoCardBody extends StatelessWidget {
         Row(
           children: [
             Flexible(child: _PlacePill(name: card.from)),
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 6),
               child: Icon(Icons.arrow_forward,
                   size: 16, color: AppTheme.mediumBrown),
@@ -2655,7 +2655,7 @@ class _PlacePill extends StatelessWidget {
               name.isEmpty ? '?' : name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: AppTheme.darkBrown,
@@ -2697,7 +2697,7 @@ class _EditTodoScreen extends StatefulWidget {
 }
 
 class _EditTodoScreenState extends State<_EditTodoScreen> {
-  static const _baseStyle = TextStyle(
+  static TextStyle get _baseStyle => TextStyle(
     fontSize: 16,
     color: AppTheme.darkBrown,
     fontWeight: FontWeight.w500,
@@ -3090,7 +3090,7 @@ class _EditTodoScreenState extends State<_EditTodoScreen> {
                 const SizedBox(width: 12),
                 Expanded(child: Text(kind.label)),
                 if (kind == _kind)
-                  const Icon(Icons.check,
+                  Icon(Icons.check,
                       color: AppTheme.mediumBrown, size: 18),
               ],
             ),
@@ -3110,12 +3110,12 @@ class _EditTodoScreenState extends State<_EditTodoScreen> {
             const SizedBox(width: 6),
             Text(
               _kind.label,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppTheme.darkBrown,
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const Icon(Icons.arrow_drop_down, color: AppTheme.mediumBrown),
+            Icon(Icons.arrow_drop_down, color: AppTheme.mediumBrown),
           ],
         ),
       ),
@@ -3128,7 +3128,7 @@ class _EditTodoScreenState extends State<_EditTodoScreen> {
         Expanded(child: _buildPlaceField(_fromController, 'De')),
         IconButton(
           tooltip: 'Inverter',
-          icon: const Icon(Icons.swap_horiz, color: AppTheme.mediumBrown),
+          icon: Icon(Icons.swap_horiz, color: AppTheme.mediumBrown),
           onPressed: () => setState(() {
             final from = _fromController.text;
             _fromController.text = _toController.text;
@@ -3322,13 +3322,13 @@ class _MetaButton extends StatelessWidget {
               Icon(icon, size: 18, color: AppTheme.primaryOrange),
               const SizedBox(width: 6),
               Text(label,
-                  style: const TextStyle(
+                  style: TextStyle(
                       color: AppTheme.darkBrown,
                       fontWeight: FontWeight.w500)),
               if (onClear != null)
                 GestureDetector(
                   onTap: onClear,
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.only(left: 4),
                     child: Icon(Icons.close,
                         size: 16, color: AppTheme.mediumBrown),

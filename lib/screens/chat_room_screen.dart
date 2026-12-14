@@ -225,7 +225,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               : 'Não foi possível enviar ${failed.length} de '
                     '${picked.length} arquivos',
         ),
-        backgroundColor: AppTheme.darkBrown,
+        backgroundColor: AppTheme.snackBar,
       ),
     );
   }
@@ -246,7 +246,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         content: Text(
           sent == 1 ? 'Arquivo enviado' : '$sent arquivos enviados',
         ),
-        backgroundColor: AppTheme.darkBrown,
+        backgroundColor: AppTheme.snackBar,
       ),
     );
   }
@@ -264,7 +264,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Não foi possível enviar: $e'),
-            backgroundColor: AppTheme.darkBrown,
+            backgroundColor: AppTheme.snackBar,
           ),
         );
       }
@@ -316,7 +316,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
           ),
           IconButton(
             tooltip: 'Enviar arquivos de Arquivos',
-            icon: const Icon(Icons.folder_outlined, color: AppTheme.darkBrown),
+            icon: Icon(Icons.folder_outlined, color: AppTheme.darkBrown),
             onPressed: _sendFromFiles,
           ),
           PopupMenuButton<ChatWindow>(
@@ -333,7 +333,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             ),
             onSelected: _setWindow,
             itemBuilder: (context) => [
-              const PopupMenuItem<ChatWindow>(
+              PopupMenuItem<ChatWindow>(
                 enabled: false,
                 height: 34,
                 child: Text('Mostrar mensagens de', style: AppTheme.caption),
@@ -384,7 +384,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.visibility_off_outlined,
             size: 16,
             color: AppTheme.mediumBrown,
@@ -892,7 +892,7 @@ class _AttachmentTileState extends State<_AttachmentTile> {
   void _toast(String text) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text), backgroundColor: AppTheme.darkBrown),
+      SnackBar(content: Text(text), backgroundColor: AppTheme.snackBar),
     );
   }
 

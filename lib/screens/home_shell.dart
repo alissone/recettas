@@ -45,9 +45,11 @@ class HomeShellState extends State<HomeShell> {
   String? _bannerTitle;
   String _bannerBody = '';
   IconData _bannerIcon = Icons.info_outline;
-  Color _bannerBgColor = Colors.white;
-  Color _bannerTitleColor = AppTheme.darkBrown;
-  Color _bannerBodyColor = AppTheme.mediumBrown;
+  // Null = the current theme's surface/text colors, resolved at paint
+  // time so a banner follows a light/dark switch.
+  Color? _bannerBgColor;
+  Color? _bannerTitleColor;
+  Color? _bannerBodyColor;
   Color _bannerIconColor = AppTheme.primaryOrange;
   VoidCallback? _bannerTap;
   Timer? _bannerTimer;
@@ -133,9 +135,9 @@ class HomeShellState extends State<HomeShell> {
     required String title,
     String body = '',
     IconData icon = Icons.info_outline,
-    Color backgroundColor = Colors.white,
-    Color titleColor = AppTheme.darkBrown,
-    Color bodyColor = AppTheme.mediumBrown,
+    Color? backgroundColor,
+    Color? titleColor,
+    Color? bodyColor,
     Color iconColor = AppTheme.primaryOrange,
     Duration duration = const Duration(seconds: 4),
     VoidCallback? onTap,
@@ -267,7 +269,7 @@ class HomeShellState extends State<HomeShell> {
             elevation: 6,
             borderRadius:
                 BorderRadius.circular(AppTheme.radiusMedium),
-            color: _bannerBgColor,
+            color: _bannerBgColor ?? AppTheme.white,
             child: InkWell(
               // Null for the plain notices; a chat banner opens the
               // conversation it announced.
@@ -301,7 +303,7 @@ class HomeShellState extends State<HomeShell> {
                             style: TextStyle(
                               fontWeight: FontWeight.w600,
                               fontSize: 14,
-                              color: _bannerTitleColor,
+                              color: _bannerTitleColor ?? AppTheme.darkBrown,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -312,7 +314,7 @@ class HomeShellState extends State<HomeShell> {
                               _bannerBody,
                               style: TextStyle(
                                   fontSize: 13,
-                                  color: _bannerBodyColor),
+                                  color: _bannerBodyColor ?? AppTheme.mediumBrown),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -327,7 +329,7 @@ class HomeShellState extends State<HomeShell> {
                       child: Padding(
                         padding: const EdgeInsets.all(4),
                         child: Icon(Icons.close,
-                            size: 18, color: _bannerBodyColor),
+                            size: 18, color: _bannerBodyColor ?? AppTheme.mediumBrown),
                       ),
                     ),
                   ],

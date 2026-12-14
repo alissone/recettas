@@ -267,7 +267,7 @@ class _TodoCalendarViewState extends State<TodoCalendarView> {
               selectedForegroundColor: Colors.white,
               foregroundColor: AppTheme.darkBrown,
               backgroundColor: AppTheme.white,
-              side: const BorderSide(color: AppTheme.lightPeach),
+              side: BorderSide(color: AppTheme.lightPeach),
             ),
             onSelectionChanged: (s) => _setMode(s.first),
           ),
@@ -277,7 +277,7 @@ class _TodoCalendarViewState extends State<TodoCalendarView> {
           child: Row(
             children: [
               IconButton(
-                icon: const Icon(Icons.chevron_left, color: AppTheme.darkBrown),
+                icon: Icon(Icons.chevron_left, color: AppTheme.darkBrown),
                 onPressed: () => _shift(-1),
               ),
               Expanded(
@@ -303,7 +303,7 @@ class _TodoCalendarViewState extends State<TodoCalendarView> {
                   ),
                 ),
               IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.chevron_right,
                   color: AppTheme.darkBrown,
                 ),
@@ -397,7 +397,7 @@ class _TodoCalendarViewState extends State<TodoCalendarView> {
         leading: t.isArchived
             ? IconButton(
                 tooltip: 'Restaurar',
-                icon: const Icon(
+                icon: Icon(
                   Icons.unarchive_outlined,
                   color: AppTheme.mediumBrown,
                 ),
@@ -523,7 +523,7 @@ class _TodoCalendarViewState extends State<TodoCalendarView> {
                               _shortTitle(t),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 color: AppTheme.darkBrown,
                               ),

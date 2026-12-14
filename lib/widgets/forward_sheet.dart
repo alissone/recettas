@@ -103,7 +103,7 @@ Future<void> forwardMessage(
         controller: scroll,
         padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
             child: Text('Encaminhar para', style: AppTheme.sectionTitle),
           ),
@@ -163,6 +163,6 @@ Future<void> forwardMessage(
 
 void _snack(BuildContext context, String message) {
   ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(message), backgroundColor: AppTheme.darkBrown),
+    SnackBar(content: Text(message), backgroundColor: AppTheme.snackBar),
   );
 }

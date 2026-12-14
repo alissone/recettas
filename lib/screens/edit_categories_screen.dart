@@ -62,7 +62,7 @@ class _EditCategoriesScreenState extends State<EditCategoriesScreen> {
           borderRadius:
               BorderRadius.circular(AppTheme.radiusLarge),
         ),
-        title: const Text('Delete Category',
+        title: Text('Delete Category',
             style: AppTheme.sectionTitle),
         content: Text(
           'Delete "${cat.name}"? ${_store.deleteNote}',
@@ -137,10 +137,10 @@ class _EditCategoriesScreenState extends State<EditCategoriesScreen> {
               color:
                   AppTheme.primaryOrange.withValues(alpha: 0.3)),
           const SizedBox(height: 16),
-          const Text('No categories yet',
+          Text('No categories yet',
               style: AppTheme.sectionTitle),
           const SizedBox(height: 8),
-          const Text('Tap + to create one',
+          Text('Tap + to create one',
               style: AppTheme.caption),
         ],
       ),

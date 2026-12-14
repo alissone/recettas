@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../app_theme.dart';
 import '../utils/build_info.dart';
 import '../services/supabase_service.dart';
+import '../services/theme_controller.dart';
 import 'accelerometer_screen.dart';
 import 'bible_screen.dart';
 import 'currency_converter_screen.dart';
@@ -88,7 +89,7 @@ class _MoreScreenState extends State<MoreScreen> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Expanded(
+                Expanded(
                   child: Text('Mais', style: AppTheme.headingLarge),
                 ),
                 const _BuildStamp(),
@@ -101,6 +102,8 @@ class _MoreScreenState extends State<MoreScreen> {
             ),
             const SizedBox(height: 20),
             _buildProfileCard(),
+            const SizedBox(height: 12),
+            const _AppearanceCard(),
             const SizedBox(height: 24),
             _buildUtilityTile(
               icon: Icons.alternate_email,
@@ -291,7 +294,7 @@ class _MoreScreenState extends State<MoreScreen> {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: AppTheme.mediumBrown),
+            Icon(Icons.chevron_right, color: AppTheme.mediumBrown),
           ],
         ),
       ),
@@ -339,11 +342,83 @@ class _MoreScreenState extends State<MoreScreen> {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: AppTheme.mediumBrown),
+                Icon(Icons.chevron_right, color: AppTheme.mediumBrown),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Light / dark / follow the phone. Saved on this device only.
+class _AppearanceCard extends StatelessWidget {
+  const _AppearanceCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = ThemeController.instance;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+      decoration: BoxDecoration(
+        color: AppTheme.white,
+        borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
+        boxShadow: AppTheme.softShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                AppTheme.isDark
+                    ? Icons.dark_mode_outlined
+                    : Icons.light_mode_outlined,
+                color: AppTheme.primaryOrange,
+                size: 22,
+              ),
+              const SizedBox(width: 12),
+              Text('Aparência', style: AppTheme.valueBold),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) => SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<ThemeMode>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(
+                    value: ThemeMode.light,
+                    label: Text('Claro'),
+                    icon: Icon(Icons.light_mode_outlined, size: 18),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.dark,
+                    label: Text('Escuro'),
+                    icon: Icon(Icons.dark_mode_outlined, size: 18),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.system,
+                    label: Text('Sistema'),
+                    icon: Icon(Icons.brightness_auto_outlined, size: 18),
+                  ),
+                ],
+                selected: {controller.mode},
+                onSelectionChanged: (s) => controller.setMode(s.first),
+                style: SegmentedButton.styleFrom(
+                  foregroundColor: AppTheme.mediumBrown,
+                  selectedForegroundColor: Colors.white,
+                  selectedBackgroundColor: AppTheme.primaryOrange,
+                  side: BorderSide(color: AppTheme.borderBrown),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

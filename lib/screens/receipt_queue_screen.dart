@@ -118,7 +118,7 @@ class _ReceiptQueueScreenState extends State<ReceiptQueueScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(message),
       backgroundColor:
-          success ? Colors.green.shade600 : AppTheme.darkBrown,
+          success ? Colors.green.shade600 : AppTheme.snackBar,
     ));
   }
 
@@ -209,7 +209,7 @@ class _ReceiptQueueScreenState extends State<ReceiptQueueScreen> {
           ),
           IconButton(
             tooltip: 'Editar endereço',
-            icon: const Icon(Icons.edit_outlined,
+            icon: Icon(Icons.edit_outlined,
                 size: 18, color: AppTheme.mediumBrown),
             onPressed: _editServerUrl,
           ),
@@ -227,9 +227,9 @@ class _ReceiptQueueScreenState extends State<ReceiptQueueScreen> {
               size: 64,
               color: AppTheme.primaryOrange.withValues(alpha: 0.3)),
           const SizedBox(height: 16),
-          const Text('Fila vazia', style: AppTheme.sectionTitle),
+          Text('Fila vazia', style: AppTheme.sectionTitle),
           const SizedBox(height: 8),
-          const Text('Fotografe um cupom na aba Compras',
+          Text('Fotografe um cupom na aba Compras',
               style: AppTheme.caption),
         ],
       ),
@@ -384,7 +384,7 @@ class _ServerUrlDialogState extends State<_ServerUrlDialog> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
       ),
-      title: const Text('Servidor LLM', style: AppTheme.sectionTitle),
+      title: Text('Servidor LLM', style: AppTheme.sectionTitle),
       content: TextField(
         controller: _controller,
         keyboardType: TextInputType.url,

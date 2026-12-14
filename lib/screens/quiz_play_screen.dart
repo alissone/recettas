@@ -107,8 +107,8 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: AppTheme.creamBackground,
-        title: const Text('Sair do quiz?', style: AppTheme.sectionTitle),
-        content: const Text(
+        title: Text('Sair do quiz?', style: AppTheme.sectionTitle),
+        content: Text(
           'Esta tentativa não será salva.',
           style: AppTheme.bodyText,
         ),
@@ -360,7 +360,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
                 const SizedBox(height: 14),
                 Text(
                   q.prompt,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                     color: AppTheme.darkBrown,
@@ -444,7 +444,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
                           option.text,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15.5,
                             color: AppTheme.darkBrown,
                             height: 1.4,
@@ -670,7 +670,7 @@ class QuizResultScreen extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(height: 24),
-                  const Text('Revisão', style: AppTheme.sectionTitle),
+                  Text('Revisão', style: AppTheme.sectionTitle),
                   const SizedBox(height: 10),
                   for (var i = 0; i < total; i++) _reviewRow(i),
                   const SizedBox(height: 16),
@@ -761,7 +761,7 @@ class QuizResultScreen extends StatelessWidget {
             '${i + 1}. ${q.prompt}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
               color: AppTheme.darkBrown,
@@ -802,7 +802,7 @@ class QuizResultScreen extends StatelessWidget {
               children: [
                 Text(
                   option.text,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
                     color: AppTheme.darkBrown,
@@ -811,7 +811,7 @@ class QuizResultScreen extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   option.explanation,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     height: 1.4,
                     color: AppTheme.lightBrown,

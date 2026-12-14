@@ -217,7 +217,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(20),
             children: [
-              const Text('Eu', style: AppTheme.headingLarge),
+              Text('Eu', style: AppTheme.headingLarge),
               const SizedBox(height: 4),
               Text(
                 'Nutrição, academia e rotina',
@@ -310,9 +310,9 @@ class _HabitsScreenState extends State<HabitsScreen> {
                       color: AppTheme.primaryOrange, size: 22),
                 ),
                 const SizedBox(width: 14),
-                const Expanded(
+                Expanded(
                     child: Text('Sono', style: AppTheme.sectionTitle)),
-                const Icon(Icons.chevron_right,
+                Icon(Icons.chevron_right,
                     color: AppTheme.mediumBrown),
               ],
             ),
@@ -444,7 +444,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
                     Expanded(
                         child:
                             Text(title, style: AppTheme.sectionTitle)),
-                    const Icon(Icons.chevron_right,
+                    Icon(Icons.chevron_right,
                         color: AppTheme.mediumBrown),
                   ],
                 ),

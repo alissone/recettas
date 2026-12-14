@@ -261,7 +261,7 @@ class _BotComposerState extends State<BotComposer>
   void _snack(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: AppTheme.darkBrown),
+      SnackBar(content: Text(message), backgroundColor: AppTheme.snackBar),
     );
   }
 
@@ -301,7 +301,7 @@ class _BotComposerState extends State<BotComposer>
               child: IconButton(
                 tooltip: 'Esconder teclado',
                 padding: EdgeInsets.zero,
-                icon: const Icon(
+                icon: Icon(
                   Icons.keyboard_hide_outlined,
                   color: AppTheme.mediumBrown,
                 ),
@@ -347,7 +347,7 @@ class _BotComposerState extends State<BotComposer>
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(24),
-          borderSide: const BorderSide(color: AppTheme.lightPeach),
+          borderSide: BorderSide(color: AppTheme.lightPeach),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(24),
@@ -413,7 +413,7 @@ class _BotComposerState extends State<BotComposer>
         children: [
           IconButton(
             tooltip: 'Apagar',
-            icon: const Icon(Icons.delete_outline, color: AppTheme.mediumBrown),
+            icon: Icon(Icons.delete_outline, color: AppTheme.mediumBrown),
             onPressed: _cancel,
           ),
           _timer(),
@@ -473,7 +473,7 @@ class _BotComposerState extends State<BotComposer>
                       color: AppTheme.mediumBrown,
                     ),
                     const SizedBox(height: 4),
-                    const Icon(
+                    Icon(
                       Icons.keyboard_arrow_up,
                       size: 18,
                       color: AppTheme.mediumBrown,

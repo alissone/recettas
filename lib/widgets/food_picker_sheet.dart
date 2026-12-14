@@ -124,7 +124,7 @@ class _FoodPickerSheetState extends State<_FoodPickerSheet> {
             decoration: InputDecoration(
               hintText: 'Buscar alimento',
               prefixIcon:
-                  const Icon(Icons.search, color: AppTheme.mediumBrown),
+                  Icon(Icons.search, color: AppTheme.mediumBrown),
               filled: true,
               fillColor: AppTheme.white,
               border: OutlineInputBorder(

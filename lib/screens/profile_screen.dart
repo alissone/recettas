@@ -385,7 +385,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.red.shade50,
+        color: AppTheme.pale(Colors.red.shade50, Colors.red),
         borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
         border: Border.all(color: Colors.red.shade200),
       ),

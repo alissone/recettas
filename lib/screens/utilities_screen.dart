@@ -312,7 +312,7 @@ class _UtilitiesScreenState extends State<UtilitiesScreen> {
             child: ChoiceChip(
               avatar: Icon(kind.icon,
                   size: 18,
-                  color: _kind == kind ? AppTheme.white : kind.color),
+                  color: _kind == kind ? Colors.white : kind.color),
               label: Text(kind.label),
               selected: _kind == kind,
               onSelected: (_) => _setKind(kind),
@@ -321,7 +321,7 @@ class _UtilitiesScreenState extends State<UtilitiesScreen> {
               showCheckmark: false,
               side: BorderSide.none,
               labelStyle: TextStyle(
-                color: _kind == kind ? AppTheme.white : AppTheme.mediumBrown,
+                color: _kind == kind ? Colors.white : AppTheme.mediumBrown,
                 fontWeight: FontWeight.w600,
               ),
               shape: RoundedRectangleBorder(
@@ -628,7 +628,7 @@ class _UtilitiesScreenState extends State<UtilitiesScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Leituras', style: AppTheme.sectionTitle),
+          Text('Leituras', style: AppTheme.sectionTitle),
           const SizedBox(height: 8),
           for (final reading in shown)
             Builder(builder: (context) {
@@ -648,7 +648,7 @@ class _UtilitiesScreenState extends State<UtilitiesScreen> {
                   style: AppTheme.caption,
                 ),
                 trailing: IconButton(
-                  icon: const Icon(Icons.delete_outline,
+                  icon: Icon(Icons.delete_outline,
                       color: AppTheme.mediumBrown),
                   tooltip: 'Excluir',
                   onPressed: () => _deleteReading(reading),

@@ -608,7 +608,7 @@ class _RecipeEditorScreenState extends State<RecipeEditorScreen> {
                 size: 18, color: AppTheme.primaryOrange),
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Text('Ingredientes', style: AppTheme.sectionTitle),
           ),
           Text(
@@ -649,7 +649,7 @@ class _RecipeEditorScreenState extends State<RecipeEditorScreen> {
         ),
       ),
       if (_ingredients.isNotEmpty) ...[
-        const Divider(height: 28, color: AppTheme.lightPeach),
+        Divider(height: 28, color: AppTheme.lightPeach),
         TextField(
           controller: _yieldController,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),

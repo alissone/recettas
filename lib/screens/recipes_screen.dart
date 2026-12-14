@@ -133,7 +133,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
                     color: AppTheme.darkBrown,
                     onPressed: () => Navigator.pop(context),
                   ),
-                  const Text('Receitas', style: AppTheme.headingLarge),
+                  Text('Receitas', style: AppTheme.headingLarge),
                 ],
               ),
             ),
@@ -189,7 +189,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
                 size: 64,
                 color: AppTheme.primaryOrange.withValues(alpha: 0.4)),
             const SizedBox(height: 16),
-            const Text('Não deu para carregar as receitas',
+            Text('Não deu para carregar as receitas',
                 style: AppTheme.sectionTitle),
             const SizedBox(height: 8),
             Text(
@@ -232,7 +232,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
                 size: 64,
                 color: AppTheme.primaryOrange.withValues(alpha: 0.3)),
             const SizedBox(height: 16),
-            const Text('Nenhuma receita ainda',
+            Text('Nenhuma receita ainda',
                 style: AppTheme.sectionTitle),
             const SizedBox(height: 8),
             Text(
@@ -340,7 +340,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
       ),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
           color: AppTheme.mediumBrown,
@@ -376,7 +376,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
           ],
         ),
       ),
-      child: const Center(
+      child: Center(
         child: Icon(Icons.restaurant_menu,
             size: 48, color: AppTheme.mediumBrown),
       ),

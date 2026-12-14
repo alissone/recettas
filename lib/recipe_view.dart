@@ -72,7 +72,7 @@ class _RecipeViewState extends State<RecipeView> {
                               BorderRadius.circular(AppTheme.radiusSmall),
                           boxShadow: AppTheme.softShadow,
                         ),
-                        child: const Icon(Icons.arrow_back,
+                        child: Icon(Icons.arrow_back,
                             color: AppTheme.darkBrown, size: 24),
                       ),
                     ),
@@ -88,7 +88,7 @@ class _RecipeViewState extends State<RecipeView> {
                               BorderRadius.circular(AppTheme.radiusSmall),
                           boxShadow: AppTheme.softShadow,
                         ),
-                        child: const Icon(Icons.edit_outlined,
+                        child: Icon(Icons.edit_outlined,
                             color: AppTheme.darkBrown, size: 24),
                       ),
                     ),
@@ -130,7 +130,7 @@ class _RecipeViewState extends State<RecipeView> {
                               ],
                             ),
                           ),
-                          child: const Center(
+                          child: Center(
                             child: Icon(
                               Icons.image_outlined,
                               size: 60,
@@ -380,7 +380,7 @@ class _RecipeViewState extends State<RecipeView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Divider(color: AppTheme.lightPeach, thickness: 1),
+                  Divider(color: AppTheme.lightPeach, thickness: 1),
                   const SizedBox(height: 16),
                   child,
                 ],

@@ -243,7 +243,7 @@ class _QuizTile extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.chevron_right,
                     size: 20,
                     color: AppTheme.mediumBrown,
@@ -493,7 +493,7 @@ class _QuizDetailScreenState extends State<QuizDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Sua evolução', style: AppTheme.sectionTitle),
+              Text('Sua evolução', style: AppTheme.sectionTitle),
               const SizedBox(height: 4),
               Text(
                 _attempts.isEmpty

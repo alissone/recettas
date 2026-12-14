@@ -234,7 +234,7 @@ class _SleepHistoryScreenState extends State<SleepHistoryScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Média de sono por noite',
+          Text('Média de sono por noite',
               style: AppTheme.sectionTitle),
           const SizedBox(height: 4),
           Text(

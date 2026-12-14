@@ -435,7 +435,7 @@ class _ShoppingForecastScreenState extends State<ShoppingForecastScreen> {
           tilePadding: const EdgeInsets.symmetric(horizontal: 4),
           title: Text('${ForecastStatus.umaVez.label} (${items.length})',
               style: AppTheme.sectionTitle),
-          subtitle: const Text('Sem dados para estimar quanto duram',
+          subtitle: Text('Sem dados para estimar quanto duram',
               style: AppTheme.caption),
           children: items.map(_productCard).toList(),
         ),

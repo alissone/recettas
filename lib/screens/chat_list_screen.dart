@@ -159,7 +159,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   void _snack(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: AppTheme.darkBrown),
+      SnackBar(content: Text(message), backgroundColor: AppTheme.snackBar),
     );
   }
 
@@ -230,7 +230,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   if (_isAuthenticated)
                     IconButton(
                       tooltip: 'Arquivos',
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.folder_outlined,
                         color: AppTheme.darkBrown,
                       ),
@@ -378,7 +378,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                           .copyWith(fontWeight: FontWeight.w500),
                     ),
                     const SizedBox(height: 6),
-                    const Icon(Icons.chevron_right,
+                    Icon(Icons.chevron_right,
                         size: 18, color: AppTheme.mediumBrown),
                   ],
                 ),
@@ -469,7 +469,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                               shape: BoxShape.circle,
                             ),
                           )
-                        : const Icon(
+                        : Icon(
                             Icons.chevron_right,
                             size: 18,
                             color: AppTheme.mediumBrown,
@@ -594,7 +594,7 @@ class _NewChatDialogState extends State<_NewChatDialog> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
       ),
-      title: const Text('Nova conversa', style: AppTheme.sectionTitle),
+      title: Text('Nova conversa', style: AppTheme.sectionTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

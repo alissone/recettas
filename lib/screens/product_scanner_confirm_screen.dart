@@ -210,7 +210,7 @@ class _ProductScannerConfirmScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(Icons.warning_amber_rounded,
                   size: 18, color: AppTheme.primaryOrange),

@@ -40,7 +40,7 @@ class _AgentConfirmDialogState extends State<AgentConfirmDialog> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
       ),
-      title: const Text('Confirmar o que entendi?',
+      title: Text('Confirmar o que entendi?',
           style: AppTheme.sectionTitle),
       content: SizedBox(
         width: double.maxFinite,

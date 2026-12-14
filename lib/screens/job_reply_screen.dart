@@ -206,7 +206,7 @@ class _JobReplyScreenState extends State<JobReplyScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
               _buildForm(),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(4, 20, 4, 8),
                 child: Text('Respostas', style: AppTheme.sectionTitle),
               ),
@@ -261,9 +261,9 @@ class _JobReplyScreenState extends State<JobReplyScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Nova mensagem', style: AppTheme.sectionTitle),
+          Text('Nova mensagem', style: AppTheme.sectionTitle),
           const SizedBox(height: 4),
-          const Text(
+          Text(
               'O assistente (o modelo escolhido no chat do assistente) responde pelo transcriber no PC, que precisa estar ligado.',
               style: AppTheme.caption),
           const SizedBox(height: 12),
@@ -353,7 +353,7 @@ class _JobReplyScreenState extends State<JobReplyScreen> {
       ];
     }
     if (_items.isEmpty) {
-      return const [
+      return [
         Padding(
           padding: EdgeInsets.all(32),
           child: Text(

@@ -113,7 +113,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(message),
-      backgroundColor: AppTheme.darkBrown,
+      backgroundColor: AppTheme.snackBar,
     ));
   }
 
@@ -172,9 +172,9 @@ class _PeopleScreenState extends State<PeopleScreen> {
                 size: 64,
                 color: AppTheme.primaryOrange.withValues(alpha: 0.3)),
             const SizedBox(height: 16),
-            const Text('Ninguém ainda', style: AppTheme.sectionTitle),
+            Text('Ninguém ainda', style: AppTheme.sectionTitle),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Toque em + para adicionar alguém pelo e-mail e dar um '
               'apelido.\nEscreva @apelido numa tarefa para marcar a '
               'pessoa — a tarefa aparece na lista dela também.',

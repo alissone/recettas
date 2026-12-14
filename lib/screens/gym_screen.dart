@@ -349,7 +349,7 @@ class _GymScreenState extends State<GymScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Volume diário', style: AppTheme.sectionTitle),
+          Text('Volume diário', style: AppTheme.sectionTitle),
           const SizedBox(height: 4),
           Text('Últimas 2 semanas',
               style: AppTheme.caption.copyWith(fontWeight: FontWeight.w600)),
@@ -619,7 +619,7 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
             },
             decoration: InputDecoration(
               hintText: 'Buscar',
-              prefixIcon: const Icon(Icons.search,
+              prefixIcon: Icon(Icons.search,
                   color: AppTheme.mediumBrown),
               filled: true,
               fillColor: AppTheme.white,
@@ -722,12 +722,12 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
           },
           selectedColor: AppTheme.primaryOrange,
           backgroundColor: AppTheme.white,
-          checkmarkColor: AppTheme.white,
+          checkmarkColor: Colors.white,
           elevation: 0,
           pressElevation: 0,
           shadowColor: Colors.transparent,
           labelStyle: TextStyle(
-            color: selected ? AppTheme.white : AppTheme.mediumBrown,
+            color: selected ? Colors.white : AppTheme.mediumBrown,
             fontWeight: FontWeight.w600,
             fontSize: 13,
           ),
@@ -1263,7 +1263,7 @@ class _GymEntrySheetState extends State<_GymEntrySheet> {
   }) {
     return Row(
       children: [
-        const Expanded(child: Text('Peso (kg)', style: AppTheme.bodyText)),
+        Expanded(child: Text('Peso (kg)', style: AppTheme.bodyText)),
         IconButton(
           onPressed: value > 0
               ? () => onChanged(math.max(0, value - _weightStep))

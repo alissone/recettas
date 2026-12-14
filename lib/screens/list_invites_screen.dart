@@ -95,7 +95,7 @@ class _ListInvitesScreenState extends State<ListInvitesScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(message),
       backgroundColor:
-          success ? Colors.green.shade600 : AppTheme.darkBrown,
+          success ? Colors.green.shade600 : AppTheme.snackBar,
     ));
   }
 
@@ -171,9 +171,9 @@ class _ListInvitesScreenState extends State<ListInvitesScreen> {
                 size: 64,
                 color: AppTheme.primaryOrange.withValues(alpha: 0.3)),
             const SizedBox(height: 16),
-            const Text('Nenhum convite', style: AppTheme.sectionTitle),
+            Text('Nenhum convite', style: AppTheme.sectionTitle),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Toque em + para convidar alguém por e-mail.\n'
               'Quem aceitar passa a ver e editar suas listas de '
               'Gastos e Compras.',
@@ -355,7 +355,7 @@ class _InviteDialogState extends State<_InviteDialog> {
         borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
       ),
       title:
-          const Text('Convidar por e-mail', style: AppTheme.sectionTitle),
+          Text('Convidar por e-mail', style: AppTheme.sectionTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

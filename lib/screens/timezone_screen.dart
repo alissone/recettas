@@ -127,7 +127,7 @@ class _TimezoneScreenState extends State<TimezoneScreen> {
               ],
             ),
           ),
-          const Text(':', style: AppTheme.headingMedium),
+          Text(':', style: AppTheme.headingMedium),
           SizedBox(
             width: 90,
             child: CupertinoPicker(

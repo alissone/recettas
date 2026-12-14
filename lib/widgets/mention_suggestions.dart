@@ -119,7 +119,7 @@ class _MentionSuggestionsState extends State<MentionSuggestions> {
     return ActionChip(
       avatar: Icon(icon, size: 18, color: AppTheme.primaryOrange),
       label: Text(label),
-      labelStyle: const TextStyle(
+      labelStyle: TextStyle(
         color: AppTheme.darkBrown,
         fontWeight: FontWeight.w600,
       ),

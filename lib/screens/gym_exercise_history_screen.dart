@@ -281,12 +281,12 @@ class _GymExerciseHistoryScreenState
           onSelected: (_) => _setRange(days),
           selectedColor: AppTheme.primaryOrange,
           backgroundColor: AppTheme.white,
-          checkmarkColor: AppTheme.white,
+          checkmarkColor: Colors.white,
           elevation: 0,
           pressElevation: 0,
           shadowColor: Colors.transparent,
           labelStyle: TextStyle(
-            color: selected ? AppTheme.white : AppTheme.mediumBrown,
+            color: selected ? Colors.white : AppTheme.mediumBrown,
             fontWeight: FontWeight.w600,
             fontSize: 13,
           ),
@@ -318,7 +318,7 @@ class _GymExerciseHistoryScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Dias treinados', style: AppTheme.sectionTitle),
+          Text('Dias treinados', style: AppTheme.sectionTitle),
           Row(
             children: [
               IconButton(
@@ -887,7 +887,7 @@ class _ExerciseCalendarPainter extends CustomPainter {
 
   static const _emptyFill = Color(0x66FFE4D6); // lightPeach, faded
   static const _rampStart = AppTheme.lightOrange;
-  static const _rampEnd = AppTheme.mediumBrown;
+  static Color get _rampEnd => AppTheme.mediumBrown;
 
   /// Fill for a day at [fraction] of the heaviest session on record.
   /// Bodyweight work has no volume at all, so trained days never fall

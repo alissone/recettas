@@ -316,10 +316,10 @@ class _FilesScreenState extends State<FilesScreen> {
                   size: 64,
                   color: AppTheme.primaryOrange.withValues(alpha: 0.3)),
               const SizedBox(height: 16),
-              const Text('Nenhum arquivo',
+              Text('Nenhum arquivo',
                   style: AppTheme.sectionTitle, textAlign: TextAlign.center),
               const SizedBox(height: 8),
-              const Text('Envie um arquivo para baixá-lo em outro dispositivo',
+              Text('Envie um arquivo para baixá-lo em outro dispositivo',
                   style: AppTheme.caption, textAlign: TextAlign.center),
             ],
           ),
@@ -555,7 +555,7 @@ class _FileCardState extends State<_FileCard> {
                 Text(file.name,
                     maxLines: widget.expanded ? 3 : 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontWeight: FontWeight.w600,
                         color: AppTheme.darkBrown)),
               if (!renaming) ...[
@@ -589,7 +589,7 @@ class _FileCardState extends State<_FileCard> {
       _infoRow('Tamanho', CloudFile.formatSize(file.sizeBytes)),
       _infoRow('Enviado em', _formatDateTime(file.createdAt)),
       const SizedBox(height: 12),
-      const Text('Histórico', style: AppTheme.sectionTitle),
+      Text('Histórico', style: AppTheme.sectionTitle),
       const SizedBox(height: 8),
       FutureBuilder<List<CloudFileEvent>>(
         future: _events,
@@ -606,7 +606,7 @@ class _FileCardState extends State<_FileCard> {
             );
           }
           if (events.isEmpty) {
-            return const Text('Sem registros', style: AppTheme.caption);
+            return Text('Sem registros', style: AppTheme.caption);
           }
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,

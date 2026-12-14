@@ -130,7 +130,7 @@ class _TimeCalculatorScreenState extends State<TimeCalculatorScreen> {
                     ),
                     child: Column(
                       children: [
-                        const Text('Resultado', style: AppTheme.caption),
+                        Text('Resultado', style: AppTheme.caption),
                         const SizedBox(height: 4),
                         Text(
                           _result,
@@ -165,12 +165,12 @@ class _TimeCalculatorScreenState extends State<TimeCalculatorScreen> {
     return Row(
       children: [
         _buildField(row, 0, 'hh'),
-        const Padding(
+        Padding(
           padding: EdgeInsets.symmetric(horizontal: 6),
           child: Text(':', style: AppTheme.headingMedium),
         ),
         _buildField(row, 1, 'mm'),
-        const Padding(
+        Padding(
           padding: EdgeInsets.symmetric(horizontal: 6),
           child: Text(':', style: AppTheme.headingMedium),
         ),

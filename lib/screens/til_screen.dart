@@ -440,7 +440,7 @@ class _TilScreenState extends State<TilScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Não foi possível criar a imagem: $e'),
-          backgroundColor: AppTheme.darkBrown,
+          backgroundColor: AppTheme.snackBar,
         ),
       );
     } finally {
@@ -688,7 +688,7 @@ class _TilScreenState extends State<TilScreen> {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.translate_rounded,
                     size: 18,
                     color: AppTheme.mediumBrown,
@@ -868,12 +868,12 @@ class _HistorySheetState extends State<_HistorySheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(16),
               child: Text('TILs anteriores', style: AppTheme.sectionTitle),
             ),
             if (_items.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(24),
                 child: Text('Nenhum ainda', style: AppTheme.caption),
               ),

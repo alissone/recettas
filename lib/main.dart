@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app_theme.dart';
 import 'screens/home_shell.dart' show HomeShell, homeShellKey;
@@ -11,6 +12,7 @@ import 'services/incoming_files_service.dart';
 import 'services/lists_repository.dart';
 import 'services/local_db.dart';
 import 'services/share_intake.dart';
+import 'services/theme_controller.dart';
 import 'services/todo_repository.dart';
 import 'services/voice_agent_notifier.dart';
 import 'services/voice_note_repository.dart';
@@ -24,6 +26,9 @@ void main() async {
     url: 'https://jixjuabvprbyupmaqtma.supabase.co',
     publishableKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImppeGp1YWJ2cHJieXVwbWFxdG1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE2NTE1MDgsImV4cCI6MjA5NzIyNzUwOH0.RSCK1BMUSA_6M3THDOVnJQzP9RpcPspCL75R7UcBnbk',
   );
+
+  // Before the first frame, so a dark-mode user never sees a light flash.
+  await ThemeController.instance.init();
 
   await TodoRepository.instance.init();
   // Gastos + Compras: same offline-first cache, own queue.
@@ -70,13 +75,26 @@ class RecettasApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    // Rebuilt when the light/dark choice changes; the rest of the tree
+    // is refreshed by ThemeController itself.
+    return ListenableBuilder(
+      listenable: ThemeController.instance,
+      builder: (context, _) => MaterialApp(
       scaffoldMessengerKey: kIsWeb ? null : ShareIntake.instance.messengerKey,
       navigatorKey: kIsWeb ? null : ShareIntake.instance.navigatorKey,
       title: 'Recettas',
       theme: AppTheme.themeData,
       home: HomeShell(key: homeShellKey),
       debugShowCheckedModeBanner: false,
+      // Status bar icons for screens without an AppBar (AppBars set
+      // their own from their background).
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: AppTheme.isDark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
+        child: child!,
+      ),
+      ),
     );
   }
 }

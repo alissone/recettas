@@ -100,7 +100,7 @@ class _VoiceNotesScreenState extends State<VoiceNotesScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(message),
-      backgroundColor: success ? Colors.green.shade600 : AppTheme.darkBrown,
+      backgroundColor: success ? Colors.green.shade600 : AppTheme.snackBar,
     ));
   }
 
@@ -166,7 +166,7 @@ class _VoiceNotesScreenState extends State<VoiceNotesScreen> {
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: AppTheme.creamBackground,
-        title: const Text('Excluir nota?', style: AppTheme.sectionTitle),
+        title: Text('Excluir nota?', style: AppTheme.sectionTitle),
         content: const Text('A transcrição e os resultados do assistente serão '
             'apagados. Gastos e itens já adicionados continuam nas listas.'),
         actions: [
@@ -248,9 +248,9 @@ class _VoiceNotesScreenState extends State<VoiceNotesScreen> {
           Icon(Icons.mic_none,
               size: 64, color: AppTheme.primaryOrange.withValues(alpha: 0.3)),
           const SizedBox(height: 16),
-          const Text('Nenhuma nota de voz', style: AppTheme.sectionTitle),
+          Text('Nenhuma nota de voz', style: AppTheme.sectionTitle),
           const SizedBox(height: 8),
-          const Text('Grave uma pelo botão de microfone em Afazeres',
+          Text('Grave uma pelo botão de microfone em Afazeres',
               style: AppTheme.caption),
         ],
       ),
@@ -553,7 +553,7 @@ class _VoiceNotesScreenState extends State<VoiceNotesScreen> {
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: AppTheme.creamBackground,
-        title: const Text('Refazer?', style: AppTheme.sectionTitle),
+        title: Text('Refazer?', style: AppTheme.sectionTitle),
         content: const Text('O que o assistente lançou por esta nota será '
             'desfeito e ele vai ler a nota de novo.'),
         actions: [
@@ -680,7 +680,7 @@ class _VoiceNotesScreenState extends State<VoiceNotesScreen> {
         context: context,
         builder: (_) => AlertDialog(
           backgroundColor: AppTheme.creamBackground,
-          title: const Text('Refazer gastos?', style: AppTheme.sectionTitle),
+          title: Text('Refazer gastos?', style: AppTheme.sectionTitle),
           content: Text(n == 1
               ? 'O gasto lançado por esta nota será substituído, inclusive '
                   'se você o editou em Gastos.'
@@ -749,7 +749,7 @@ class _VoiceNotesScreenState extends State<VoiceNotesScreen> {
     final expenses = note.expenses;
     if (expenses.isEmpty) {
       return _resultBox([
-        const Text('Nenhuma compra com valor encontrada na nota.',
+        Text('Nenhuma compra com valor encontrada na nota.',
             style: AppTheme.bodyText),
       ]);
     }
@@ -791,7 +791,7 @@ class _VoiceNotesScreenState extends State<VoiceNotesScreen> {
     final items = note.pantry;
     if (items.isEmpty) {
       return _resultBox([
-        const Text('Nenhum ingrediente encontrado na nota.',
+        Text('Nenhum ingrediente encontrado na nota.',
             style: AppTheme.bodyText),
       ]);
     }

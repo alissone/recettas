@@ -120,7 +120,7 @@ class _RelaysScreenState extends State<RelaysScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(message),
-      backgroundColor: AppTheme.darkBrown,
+      backgroundColor: AppTheme.snackBar,
     ));
   }
 
@@ -341,7 +341,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
       ),
-      title: const Text('Controlador', style: AppTheme.sectionTitle),
+      title: Text('Controlador', style: AppTheme.sectionTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -412,7 +412,7 @@ class _RenameDialogState extends State<_RenameDialog> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
       ),
-      title: const Text('Renomear', style: AppTheme.sectionTitle),
+      title: Text('Renomear', style: AppTheme.sectionTitle),
       content: TextField(
         controller: _controller,
         autofocus: true,

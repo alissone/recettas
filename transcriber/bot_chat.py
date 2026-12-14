@@ -39,7 +39,8 @@ BOT_MODEL = os.environ.get("BOT_MODEL") or agent.AGENT_MODEL
 # and locallm.py MODELS.
 CLAUDE = "claude"
 BOT_MODELS = ["qwen3.5-9b", "gemma4-12b", "qwen3.6-35b-a3b", "qwen3.8-27b",
-              "qwen3.8-flash-next", "qwen4-35b-a3b", "qwen4-35b-a3b-q8", CLAUDE]
+              "qwen3.8-flash-next", "qwen4-35b-a3b", "qwen4-35b-a3b-q8",
+              "qwen4-35b-a3b-umtp", "qwen4-35b-a3b-q8-umtp", CLAUDE]
 BOT_CTX = int(os.environ.get("BOT_CTX") or 16384)
 # "", "low", "medium", "high": thinking answers better but takes longer.
 BOT_THINK = os.environ.get("BOT_THINK") or ""

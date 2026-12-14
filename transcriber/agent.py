@@ -409,6 +409,8 @@ QWEN4_LOAD_SECONDS = int(os.environ.get("QWEN4_LOAD_SECONDS") or 600)
 LAUNCH: dict[str, dict] = {
     "qwen4-35b-a3b": {"load_seconds": QWEN4_LOAD_SECONDS},
     "qwen4-35b-a3b-q8": {"load_seconds": QWEN4_LOAD_SECONDS},
+    "qwen4-35b-a3b-umtp": {"load_seconds": QWEN4_LOAD_SECONDS},
+    "qwen4-35b-a3b-q8-umtp": {"load_seconds": QWEN4_LOAD_SECONDS},
     "qwen3.8-flash-next": {"script": "start-qwen3.8-flash-next-strata.ps1",
                            "strata": True, "load_seconds": STRATA_LOAD_SECONDS},
 }

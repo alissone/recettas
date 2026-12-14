@@ -282,6 +282,16 @@ class BotModel {
       'MoE sem censura · 8 bits, mais esperto; usa ~60 GB de RAM',
     ),
     BotModel(
+      'qwen4-35b-a3b-umtp',
+      'Qwen 4 35B-A3B (MTP sem censura)',
+      'Igual ao 4 bits, com a cabeça MTP original do modelo sem censura',
+    ),
+    BotModel(
+      'qwen4-35b-a3b-q8-umtp',
+      'Qwen 4 35B-A3B Q8 (MTP sem censura)',
+      'Igual ao Q8, com a cabeça MTP original do modelo sem censura',
+    ),
+    BotModel(
       'claude',
       'Claude',
       'Na nuvem (API da Anthropic) · o mais esperto, sem usar a GPU; '

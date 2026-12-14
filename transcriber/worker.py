@@ -206,14 +206,26 @@ def now_iso() -> str:
 # --- Transcription ---
 
 
+try:
+    # The PC-wide GPU lock (C:\dev\locallama\gpulock.py, on the path via agent.py): WhisperX
+    # waits for a local model to step aside, and the llmq queue steps aside between two requests.
+    from gpulock import gpu_lock
+except Exception:  # noqa: BLE001 - without it WhisperX just runs
+    from contextlib import nullcontext
+
+    def gpu_lock(label: str):
+        return nullcontext()
+
+
 def run_whisperx(audio: Path, out_dir: Path, language: str) -> str:
     """Run WhisperX on audio (blocking); return the transcript text."""
-    proc = subprocess.run(
-        ["cmd.exe", "/c", str(TRANSCRIBE_BAT), str(audio), str(out_dir),
-         WHISPER_MODEL, language],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-    )
+    with gpu_lock(f"Recettas WhisperX: {audio.name}"):
+        proc = subprocess.run(
+            ["cmd.exe", "/c", str(TRANSCRIBE_BAT), str(audio), str(out_dir),
+             WHISPER_MODEL, language],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+        )
     output = proc.stdout.decode("utf-8", errors="replace")
     if proc.returncode != 0:
         raise RuntimeError(f"WhisperX falhou ({proc.returncode}): {output[-ERROR_TAIL_CHARS:]}")

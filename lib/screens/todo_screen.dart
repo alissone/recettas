@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:math' show Random, pi;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
@@ -24,6 +24,7 @@ import '../widgets/daily_nags.dart';
 import '../widgets/mention_suggestions.dart';
 import '../widgets/swipe_action_card.dart';
 import '../widgets/todo_calendar_view.dart';
+import '../widgets/todo_widget_sheet.dart';
 import '../widgets/sync_indicator.dart';
 import '../widgets/voice_recorder_sheet.dart';
 import 'clipboard_screen.dart';
@@ -848,6 +849,7 @@ class _TodoScreenState extends State<TodoScreen> {
                 if (value == 'calendar') _toggleCalendarView();
                 if (value == 'stats') _openStats();
                 if (value == 'tips') _openTips();
+                if (value == 'widget') TodoWidgetSheet.show(context);
               },
               itemBuilder: (_) => [
                 PopupMenuItem(
@@ -932,6 +934,18 @@ class _TodoScreenState extends State<TodoScreen> {
                   ),
                 ),
                 const PopupMenuDivider(),
+                if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
+                  const PopupMenuItem(
+                    value: 'widget',
+                    child: Row(
+                      children: [
+                        Icon(Icons.widgets_outlined,
+                            color: AppTheme.primaryOrange, size: 20),
+                        SizedBox(width: 12),
+                        Text('Widget'),
+                      ],
+                    ),
+                  ),
                 const PopupMenuItem(
                   value: 'tips',
                   child: Row(

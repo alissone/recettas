@@ -1,0 +1,3 @@
+// FLUTTER_BUILD_NAME / FLUTTER_BUILD_NUMBER, so the widget's version
+// matches the app's (Info.plist).
+#include "../Flutter/Generated.xcconfig"

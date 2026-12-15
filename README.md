@@ -67,6 +67,16 @@ Android, iOS, Windows, macOS and Linux from a single codebase.
   lands while signed out until the session is back. It then uploads into
   Arquivos. The tradeoff: this catches files and images, but **not**
   shared plain text or URLs — those really do need an extension.
+- **"Tarefas" widget (iOS 17+)**: `ios/TodoWidget` is a WidgetKit
+  extension for the Home Screen (small/medium/large) and Lock Screen
+  (rectangular/inline/circular) showing the first open todos, "@today"
+  pins on top; "@daily" events only if "Mostrar eventos" is on. For the
+  same App Group reason it can't read the app's cache or session, so it
+  calls the `widget_todos` RPC itself (migration 060) with a per-account
+  code from Afazeres > ⋮ > Widget, pasted once into the widget's settings
+  (hold > Editar widget). The app asks it to refetch after every sync
+  (`lib/services/widget_service.dart` -> `ios/Runner/WidgetReloader.swift`);
+  otherwise it refreshes every ~15 minutes and at midnight.
 - **Receipt OCR pipeline**: a receipt photo is uploaded to the private
   `receipts` storage bucket and a row is inserted into `receipt_jobs`
   (`queued`). From the Receipt Queue screen, processing is triggered

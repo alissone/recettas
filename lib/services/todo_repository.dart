@@ -12,6 +12,7 @@ import '../models/todo_category.dart';
 import '../models/todo_daily.dart';
 import '../models/todo_tags.dart';
 import 'local_db.dart';
+import 'widget_service.dart';
 
 enum SyncState {
   /// Local cache matches the server.
@@ -504,6 +505,7 @@ class TodoRepository {
       if (drained) {
         await _pull();
         syncState.value = SyncState.synced;
+        WidgetService.reload();
       }
     } catch (_) {
       _scheduleRetry();

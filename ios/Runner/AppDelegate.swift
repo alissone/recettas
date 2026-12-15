@@ -14,5 +14,7 @@ import UIKit
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     IncomingFiles.shared.register(
       messenger: engineBridge.applicationRegistrar.messenger())
+    WidgetReloader.register(
+      messenger: engineBridge.applicationRegistrar.messenger())
   }
 }

@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../app_theme.dart';
+import '../models/bot_chat.dart';
 import '../models/chat.dart';
+import '../services/bot_chat_repository.dart';
 import '../services/chat_notifier.dart';
 import '../services/incoming_files_service.dart';
 import '../services/supabase_service.dart';
+import 'bot_chat_screen.dart';
 import 'chat_list_screen.dart';
 import 'chat_room_screen.dart';
 import 'files_screen.dart';
@@ -118,17 +121,28 @@ class HomeShellState extends State<HomeShell> {
       title: room.partnerLabel(myEmail),
       body: room.lastMessage ?? 'Nova mensagem',
       icon: Icons.chat_bubble_outline,
-      onTap: () => _openChat(room),
+      onTap: () => openChat(room),
     );
   }
 
-  void _openChat(ChatRoom room) {
+  /// Chat tab + that room (banner tap, or a link - see DeepLinkService).
+  void openChat(ChatRoom room) {
     dismissBanner();
     setState(() => _currentIndex = ChatListScreen.tabIndex);
     homeTabIndex.value = ChatListScreen.tabIndex;
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => ChatRoomScreen(room: room)),
     );
+  }
+
+  /// Chat tab + that assistant chat (a link - see DeepLinkService).
+  void openBotChat(BotChat chat) {
+    dismissBanner();
+    setState(() => _currentIndex = ChatListScreen.tabIndex);
+    homeTabIndex.value = ChatListScreen.tabIndex;
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => BotChatScreen(chat: chat)))
+        .then((_) => BotChatRepository.instance.refreshChats());
   }
 
   void showBanner({

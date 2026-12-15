@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<!--
+  "Abrir no Recettas" link of the Discord notifications (migration 061):
+    /abrir.html?chat=<room id>   or   /abrir.html?bot=<bot chat id>
+
+  Opens the chat in the installed app (recettas:// scheme, see
+  DeepLinkService) or else in the web build (/?chat=<id>):
+  - Android: an intent:// link, so Chrome itself falls back to the web.
+  - iPhone/iPad: tries the scheme; if the page is still showing after a
+    moment (no app), goes to the web. Universal links would need a paid
+    Apple developer account, a custom scheme does not.
+  - Computers: straight to the web.
+  "Sempre abrir na versão web" remembers the choice on this device.
+-->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Abrindo o Recettas…</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center;
+           justify-content: center; font-family: system-ui, sans-serif;
+           background: #fbf6ef; color: #4a3426; }
+    main { max-width: 340px; padding: 24px; text-align: center; }
+    h1 { font-size: 1.2rem; margin: 0 0 8px; }
+    p { margin: 0 0 20px; color: #7a5c48; }
+    a.btn { display: block; padding: 12px; margin: 10px 0; border-radius: 12px;
+            text-decoration: none; font-weight: 600; }
+    .app { background: #e07a2f; color: #fff; }
+    .web { background: #efe3d4; color: #4a3426; }
+    label { font-size: .9rem; color: #7a5c48; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #1f1814; color: #f1e6da; }
+      p, label { color: #c9b29f; }
+      .web { background: #3a2d25; color: #f1e6da; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1 id="title">Abrindo o Recettas…</h1>
+  <p id="hint">Se nada acontecer, escolha abaixo.</p>
+  <a class="btn app" id="app" href="#">Abrir no app</a>
+  <a class="btn web" id="web" href="/">Abrir na versão web</a>
+  <label><input type="checkbox" id="always"> Sempre abrir na versão web neste aparelho</label>
+</main>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var kind = q.has('chat') ? 'chat' : (q.has('bot') ? 'bot' : null);
+  var id = kind ? q.get(kind) : '';
+  if (!kind || !/^[0-9a-fA-F-]{36}$/.test(id)) {
+    document.getElementById('title').textContent = 'Link inválido';
+    document.getElementById('hint').textContent = '';
+    document.getElementById('app').style.display = 'none';
+    return;
+  }
+
+  var webUrl = '/?' + kind + '=' + id;
+  var appUrl = 'recettas://' + kind + '/' + id;
+  var ua = navigator.userAgent;
+  var android = /Android/i.test(ua);
+  var ios = /iPhone|iPad|iPod/i.test(ua) ||
+            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (android) {
+    appUrl = 'intent://' + kind + '/' + id +
+      '#Intent;scheme=recettas;package=com.example.recettas;' +
+      'S.browser_fallback_url=' + encodeURIComponent(location.origin + webUrl) + ';end';
+  }
+
+  var KEY = 'recettas_abrir_web';
+  var always = document.getElementById('always');
+  always.checked = localStorage.getItem(KEY) === '1';
+  always.addEventListener('change', function () {
+    if (always.checked) localStorage.setItem(KEY, '1');
+    else localStorage.removeItem(KEY);
+  });
+  document.getElementById('app').href = appUrl;
+  document.getElementById('web').href = webUrl;
+
+  if (always.checked || !(android || ios)) {
+    location.replace(webUrl);
+    return;
+  }
+
+  location.href = appUrl;
+  if (ios) {
+    // The app opening hides this page; still visible = no app.
+    var timer = setTimeout(function () {
+      if (!document.hidden) location.replace(webUrl);
+    }, 2000);
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) clearTimeout(timer);
+    });
+  }
+})();
+</script>
+</body>
+</html>

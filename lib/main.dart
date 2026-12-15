@@ -8,6 +8,7 @@ import 'app_theme.dart';
 import 'screens/home_shell.dart' show HomeShell, homeShellKey;
 import 'services/bot_chat_repository.dart';
 import 'services/chat_notifier.dart';
+import 'services/deep_link_service.dart';
 import 'services/incoming_files_service.dart';
 import 'services/lists_repository.dart';
 import 'services/local_db.dart';
@@ -66,6 +67,9 @@ void main() async {
   // A file shared into Recettas launches the app, so the queue has to be
   // picked up at startup and not only when Arquivos is opened.
   unawaited(IncomingFilesService.instance.init());
+
+  // "Abrir no Recettas" links from the Discord notifications (061).
+  unawaited(DeepLinkService.instance.init());
 
   runApp(const RecettasApp());
 }

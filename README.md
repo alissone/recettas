@@ -14,6 +14,13 @@ Android, iOS, Windows, macOS and Linux from a single codebase.
   queued for OCR extraction — also from the assistant chat, which takes
   photos (camera/gallery, read by a vision model on the PC) and can save a
   receipt's items through the same queue (migration 059).
+- **Chat notifications** — no APNs/FCM: a new chat message or assistant reply
+  is copied to the recipient's Discord webhook by a Postgres trigger (pg_net,
+  migration 061; rows in `public.discord_notify`, one webhook per user, seeded
+  from a git-ignored `scripts/discord_targets.local.sql`). Its link,
+  `https://recettas-chat.web.app/abrir.html?chat=<id>`, opens the app through
+  the `recettas://` scheme, or else the web build (`web/abrir.html`,
+  `DeepLinkService`).
 - **Receitas (Recipes)** — browse recipes (public, read-only).
 - **Hábitos (Habits)** — three trackers behind one summary tab:
   - *Nutrição*: log how much of a food you ate and see the day's nutrient

@@ -107,5 +107,22 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- recettas://chat/ID and recettas://bot/ID: the "Abrir no Recettas"
+	     link of the Discord notifications, via web/abrir.html. A custom
+	     scheme needs no paid developer account (universal links would). -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>recettas</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>recettas</string>
+			</array>
+		</dict>
+	</array>
+	<!-- app_links handles the links, not Flutter's own router. -->
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
 </dict>
 </plist>

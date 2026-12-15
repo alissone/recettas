@@ -55,3 +55,6 @@ firmware/**/secrets.h
 
 # Rust tray app (rust/recettas-tray)
 /rust/*/target/
+
+# Secrets kept out of git (Discord webhook rows, etc.)
+*.local.sql

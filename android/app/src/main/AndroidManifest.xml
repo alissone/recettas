@@ -51,6 +51,17 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="*/*"/>
             </intent-filter>
+            <!-- recettas://chat/<id> and recettas://bot/<id>: the "Abrir no
+                 Recettas" link of the Discord notifications, via
+                 web/abrir.html (DeepLinkService). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="recettas"/>
+            </intent-filter>
+            <!-- app_links handles the links, not Flutter's own router. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
         </activity>
         <!-- Impeller (the default Android renderer since Flutter ~3.29) has a
              known bug where only the first of several simultaneously-playing

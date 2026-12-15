@@ -1,5 +1,5 @@
 {
-  "_doc": "Nomes padronizados dos gastos (Compras > Padronizar nomes, scripts/padronizar_gastos.py e os cupons lidos no PC). Cada produto tem padrões regex testados, em ordem, contra o nome em minúsculas, sem acento, sem a quantidade (2 / x2 / dois), sem as pessoas (Carol, Alisson, Alice) e sem a parcela (3/10): o primeiro produto com um padrão que casa dá o nome. A quantidade, a parcela e as pessoas voltam no fim: '2 pães Carol' -> 'Pão x2 (Carol)'. Ponha os mais específicos antes ('leite condensado' antes de 'leite'). Mesmo algoritmo em lib/services/purchase_normalizer.dart e scripts/purchase_names.py.",
+  "_doc": "Nomes padronizados dos gastos (Compras > Padronizar nomes, scripts/padronizar_gastos.py e os cupons lidos no PC). Cada produto tem padrões regex testados, em ordem, contra o nome em minúsculas, sem acento, sem a quantidade (2 / x2 / dois), sem as pessoas (Carol, Alisson, Alice) e sem a parcela (3/10): o primeiro produto com um padrão que casa dá o nome. A quantidade, a parcela e as pessoas voltam no fim: '2 pães Carol' -> 'Pão x2 (Carol)'. Ponha os mais específicos antes ('leite condensado' antes de 'leite'). Opcional: 'tamanho' é a embalagem padrão ('1l', '400g'): um peso/volume no nome que seja múltiplo dela vira quantidade ('leite 2l' -> 'Leite x2'), e 'se_peso' / 'se_volume' trocam de produto quando o nome traz a outra medida ('leite 400g' -> 'Leite em pó'). Mesmo algoritmo em lib/services/purchase_normalizer.dart e scripts/purchase_names.py.",
   "produtos": [
     {"nome": "Água mineral 20L", "padroes": ["^agua( mineral)? 20 ?l\\b"]},
     {"nome": "Água com gás", "padroes": ["^agua c(om)?\\.? gas"]},
@@ -88,9 +88,9 @@
     {"nome": "Ketchup", "padroes": ["^ketchup"]},
     {"nome": "Laranja", "padroes": ["^(comprar )?laranjas?$"]},
     {"nome": "Leite condensado", "padroes": ["^leite conden"]},
-    {"nome": "Leite em pó", "padroes": ["^leite em po", "^leite \\d+ ?g$"]},
+    {"nome": "Leite em pó", "padroes": ["^leite em po"], "tamanho": "400g", "se_volume": "Leite"},
     {"nome": "Leite de coco", "padroes": ["^leite de coco"]},
-    {"nome": "Leite", "padroes": ["^leite\\b"]},
+    {"nome": "Leite", "padroes": ["^leite\\b"], "tamanho": "1l", "se_peso": "Leite em pó"},
     {"nome": "Limão", "padroes": ["^limo?(a|e)s?$"]},
     {"nome": "Maçã", "padroes": ["^maca( nacional| uma)?$"]},
     {"nome": "Macarrão", "padroes": ["^macarrao\\b"]},

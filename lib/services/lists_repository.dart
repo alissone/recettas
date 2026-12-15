@@ -10,6 +10,7 @@ import '../models/list_invite.dart';
 import '../models/purchase.dart';
 import '../models/purchase_category.dart';
 import '../models/shopping_item.dart';
+import '../utils/installments.dart';
 import 'local_db.dart';
 import 'supabase_service.dart';
 import 'todo_repository.dart' show SyncState;
@@ -156,11 +157,32 @@ class ListsRepository {
     String? local,
     String? categoryId,
     String? ownerId,
+    void Function(int count)? onInstallments,
   }) async {
     final uid = _userId!;
+    final id = await _insertPurchase(
+      ownerId ?? uid, purchaseDate, item, valor, local, categoryId);
+    // "Sofá sala 1/10": the rest of the installments, one a month.
+    final db = await LocalDb.instance;
+    final names = await db.query('purchases',
+        columns: ['item'],
+        where: 'user_id = ? and item like ?',
+        whereArgs: [ownerId ?? uid, '%/%']);
+    final next = followingInstallments(
+        item, purchaseDate, [for (final r in names) r['item'] as String]);
+    for (final (title, date) in next) {
+      await _insertPurchase(
+          ownerId ?? uid, date, title, valor, local, categoryId);
+    }
+    if (next.isNotEmpty) onInstallments?.call(next.length);
+    return id;
+  }
+
+  Future<String> _insertPurchase(String userId, String purchaseDate,
+      String item, double valor, String? local, String? categoryId) async {
     final purchase = Purchase(
       id: _uuid.v4(),
-      userId: ownerId ?? uid,
+      userId: userId,
       purchaseDate: purchaseDate,
       item: item,
       valor: valor,

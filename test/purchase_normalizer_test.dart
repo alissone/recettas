@@ -32,6 +32,16 @@ void main() {
     expect(n.normalize('parcela academia 7/12'), 'Academia 7/12');
   });
 
+  test('milk: volume is liquid (1 L), weight is powder (400 g)', () {
+    expect(n.normalize('leite 1l'), 'Leite');
+    expect(n.normalize('leite 2l'), 'Leite x2');
+    expect(n.normalize('400g leite'), 'Leite em pó');
+    expect(n.normalize('leite ninho 800g'), 'Leite em pó x2');
+    expect(n.normalize('leite em po 800 g'), 'Leite em pó x2');
+    expect(n.normalize('2 leite 1l'), 'Leite x2');
+    expect(n.normalize('Leite condensado 395g'), 'Leite condensado');
+  });
+
   test('a weight is not a count', () {
     expect(n.normalize('1 kg de coxa de frango'), 'Coxa de frango');
     expect(n.normalize('800g sabão em pó'), 'Sabão em pó');

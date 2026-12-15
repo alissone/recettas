@@ -40,6 +40,12 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
   bool _isAdding = false;
   final _textController = TextEditingController();
   final _focusNode = FocusNode();
+
+  /// Item being renamed in place (tap its name); saved on Enter or when
+  /// the field loses focus.
+  String? _editingId;
+  final _editController = TextEditingController();
+  final _editFocus = FocusNode();
   StreamSubscription? _authSubscription;
 
   ListsRepository get _repo => ListsRepository.instance;
@@ -67,6 +73,8 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
     _authSubscription?.cancel();
     _textController.dispose();
     _focusNode.dispose();
+    _editController.dispose();
+    _editFocus.dispose();
     super.dispose();
   }
 
@@ -180,6 +188,29 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
     if (title.isNotEmpty) _addItem();
     _textController.clear();
     setState(() => _isAdding = false);
+  }
+
+  void _startEditing(ShoppingItem item) {
+    if (_editingId != null) _saveEdit();
+    _editController.text = item.item;
+    _editController.selection =
+        TextSelection.collapsed(offset: item.item.length);
+    setState(() => _editingId = item.id);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _editFocus.requestFocus();
+    });
+  }
+
+  /// Saves the name being edited; an empty or unchanged one is dropped.
+  Future<void> _saveEdit() async {
+    final id = _editingId;
+    if (id == null) return;
+    final text = _editController.text.trim();
+    setState(() => _editingId = null);
+    final old = _allItems.where((i) => i.id == id).firstOrNull;
+    if (old == null || text.isEmpty || text == old.item) return;
+    await _repo.updateShoppingItem(id, {'item': text});
+    _loadAll();
   }
 
   Future<void> _deleteItem(ShoppingItem item) async {
@@ -502,19 +533,43 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    item.item,
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: item.isPurchased
-                          ? AppTheme.mediumBrown
-                          : AppTheme.darkBrown,
-                      decoration: item.isPurchased
-                          ? TextDecoration.lineThrough
-                          : null,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
+                  child: _editingId == item.id
+                      ? TextField(
+                          controller: _editController,
+                          focusNode: _editFocus,
+                          textCapitalization: TextCapitalization.sentences,
+                          textInputAction: TextInputAction.done,
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: AppTheme.darkBrown,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          decoration: const InputDecoration(
+                            isDense: true,
+                            contentPadding: EdgeInsets.symmetric(vertical: 4),
+                            border: InputBorder.none,
+                          ),
+                          onSubmitted: (_) => _saveEdit(),
+                          onTapOutside: (_) => _saveEdit(),
+                        )
+                      // Tap the name to edit it.
+                      : GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _startEditing(item),
+                          child: Text(
+                            item.item,
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: item.isPurchased
+                                  ? AppTheme.mediumBrown
+                                  : AppTheme.darkBrown,
+                              decoration: item.isPurchased
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
                 ),
               ],
             ),

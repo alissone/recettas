@@ -676,6 +676,14 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
               local: result.local,
               categoryId: result.categoryId,
               ownerId: ownerId,
+              onInstallments: (count) => homeShellKey.currentState?.showBanner(
+                title: 'Parcelas criadas',
+                body: '${result.item}: mais $count '
+                    '${count == 1 ? 'parcela' : 'parcelas'} nos próximos '
+                    'meses, com o mesmo valor.',
+                icon: Icons.calendar_month_outlined,
+                iconColor: AppTheme.primaryOrange,
+              ),
             );
           }
           // Refresh the list behind the sheet after every save; in add

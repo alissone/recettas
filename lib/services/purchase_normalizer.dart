@@ -21,7 +21,7 @@ class PurchaseNormalizer {
 
   static const asset = 'assets/purchase_names.json';
 
-  final List<(String, List<RegExp>)> _products;
+  final List<_Product> _products;
 
   static PurchaseNormalizer? _instance;
 
@@ -32,9 +32,12 @@ class PurchaseNormalizer {
   factory PurchaseNormalizer.fromJson(Map<String, dynamic> json) =>
       PurchaseNormalizer._([
         for (final p in json['produtos'] as List)
-          (
+          _Product(
             p['nome'] as String,
             [for (final rx in p['padroes'] as List) RegExp(rx as String)],
+            size: p['tamanho'] == null ? null : measure(p['tamanho']),
+            ifWeight: p['se_peso'],
+            ifVolume: p['se_volume'],
           ),
       ]);
 
@@ -43,9 +46,9 @@ class PurchaseNormalizer {
 
   /// The standard name for [item], or null when no product matches.
   String? normalize(String item) {
-    final (key, qty, installment, people) = split(item);
-    final name = product(key);
-    if (name == null) return null;
+    final found = resolve(item);
+    if (found == null) return null;
+    final (name, qty, installment, people) = found;
     final b = StringBuffer(name);
     if (qty > 1) b.write(' x$qty');
     if (installment != null) b.write(' $installment');
@@ -55,10 +58,52 @@ class PurchaseNormalizer {
 
   /// The standard product for an already folded key, or null.
   String? product(String key) {
-    for (final (name, patterns) in _products) {
-      if (patterns.any((p) => p.hasMatch(key))) return name;
+    for (final p in _products) {
+      if (p.patterns.any((rx) => rx.hasMatch(key))) return p.name;
     }
     return null;
+  }
+
+  /// (product, count, installment, people), or null. A weight/volume in
+  /// the name picks the product's form (leite 1l / leite 400g) and counts
+  /// packages: "leite 2l" -> ("Leite", 2, ...).
+  (String, int, String?, List<String>)? resolve(String item) {
+    var (key, qty, installment, people) = split(item);
+    var name = product(key);
+    if (name == null) return null;
+    final byName = {for (final p in _products) p.name: p};
+    var rule = byName[name]!;
+    final size = measure(fold(item));
+    if (size != null && rule.size != null && size.$2 != rule.size!.$2) {
+      final other = size.$2 == 'g' ? rule.ifWeight : rule.ifVolume;
+      if (other != null && byName.containsKey(other)) {
+        name = other;
+        rule = byName[other]!;
+      }
+    }
+    if (size != null && rule.size != null && size.$2 == rule.size!.$2) {
+      final ratio = size.$1 / rule.size!.$1;
+      if (ratio >= 2 && (ratio - ratio.round()).abs() < 1e-6) {
+        qty *= ratio.round();
+      }
+    }
+    return (name, qty, installment, people);
+  }
+
+  static final _measure = RegExp(
+      r'(?<![\d/.,])(\d+(?:[.,]\d+)?)\s*(kg|gr?|ml|lt?|litros?)\b');
+
+  /// The first weight/volume in a folded text, in g or ml:
+  /// "leite 1,5l" -> (1500, 'ml'), "400g leite" -> (400, 'g').
+  static (double, String)? measure(String text) {
+    final m = _measure.firstMatch(text);
+    if (m == null) return null;
+    var value = double.parse(m.group(1)!.replaceAll(',', '.'));
+    final unit = m.group(2)!;
+    if (const {'kg', 'l', 'lt', 'litro', 'litros'}.contains(unit)) {
+      value *= 1000;
+    }
+    return (value, const {'kg', 'g', 'gr'}.contains(unit) ? 'g' : 'ml');
   }
 
   static const _from = 'áàâãäéèêëíìîïóòôõöúùûüçñ';
@@ -136,4 +181,19 @@ class PurchaseNormalizer {
         .replaceFirst(RegExp(r'(?: (?:kg|un|und|pct|pc))+$'), '');
     return (key, qty < 1 ? 1 : qty, installment, people);
   }
+}
+
+class _Product {
+  final String name;
+  final List<RegExp> patterns;
+
+  /// Standard package ("tamanho"), in g or ml.
+  final (double, String)? size;
+
+  /// The product when the name carries the other measure ("se_peso",
+  /// "se_volume"): "leite 400g" is powdered milk.
+  final String? ifWeight;
+  final String? ifVolume;
+
+  _Product(this.name, this.patterns, {this.size, this.ifWeight, this.ifVolume});
 }

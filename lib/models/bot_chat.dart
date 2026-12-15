@@ -98,6 +98,10 @@ class BotMessage {
   /// Replies: documents / slide decks it made (migration 052).
   final List<BotAttachment> attachments;
 
+  /// User messages: photos sent with it (migration 059), paths in the
+  /// bot-images bucket. The PC shows them to a model that sees.
+  final List<String> imagePaths;
+
   BotMessage({
     required this.id,
     required this.chatId,
@@ -112,6 +116,7 @@ class BotMessage {
     this.model,
     this.actions = const [],
     this.attachments = const [],
+    this.imagePaths = const [],
   });
 
   factory BotMessage.fromJson(Map<String, dynamic> json) => BotMessage(
@@ -134,12 +139,17 @@ class BotMessage {
       for (final a in (json['attachments'] as List?) ?? const [])
         if (a is Map) BotAttachment.fromJson(Map<String, dynamic>.from(a)),
     ],
+    imagePaths: [
+      for (final p in (json['image_paths'] as List?) ?? const [])
+        if (p is String) p,
+    ],
   );
 
   bool get isMine => role == 'user';
   bool get isWaiting => status == 'requested' || status == 'processing';
   bool get hasContext => (context ?? '').trim().isNotEmpty;
   bool get hasAudio => audioPath != null;
+  bool get hasImages => imagePaths.isNotEmpty;
 
   /// A voice question the PC hasn't transcribed yet.
   bool get isTranscribing => hasAudio && isMine && content.trim().isEmpty;

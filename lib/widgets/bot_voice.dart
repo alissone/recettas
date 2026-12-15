@@ -31,11 +31,16 @@ class BotComposer extends StatefulWidget {
   final Future<bool> Function(String text) onSendText;
   final Future<void> Function(Uint8List bytes, double seconds) onSendVoice;
 
+  /// The photo button: gets what was typed (to use as the caption) and
+  /// returns true when it was sent, so the field is cleared.
+  final Future<bool> Function(String typed)? onAttach;
+
   const BotComposer({
     super.key,
     required this.busy,
     required this.onSendText,
     required this.onSendVoice,
+    this.onAttach,
   });
 
   @override
@@ -116,6 +121,10 @@ class _BotComposerState extends State<BotComposer>
     final text = _controller.text.trim();
     if (text.isEmpty || widget.busy) return;
     if (await widget.onSendText(text)) _controller.clear();
+  }
+
+  Future<void> _attach() async {
+    if (await widget.onAttach!(_controller.text.trim())) _controller.clear();
   }
 
   // --- Recording ---
@@ -284,6 +293,22 @@ class _BotComposerState extends State<BotComposer>
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
+          if (_rec == _RecState.idle && widget.onAttach != null) ...[
+            SizedBox(
+              width: 40,
+              height: 46,
+              child: IconButton(
+                tooltip: 'Foto ou cupom',
+                padding: EdgeInsets.zero,
+                icon: Icon(
+                  Icons.add_photo_alternate_outlined,
+                  color: AppTheme.mediumBrown,
+                ),
+                onPressed: widget.busy || _sendingVoice ? null : _attach,
+              ),
+            ),
+            const SizedBox(width: 4),
+          ],
           Expanded(
             child: switch (_rec) {
               _RecState.idle => _textField(),

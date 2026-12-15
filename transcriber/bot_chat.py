@@ -42,6 +42,14 @@ BOT_MODELS = ["qwen3.5-9b", "gemma4-12b", "qwen3.6-35b-a3b", "qwen3.8-27b",
               "qwen3.8-flash-next", "qwen4-35b-a3b", "qwen4-35b-a3b-q8",
               "qwen4-35b-a3b-umtp", "qwen4-35b-a3b-q8-umtp", CLAUDE]
 BOT_CTX = int(os.environ.get("BOT_CTX") or 16384)
+# Photos in the chat (migration 059) need a model that sees: the picked one
+# if it does, else this one. Only the photos of the last PHOTO_TURNS user
+# messages are sent (at most MAX_PHOTOS), older ones are only mentioned.
+VISION_MODEL = os.environ.get("VISION_MODEL") or "qwen4-35b-a3b"
+PHOTO_TURNS = 3
+MAX_PHOTOS = 4
+# Rough context cost of one photo, in characters of the history budget.
+PHOTO_CHARS = 6000
 # "", "low", "medium", "high": thinking answers better but takes longer.
 BOT_THINK = os.environ.get("BOT_THINK") or ""
 BOT_IDLE_SECONDS = int(os.environ.get("BOT_IDLE_SECONDS") or 300)
@@ -49,6 +57,23 @@ BOT_MAX_TOKENS = int(os.environ.get("BOT_MAX_TOKENS") or 2048)
 # Rough budget for the history, in characters (~3.5 chars per token),
 # leaving room for the system prompt and the answer.
 HISTORY_CHARS = int((BOT_CTX - BOT_MAX_TOKENS - 1024) * 3.5)
+
+def has_vision(name: str | None) -> bool:
+    """Claude and the Qwen4 servers (started with their mmproj) see images."""
+    return name == CLAUDE or (name or "").startswith("qwen4")
+
+
+def photo_paths(history: list[dict]) -> list[str]:
+    """Every photo in the chat, oldest first: [Foto N] is photos[N-1]."""
+    return [p for m in history if m.get("role") == "user" for p in (m.get("image_paths") or [])]
+
+
+def recent_photos(history: list[dict]) -> list[str]:
+    """The photos worth sending to the model: from the last PHOTO_TURNS user
+    messages, newest MAX_PHOTOS."""
+    users = [m for m in history if m.get("role") == "user"][-PHOTO_TURNS:]
+    return [p for m in users for p in (m.get("image_paths") or [])][-MAX_PHOTOS:]
+
 
 WEEKDAYS_PT = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira",
                "sexta-feira", "sábado", "domingo"]
@@ -131,6 +156,15 @@ para hoje" foi marcado para hoje e "!" no fim indica urgência (até "!!!!"). A 
 data de criação ajuda a ver o que está parado há tempo.
 - Às vezes a mensagem já vem com dados anexados entre <dados> e </dados> (por \
 exemplo a lista de afazeres): aí não precisa chamar a ferramenta de novo.
+- Fotos: ele pode anexar fotos; cada uma vem marcada como [Foto N]. Olhe com atenção e \
+responda sobre o que ele perguntar (identificar algo, ler um texto, um rótulo, uma planta, \
+um prato...); sem pergunta, descreva o que vê em poucas linhas e o que dá para fazer com \
+aquilo no app. Fotos antigas podem não estar mais visíveis: aí peça para mandar de novo.
+- Cupom fiscal / nota / recibo em foto: se ele pedir para salvar, lançar ou registrar \
+(ou mandar o cupom pelo botão de cupom, com o texto pedindo para salvar), chame \
+save_receipt com o número da foto, em vez de add_expenses. A leitura dos itens é feita \
+à parte e o resultado chega numa mensagem nova: responda só que foi enviado, sem listar \
+itens nem valores. Se mandar a foto de um cupom sem dizer nada, pergunte se é para salvar.
 - Nunca invente itens, reuniões ou datas que não vieram dos dados.
 - Você não consegue apagar nem editar o que já existe no app; para isso ele \
 usa o próprio app."""
@@ -150,10 +184,46 @@ VOICE_NOTE = """
 Esta mensagem foi falada (transcrição automática, pode ter erros) e a sua resposta será lida em voz alta por um sintetizador: responda em frases curtas e naturais, como numa conversa, sem markdown, listas, emojis ou links. Use o mesmo idioma em que ele falou."""
 
 
+def user_content(m: dict, text: str, numbers: dict[str, int]) -> str | list[dict]:
+    """The message's text, with its photos in front: the image itself when
+    the worker loaded it (m["images"]: path -> data URL), else a mention."""
+    paths = m.get("image_paths") or []
+    if not paths:
+        return text
+    images = m.get("images") or {}
+    parts: list[dict] = []
+    gone = []
+    for p in paths:
+        if p in images:
+            parts.append({"type": "text", "text": f"[Foto {numbers[p]}]"})
+            parts.append({"type": "image_url", "image_url": {"url": images[p]}})
+        else:
+            gone.append(f"Foto {numbers[p]}")
+    if gone:
+        text = f"({', '.join(gone)} anexada(s) aqui, não visível agora)\n{text}".strip()
+    if not parts:
+        return text
+    if text:
+        parts.append({"type": "text", "text": text})
+    return parts
+
+
+def _parts(content: str | list[dict]) -> list[dict]:
+    return content if isinstance(content, list) else [{"type": "text", "text": content}]
+
+
+def _size(content: str | list[dict]) -> int:
+    if isinstance(content, str):
+        return len(content)
+    return sum(len(p.get("text") or "") if p["type"] == "text" else PHOTO_CHARS
+               for p in content)
+
+
 def build_messages(history: list[dict], now: datetime, spoken: bool = False) -> list[dict]:
     """history: the chat's messages, oldest first, ending with the one to
     answer. Older turns are dropped (and their attached data first) to fit
     the context."""
+    numbers = {p: i + 1 for i, p in enumerate(photo_paths(history))}
     turns: list[dict] = []
     for i, m in enumerate(history):
         if m["role"] == "assistant":
@@ -163,16 +233,21 @@ def build_messages(history: list[dict], now: datetime, spoken: bool = False) -> 
         # a row; merge them so the template stays user/assistant alternating.
         latest = i == len(history) - 1
         text = user_text(m) if latest or m.get("status") == "done" else m["content"]
+        content = user_content(m, text, numbers)
         if turns and turns[-1]["role"] == "user":
-            turns[-1]["content"] += "\n\n" + text
+            prev = turns[-1]["content"]
+            if isinstance(prev, str) and isinstance(content, str):
+                turns[-1]["content"] = prev + "\n\n" + content
+            else:
+                turns[-1]["content"] = _parts(prev) + _parts(content)
         else:
-            turns.append({"role": "user", "content": text})
+            turns.append({"role": "user", "content": content})
 
     # Keep the newest turns that fit; an old snapshot of the todo list is
     # the first thing to go.
     kept, used = [], 0
     for t in reversed(turns):
-        size = len(t["content"])
+        size = _size(t["content"])
         if kept and used + size > HISTORY_CHARS:
             break
         kept.append(t)

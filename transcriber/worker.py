@@ -888,7 +888,7 @@ def receipt_purchases(out: dict, user_id: str, job_id: str, today: date) -> tupl
     total = out.get("total")
     found = round(sum(r["valor"] for r in rows), 2)
     if total and abs(found - total) > 0.05:
-        warning = f"Confira: os itens somam R$ {found:.2f}, o cupom diz R$ {total:.2f}"
+        warning = f"Confira: os itens somam {brl(found)}, o cupom diz {brl(total)}"
     return rows, warning
 
 
@@ -929,12 +929,15 @@ async def receipt_task(sb: AsyncClient, job: dict) -> None:
             raise RuntimeError("Nenhum item encontrado no cupom")
         # A retry of a job that already wrote purchases replaces them.
         await sb.table("purchases").delete().eq("receipt_job_id", job_id).execute()
-        await sb.table("purchases").insert(rows).execute()
+        inserted = await sb.table("purchases").insert(rows).execute()
         await sb.table(RECEIPT_TABLE).update({
             "status": "done", "items_count": len(rows), "error_message": warning,
             "model_used": name, "updated_at": now_iso(),
         }).eq("id", job_id).execute()
         log(f"Pronto: cupom {job_id}, {len(rows)} itens" + (f" ({warning})" if warning else ""))
+        if job.get("bot_chat_id"):
+            await post_receipt_result(sb, job, name, json.loads(reply.content),
+                                      inserted.data, warning)
     except Exception as e:  # noqa: BLE001 - reported on the row
         message = api_error_message(e)
         log(f"Erro (cupom) {job_id}: {message}")
@@ -942,13 +945,71 @@ async def receipt_task(sb: AsyncClient, job: dict) -> None:
             "status": "error", "error_message": message[:ERROR_TAIL_CHARS],
             "updated_at": now_iso(),
         }).eq("id", job_id).eq("status", "processing").execute()
+        if job.get("bot_chat_id"):
+            await post_chat_note(sb, job["bot_chat_id"], job["user_id"],
+                                 f"Não consegui ler o cupom: {message[:300]}\n\nDá para tentar "
+                                 "de novo em Compras > Cupons (Processar).", RECEIPT_MODEL)
+
+
+def brl(value: float) -> str:
+    return f"R$ {value:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def receipt_message(out: dict, rows: list[dict], warning: str | None) -> str:
+    """The chat's report of a receipt saved from it (save_receipt)."""
+    total = round(sum(r["valor"] for r in rows), 2)
+    head = [out.get("estabelecimento") or "", ""]
+    try:
+        head[1] = date.fromisoformat(rows[0]["purchase_date"]).strftime("%d/%m/%Y")
+    except (IndexError, ValueError):
+        pass
+    where = " · ".join(h for h in head if h)
+    lines = [f"🧾 Cupom salvo em Compras{': ' + where if where else ''} — "
+             f"{len(rows)} {'item' if len(rows) == 1 else 'itens'}, {brl(total)}.", ""]
+    shown = rows[:30]
+    lines += [f"- {r['item']}: {brl(r['valor'])}" for r in shown]
+    if len(rows) > len(shown):
+        lines.append(f"- ... e mais {len(rows) - len(shown)}")
+    if warning:
+        lines += ["", f"⚠️ {warning}."]
+    return "\n".join(lines)
+
+
+async def post_receipt_result(sb: AsyncClient, job: dict, model: str, out: dict,
+                              inserted: list[dict], warning: str | None) -> None:
+    """A receipt queued from the chat is done: the items go back to that
+    chat, with an undo (deletes the purchases) like the chat's own actions."""
+    total = round(sum(r["valor"] for r in inserted), 2)
+    action = {"id": uuid.uuid4().hex[:12], "tool": "save_receipt",
+              "args": {"receipt_job_id": job["id"]},
+              "summary": f"Compras: {len(inserted)} itens do cupom ({brl(total)})",
+              "status": "done",
+              "rows": [{"table": "purchases", "id": r["id"]} for r in inserted]}
+    await post_chat_note(sb, job["bot_chat_id"], job["user_id"],
+                         receipt_message(out, inserted, warning), model, [action])
+
+
+async def post_chat_note(sb: AsyncClient, chat_id: str, user_id: str, text: str,
+                         model: str, actions: list[dict] | None = None) -> None:
+    """An assistant message the worker writes on its own (no model call).
+    Never fails the job it reports on."""
+    row = {"chat_id": chat_id, "user_id": user_id, "role": "assistant", "content": text}
+    attempts = [{**row, "model": model, "actions": actions}, {**row, "model": model}, row]
+    for i, r in enumerate(attempts):
+        try:
+            await sb.table(BOT_TABLE).insert(r).execute()
+            return
+        except Exception as e:  # noqa: BLE001
+            if not column_missing(e) or i == len(attempts) - 1:
+                log(f"Chat: não consegui avisar no chat {chat_id}: {e}")
+                return
 
 
 async def process_receipts(sb: AsyncClient) -> None:
     if bot_chat is None:
         return
     pending = await (
-        sb.table(RECEIPT_TABLE).select("id, user_id, image_path")
+        sb.table(RECEIPT_TABLE).select("*")  # bot_chat_id only after 059
         .eq("status", "requested").order("updated_at").execute()
     )
     for job in pending.data:
@@ -1339,22 +1400,121 @@ async def chat_action(sb: AsyncClient, user_id: str, owner_id: str, cats: list[d
     return f"Feito: {summary}"
 
 
-async def bot_history(sb: AsyncClient, chat_id: str, until: str):
-    """The chat so far, minus messages the user deleted (archived, 057)."""
-    global HAS_057
-    def query():
-        return (sb.table(BOT_TABLE).select("role, content, context, status")
-                .eq("chat_id", chat_id).lte("created_at", until))
-    if HAS_057:
+BOT_IMAGE_BUCKET = "bot-images"
+
+
+async def load_chat_photos(sb: AsyncClient, history: list[dict]) -> dict[str, bytes]:
+    """Downloads the chat's recent photos (bot_chat.recent_photos) and puts
+    them on their messages as data URLs for bot_chat.build_messages.
+    Returns path -> bytes (also used by save_receipt)."""
+    import base64
+    out: dict[str, bytes] = {}
+    for path in bot_chat.recent_photos(history):
         try:
-            return await query().is_("archived_at", "null").order("created_at").execute()
+            out[path] = await sb.storage.from_(BOT_IMAGE_BUCKET).download(path)
+        except Exception as e:  # noqa: BLE001 - the model is told it can't see it
+            log(f"Chat: foto {path} indisponível ({e})")
+    for m in history:
+        mine = {p: out[p] for p in (m.get("image_paths") or []) if p in out}
+        if mine:
+            m["images"] = {p: f"data:{image_type(p)};base64," + base64.b64encode(b).decode()
+                           for p, b in mine.items()}
+    if out:
+        log(f"Chat: {len(out)} foto(s) anexada(s)")
+    return out
+
+
+def image_type(path: str) -> str:
+    ext = Path(path).suffix.lower().lstrip(".")
+    return {"png": "image/png", "webp": "image/webp", "gif": "image/gif",
+            "heic": "image/heic"}.get(ext, "image/jpeg")
+
+
+async def chat_receipt(sb: AsyncClient, user_id: str, chat_id: str, history: list[dict],
+                       photo_bytes: dict[str, bytes], args: dict, made: list[str]) -> str:
+    """save_receipt: queues each photo as a receipt job (the same reading as
+    Compras > Cupons, receipt_task), linked to this chat so the result is
+    posted back here."""
+    photos = bot_chat.photo_paths(history)
+    latest = [p for p in (history[-1].get("image_paths") or [])] if history else []
+    raw = args.get("fotos") or []
+    try:
+        numbers = [int(n) for n in (raw if isinstance(raw, list) else [raw])]
+    except (TypeError, ValueError):
+        return f"Números de foto inválidos: {raw}"
+    if numbers:
+        bad = [n for n in numbers if not 1 <= n <= len(photos)]
+        if bad:
+            return (f"Não existe Foto {bad[0]} (há {len(photos)} foto(s) nesta conversa). "
+                    "Use o número que aparece em [Foto N].")
+        paths = [photos[n - 1] for n in numbers]
+    else:
+        paths = latest
+    if not paths:
+        return "A mensagem mais recente não tem foto. Diga o número da foto do cupom."
+    queued = []
+    for path in dict.fromkeys(paths):
+        data = photo_bytes.get(path) or await sb.storage.from_(BOT_IMAGE_BUCKET).download(path)
+        job_id = str(uuid.uuid4())
+        image_path = f"{user_id}/{job_id}.jpg"
+        await sb.storage.from_(RECEIPT_BUCKET).upload(
+            image_path, data, {"content-type": image_type(path), "upsert": "true"})
+        try:
+            await sb.table(RECEIPT_TABLE).insert({
+                "id": job_id, "user_id": user_id, "image_path": image_path,
+                "status": "requested", "bot_chat_id": chat_id}).execute()
+        except Exception as e:  # noqa: BLE001
+            await sb.storage.from_(RECEIPT_BUCKET).remove([image_path])
+            if column_missing(e) or "bot_chat_id" in str(e):
+                return ("Não dá para salvar cupons pelo chat ainda (falta a migração 059 "
+                        "no Supabase); ele pode usar Compras > Cupons.")
+            raise
+        made.append(job_id)
+        queued.append(f"Foto {photos.index(path) + 1}")
+    log(f"Chat: cupom(ns) na fila: {', '.join(queued)}")
+    return (f"Feito: {len(queued)} cupom(ns) enviado(s) para leitura ({', '.join(queued)}). "
+            "Os itens entram em Compras em 1-2 minutos e o resultado chega numa mensagem "
+            "nova aqui. Responda só isso, sem inventar itens ou valores.")
+
+
+async def drop_receipt_jobs(sb: AsyncClient, job_ids: list[str]) -> None:
+    """Undo save_receipt when its answer is cancelled or fails."""
+    for job_id in job_ids:
+        try:
+            res = await (sb.table(RECEIPT_TABLE).delete().eq("id", job_id)
+                         .eq("status", "requested").execute())
+            for row in res.data or []:
+                await sb.storage.from_(RECEIPT_BUCKET).remove([row["image_path"]])
+        except Exception as e:  # noqa: BLE001
+            log(f"Chat: não consegui tirar o cupom {job_id} da fila: {e}")
+
+
+async def bot_history(sb: AsyncClient, chat_id: str, until: str):
+    """The chat so far, minus messages the user deleted (archived, 057),
+    with their photos (059). Each missing migration is noticed once."""
+    global HAS_057, HAS_059
+    while True:
+        columns = "role, content, context, status" + (", image_paths" if HAS_059 else "")
+        query = sb.table(BOT_TABLE).select(columns).eq("chat_id", chat_id).lte("created_at", until)
+        if HAS_057:
+            query = query.is_("archived_at", "null")
+        try:
+            return await query.order("created_at").execute()
         except Exception as e:  # noqa: BLE001
             if not column_missing(e):
                 raise
-            HAS_057 = False
-            log("Migração 057 não aplicada: mensagens apagadas no app ainda vão para o "
-                "modelo (rode migrations/057_message_archive_and_heartbeat.sql)")
-    return await query().order("created_at").execute()
+            if HAS_059 and "image_paths" in str(e):
+                HAS_059 = False
+                log("Migração 059 não aplicada: fotos no chat do assistente desligadas "
+                    "(rode migrations/059_bot_images_and_chat_receipts.sql)")
+            elif HAS_057:
+                HAS_057 = False
+                log("Migração 057 não aplicada: mensagens apagadas no app ainda vão para o "
+                    "modelo (rode migrations/057_message_archive_and_heartbeat.sql)")
+            elif HAS_059:
+                HAS_059 = False
+            else:
+                raise
 
 
 async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
@@ -1362,6 +1522,7 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
     msg_id = msg["id"]
     actions: list[dict] = []
     attachments: list[dict] = []
+    receipt_jobs: list[str] = []  # queued by save_receipt
     claimed = await (
         sb.table(BOT_TABLE).update({"status": "processing", "updated_at": now_iso()})
         .eq("id", msg_id).eq("status", "requested").execute()
@@ -1382,9 +1543,15 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
             await sb.table(BOT_TABLE).update({
                 "content": transcript, "updated_at": now_iso(),
             }).eq("id", msg_id).execute()
-        llm, model = await assistant_llm(
-            await assistant_model(sb, chat["user_id"], chat.get("model")))
         history = await bot_history(sb, msg["chat_id"], msg["created_at"])
+        # Photos (059): the recent ones go to the model as images, so it has
+        # to be one that sees.
+        photo_bytes = await load_chat_photos(sb, history.data)
+        wanted = await assistant_model(sb, chat["user_id"], chat.get("model"))
+        if photo_bytes and not bot_chat.has_vision(wanted):
+            log(f"Chat: foto anexada, usando {bot_chat.VISION_MODEL} (vê imagens)")
+            wanted = bot_chat.VISION_MODEL
+        llm, model = await assistant_llm(wanted)
         loop = asyncio.get_running_loop()
         owner_id = await target_list(sb, chat["user_id"])
         cats = await (sb.table("purchase_categories").select("id, name")
@@ -1429,7 +1596,10 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
             notes=lambda name, args: on_loop(chat_notes(sb, chat["user_id"], name, args), 60),
             files=lambda name, args: on_loop(chat_files(
                 sb, chat["user_id"], msg["chat_id"], llm, name, args, attachments),
-                bot_files.BUILD_TIMEOUT * 3))
+                bot_files.BUILD_TIMEOUT * 3),
+            receipt=(lambda args: on_loop(chat_receipt(
+                sb, chat["user_id"], msg["chat_id"], history.data, photo_bytes, args,
+                receipt_jobs), 120)) if bot_chat.photo_paths(history.data) else None)
         try:
             text = await asyncio.to_thread(
                 bot_chat.answer, llm, history.data, None, spoken, ctx, on_tool)
@@ -1448,6 +1618,7 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
             # Nobody will see this reply: take back what it did.
             for a in actions:
                 await bot_data.undo(sb, a)
+            await drop_receipt_jobs(sb, receipt_jobs)
             log(f"Chat: cancelado no app {msg_id}")
             return
         reply = {
@@ -1486,6 +1657,7 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
                 await bot_data.undo(sb, a)
             except Exception as undo_error:  # noqa: BLE001
                 log(f"Chat: não consegui desfazer {a['summary']}: {undo_error}")
+        await drop_receipt_jobs(sb, receipt_jobs)
         await sb.table(BOT_TABLE).update({
             "status": "error",
             "error_message": str(e)[:ERROR_TAIL_CHARS],
@@ -1724,6 +1896,8 @@ HAS_046 = True
 
 # Migration 057: bot_messages.archived_at and worker_heartbeats.
 HAS_057 = True
+# Migration 059: bot_messages.image_paths, receipt_jobs.bot_chat_id.
+HAS_059 = True
 HEARTBEAT_TABLE = "worker_heartbeats"
 HEARTBEAT_NAME = os.environ.get("HEARTBEAT_NAME") or "pc"
 HEARTBEAT_SECONDS = int(os.environ.get("HEARTBEAT_SECONDS") or 30)

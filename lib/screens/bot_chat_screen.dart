@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_theme.dart';
@@ -253,6 +254,91 @@ class _BotChatScreenState extends State<BotChatScreen> {
     await _refreshPc();
     if (!_pcOnline) {
       _snack('${_pcLabel()}: a resposta vem quando ele voltar.');
+    }
+  }
+
+  /// Photo button: camera, gallery, or a receipt to save in Compras
+  /// (the assistant's save_receipt, same reading as Compras > Cupons).
+  Future<bool> _attach(String typed) async {
+    if (_sending) return false;
+    final kind = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppTheme.creamBackground,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Tirar foto'),
+              subtitle: const Text('O assistente vê e responde sobre ela'),
+              onTap: () => Navigator.pop(context, 'camera'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Escolher da galeria'),
+              subtitle: const Text('Até 4 fotos'),
+              onTap: () => Navigator.pop(context, 'gallery'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.receipt_long_outlined),
+              title: const Text('Cupom fiscal'),
+              subtitle: const Text('Fotografa e salva os itens em Compras'),
+              onTap: () => Navigator.pop(context, 'receipt'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (kind == null || !mounted) return false;
+    final picker = ImagePicker();
+    final List<XFile> files;
+    try {
+      if (kind == 'gallery') {
+        files = await picker.pickMultiImage(
+          maxWidth: 1600,
+          maxHeight: 1600,
+          imageQuality: 85,
+          limit: 4,
+        );
+      } else {
+        final file = await picker.pickImage(
+          source: ImageSource.camera,
+          maxWidth: 1600,
+          maxHeight: 1600,
+          imageQuality: 85,
+        );
+        files = [?file];
+      }
+    } catch (e) {
+      _snack('Não foi possível abrir a câmera/galeria: $e');
+      return false;
+    }
+    if (files.isEmpty || !mounted) return false;
+    final photos = [for (final f in files.take(4)) await f.readAsBytes()];
+    if (!mounted) return false;
+    final caption = await showDialog<String>(
+      context: context,
+      builder: (context) => _PhotoSendDialog(
+        photos: photos,
+        caption: typed.isNotEmpty
+            ? typed
+            : kind == 'receipt'
+            ? 'Salva este cupom fiscal nas compras.'
+            : '',
+      ),
+    );
+    if (caption == null || !mounted) return false;
+    setState(() => _sending = true);
+    try {
+      if (!await _confirmPc()) return false;
+      await _repo.sendPhotos(widget.chat.id, photos, caption);
+      return true;
+    } catch (e) {
+      _snack('Não foi possível enviar (rodou a migração 059?): $e');
+      return false;
+    } finally {
+      if (mounted) setState(() => _sending = false);
     }
   }
 
@@ -893,6 +979,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
       busy: _sending,
       onSendText: (text) => _post(text),
       onSendVoice: _sendVoice,
+      onAttach: _attach,
     );
   }
 
@@ -1378,6 +1465,10 @@ class _BotBubble extends StatelessWidget {
                 ),
               ),
             ),
+          if (message.hasImages) ...[
+            _PhotoStrip(paths: message.imagePaths),
+            const SizedBox(height: 6),
+          ],
           if (message.hasAudio) ...[
             VoicePlayer(
               path: message.audioPath!,
@@ -1401,8 +1492,10 @@ class _BotBubble extends StatelessWidget {
                 color: Colors.white.withValues(alpha: 0.9),
               ),
             )
-          else if (mine)
+          else if (mine && message.content.isNotEmpty)
             Text(message.content, style: style)
+          else if (mine)
+            const SizedBox.shrink()
           else
             // Markdown plus ```chart / ```stats blocks.
             BotRichText(text: message.content, style: style),
@@ -1565,6 +1658,159 @@ class _CopyReplyButtonState extends State<_CopyReplyButton> {
           ),
         ),
       ),
+    );
+  }
+}
+
+
+/// Photos of a message (migration 059): thumbnails, tap for full screen.
+class _PhotoStrip extends StatelessWidget {
+  final List<String> paths;
+
+  const _PhotoStrip({required this.paths});
+
+  @override
+  Widget build(BuildContext context) {
+    final size = paths.length == 1 ? 200.0 : 96.0;
+    return Wrap(
+      spacing: 4,
+      runSpacing: 4,
+      children: [
+        for (final p in paths)
+          FutureBuilder<String>(
+            future: BotChatRepository.instance.imageUrl(p),
+            builder: (context, snap) {
+              final url = snap.data;
+              return GestureDetector(
+                onTap: url == null ? null : () => _open(context, url),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    width: size,
+                    height: size,
+                    color: Colors.black12,
+                    child: url == null
+                        ? (snap.hasError
+                              ? const Icon(Icons.broken_image_outlined)
+                              : const Center(
+                                  child: SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                ))
+                        : Image.network(
+                            url,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) =>
+                                const Icon(Icons.broken_image_outlined),
+                          ),
+                  ),
+                ),
+              );
+            },
+          ),
+      ],
+    );
+  }
+
+  void _open(BuildContext context, String url) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => Scaffold(
+          backgroundColor: Colors.black,
+          appBar: AppBar(
+            backgroundColor: Colors.black,
+            foregroundColor: Colors.white,
+          ),
+          body: Center(
+            child: InteractiveViewer(
+              maxScale: 5,
+              child: Image.network(url),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Preview of the photos about to be sent, with an optional caption.
+/// Pops the caption ('' for none), or null when cancelled.
+class _PhotoSendDialog extends StatefulWidget {
+  final List<Uint8List> photos;
+  final String caption;
+
+  const _PhotoSendDialog({required this.photos, required this.caption});
+
+  @override
+  State<_PhotoSendDialog> createState() => _PhotoSendDialogState();
+}
+
+class _PhotoSendDialogState extends State<_PhotoSendDialog> {
+  late final _controller = TextEditingController(text: widget.caption);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final single = widget.photos.length == 1;
+    return AlertDialog(
+      backgroundColor: AppTheme.creamBackground,
+      title: Text(
+        single ? 'Enviar foto' : 'Enviar ${widget.photos.length} fotos',
+        style: AppTheme.sectionTitle,
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final p in widget.photos)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.memory(
+                      p,
+                      width: single ? 220 : 100,
+                      height: single ? 220 : 100,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _controller,
+              minLines: 1,
+              maxLines: 4,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                hintText: 'Pergunte algo sobre a foto (opcional)',
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton.icon(
+          onPressed: () => Navigator.pop(context, _controller.text.trim()),
+          icon: const Icon(Icons.send, size: 18),
+          label: const Text('Enviar'),
+        ),
+      ],
     );
   }
 }

@@ -458,6 +458,11 @@ ACTIONS = {"add_todos", "create_event", "add_shopping_items", "add_expenses", "l
 # calling any tool (the 9B sometimes invents news or numbers), bot_chat
 # sends it back once, naming the tool.
 NEEDS_TOOL = [
+    # Only offered when the message has photos (ToolContext.receipt).
+    (re.compile(r"(cupo|nota fiscal|nfc?-?e\b|recibo).*(salv|registr|lan[çc]|guard|adicion|"
+                r"coloc|bota|p[õo]e|compras|gastos)|(salv|registr|lan[çc]|guard|adicion|coloc|"
+                r"bota|p[õo]e)\w*\b.*(cupo|nota fiscal|nfc?-?e\b|recibo)", re.I | re.S),
+     "save_receipt"),
     (re.compile(r"o que (voc[êe] )?(sabe|pode|consegue) fazer|suas (fun[çc][õo]es|habilidades)"
                 r"|what can you do", re.I), "list_capabilities"),
     (re.compile(r"not[íi]cia|news|manchete", re.I), "get_news"),
@@ -518,7 +523,8 @@ AREAS = [
     ("Afazeres", ["get_todos", "add_todos", "create_event", "complete_todo", "pin_todo",
                   "move_todo", "archive_todo"]),
     ("Hábitos e saúde", ["get_habits", "log_habit", "log_sleep", "log_weight", "get_trends"]),
-    ("Compras, gastos e casa", ["add_shopping_items", "add_expenses", "log_meter"]),
+    ("Compras, gastos e casa", ["add_shopping_items", "add_expenses", "save_receipt",
+                                "log_meter"]),
     ("Cozinha", ["get_pantry", "get_recipes", "save_pantry"]),
     ("Reuniões", ["list_meetings", "read_meeting", "read_transcript"]),
     ("Notícias", ["get_news"]),
@@ -538,6 +544,19 @@ def capabilities_text(tools: list[dict]) -> str:
     out.append("Também: conversa livre, explicações, ideias e textos, e formatação rica no "
                "chat (tabelas, gráficos, números de destaque).")
     return "\n".join(out)
+
+
+# Receipts from a photo in the chat, run by worker.py through ToolContext.receipt
+# (migration 059): queued like Compras > Cupons, the items arrive later.
+SAVE_RECEIPT = tool(
+    "save_receipt",
+    "Salva nas compras os itens de um cupom fiscal / nota / recibo que ele mandou em foto. "
+    "A leitura dos itens é feita à parte (mesma do app, em Compras > Cupons) e o resultado "
+    "chega numa mensagem nova nesta conversa daqui a pouco.",
+    {"fotos": {"type": "array", "items": {"type": "integer"},
+               "description": "Números das fotos ([Foto N]) que são cupons, um cupom por foto. "
+                              "Vazio = as fotos da mensagem mais recente."}},
+    required=[])
 
 
 # The user's notes (bot_notes.py), run by worker.py through ToolContext.notes.
@@ -749,6 +768,8 @@ class ToolContext:
     files: Callable[[str, dict], str] | None = None
     # notes(name, args) -> text, for NOTES (search_notes, read_note).
     notes: Callable[[str, dict], str] | None = None
+    # receipt(args) -> text, for save_receipt; only set when the chat has photos.
+    receipt: Callable[[dict], str] | None = None
 
     def tools(self) -> list[dict]:
         out = list(TOOLS)
@@ -758,6 +779,8 @@ class ToolContext:
             out += READ_TOOLS
         if self.act:
             out += action_tools(self.categories) + EDIT_TOOLS
+            if self.receipt:
+                out.append(SAVE_RECEIPT)
             if self.habits:
                 out.append(log_habit_tool(self.habits))
         if self.files:
@@ -779,6 +802,8 @@ def run(name: str, args: dict, ctx: ToolContext) -> str:
             return ctx.act(name, args)
         if name == "list_capabilities":
             return capabilities_text(ctx.tools())
+        if name == "save_receipt":
+            return ctx.receipt(args) if ctx.receipt else "Não há foto de cupom nesta conversa."
         if name in FILES:
             return ctx.files(name, args) if ctx.files else "Documentos indisponíveis agora."
         if name in NOTES:

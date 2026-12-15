@@ -24,6 +24,7 @@ class BotChatRepository {
   SupabaseClient get _client => Supabase.instance.client;
 
   static const _audioBucket = 'bot-audio';
+  static const _imageBucket = 'bot-images';
   static const _uuid = Uuid();
   static const _sttKey = 'bot_last_stt';
   static const _voiceKey = 'bot_last_voice';
@@ -285,17 +286,19 @@ class BotChatRepository {
     _deletedChats.add(chatId);
     _chatsById.remove(chatId);
     _publishChats();
-    // The chat's audio files go too (best effort: the rows are gone
-    // either way).
-    try {
-      final folder = '${_client.auth.currentUser!.id}/$chatId';
-      final files = await _client.storage.from(_audioBucket).list(path: folder);
-      if (files.isNotEmpty) {
-        await _client.storage.from(_audioBucket).remove([
-          for (final f in files) '$folder/${f.name}',
-        ]);
-      }
-    } catch (_) {}
+    // The chat's audio files and photos go too (best effort: the rows
+    // are gone either way).
+    final folder = '${_client.auth.currentUser!.id}/$chatId';
+    for (final bucket in [_audioBucket, _imageBucket]) {
+      try {
+        final files = await _client.storage.from(bucket).list(path: folder);
+        if (files.isNotEmpty) {
+          await _client.storage.from(bucket).remove([
+            for (final f in files) '$folder/${f.name}',
+          ]);
+        }
+      } catch (_) {}
+    }
   }
 
   // --- Messages ---
@@ -359,6 +362,55 @@ class BotChatRepository {
       'status': 'requested',
     });
     _bumpLocal(chatId, '🎤 Mensagem de voz');
+  }
+
+  /// Uploads photos (JPEG bytes) and queues them with [content] (may be
+  /// empty); the PC answers with a model that sees (migration 059).
+  Future<void> sendPhotos(
+    String chatId,
+    List<Uint8List> photos,
+    String content,
+  ) async {
+    final uid = _client.auth.currentUser!.id;
+    final id = _uuid.v4();
+    final paths = <String>[];
+    for (var i = 0; i < photos.length; i++) {
+      final path = '$uid/$chatId/${id}_$i.jpg';
+      await _client.storage
+          .from(_imageBucket)
+          .uploadBinary(
+            path,
+            photos[i],
+            fileOptions: const FileOptions(
+              contentType: 'image/jpeg',
+              upsert: true,
+            ),
+          );
+      paths.add(path);
+    }
+    await _client.from('bot_messages').insert({
+      'id': id,
+      'chat_id': chatId,
+      'user_id': uid,
+      'role': 'user',
+      'content': content,
+      'image_paths': paths,
+      'status': 'requested',
+    });
+    _bumpLocal(chatId, content.isEmpty ? '📷 Foto' : '📷 $content');
+  }
+
+  final Map<String, (String, DateTime)> _imageUrls = {};
+
+  /// Signed URL of a photo sent in the chat, cached for most of its hour.
+  Future<String> imageUrl(String path) async {
+    final cached = _imageUrls[path];
+    if (cached != null && cached.$2.isAfter(DateTime.now())) return cached.$1;
+    final url = await _client.storage
+        .from(_imageBucket)
+        .createSignedUrl(path, 3600);
+    _imageUrls[path] = (url, DateTime.now().add(const Duration(minutes: 50)));
+    return url;
   }
 
   final Map<String, (String, DateTime)> _urls = {};

@@ -76,10 +76,28 @@ def _messages(messages: list[dict]) -> tuple[str, list[dict]]:
             if blocks:
                 add("assistant", blocks)
         else:
-            text = m.get("content") or ""
-            if text.strip():
-                add("user", [{"type": "text", "text": text}])
+            content = m.get("content") or ""
+            if isinstance(content, list):  # text + photos (bot_chat.user_content)
+                blocks = [b for b in map(_user_block, content) if b]
+                if blocks:
+                    add("user", blocks)
+            elif content.strip():
+                add("user", [{"type": "text", "text": content}])
     return "\n\n".join(system), out
+
+
+def _user_block(part: dict) -> dict | None:
+    """An OpenAI content part -> an Anthropic block (data-URL images only)."""
+    if part.get("type") == "text":
+        return {"type": "text", "text": part["text"]} if (part.get("text") or "").strip() else None
+    if part.get("type") == "image_url":
+        url = (part.get("image_url") or {}).get("url") or ""
+        head, _, data = url.partition(",")
+        if head.startswith("data:") and data:
+            media = head[5:].split(";")[0] or "image/jpeg"
+            return {"type": "image", "source": {"type": "base64", "media_type": media,
+                                                "data": data}}
+    return None
 
 
 def _unreachable(e: Exception) -> bool:

@@ -381,6 +381,12 @@ def sort_todos(rows: list[dict], today: date) -> list[dict]:
     return sorted(rows, key=key)
 
 
+def is_daily(row: dict) -> bool:
+    """A 'repeat: daily' event (TodoCard.isDaily): the daily routine."""
+    kind, meta, _ = _card(row.get("title") or "")
+    return kind == "event" and meta.get("repeat") == "daily"
+
+
 def _neg(s: str) -> tuple:
     return tuple(-ord(c) for c in s)
 
@@ -416,7 +422,11 @@ def todos_text(rows: list[dict], categories: dict[str, str], now: datetime | Non
         done = []
     else:
         how = "na ordem em que aparecem no app"
-    out = [f"{len(open_)} afazeres em aberto, {how} "
+    # The daily routine ("@daily" events) comes back every day and would crowd
+    # out the real tasks: listed apart, after them, in one short line.
+    daily = [r for r in open_ if is_daily(r)]
+    open_ = [r for r in open_ if not is_daily(r)]
+    out = [f"{len(open_)} afazeres e eventos em aberto, {how} "
            f"(hoje é {WEEKDAYS_PT[today.weekday()]} {today:%d/%m/%Y}):"]
     if not open_:
         out.append("(nenhum)")
@@ -424,6 +434,10 @@ def todos_text(rows: list[dict], categories: dict[str, str], now: datetime | Non
         out.append(f"{i}. {describe_todo(r, categories, today)}")
     if len(open_) > limit:
         out.append(f"... e mais {len(open_) - limit} itens abaixo.")
+    if daily:
+        out.append("\nRotina diária (eventos que repetem todo dia; menos "
+                   "prioritária que os itens acima): "
+                   + "; ".join(_first_line(r.get("title") or "") for r in daily))
     if done:
         out.append("\nJá concluídos hoje:")
         out += [f"- {_first_line(r.get('title') or '')}" for r in done[:20]]

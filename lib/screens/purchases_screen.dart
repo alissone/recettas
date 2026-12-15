@@ -18,6 +18,7 @@ import '../services/category_store.dart';
 import '../services/lists_repository.dart';
 import '../services/local_guesser.dart';
 import '../services/purchase_categorizer.dart';
+import '../services/purchase_normalizer.dart';
 import '../services/supabase_service.dart';
 import '../utils/brl.dart';
 import '../widgets/categorize_overlay.dart';
@@ -360,6 +361,118 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     await _loadAll();
   }
 
+  // --- Standard names ---
+
+  /// Renames this month's purchases to the standard product names
+  /// (assets/purchase_names.json, regex only, like the categorizer):
+  /// "Leite em Po CCGL" and "leite em pó 200g" both become "Leite em pó".
+  /// Older months: scripts/padronizar_gastos.py.
+  Future<void> _normalizeNames() async {
+    final normalizer = await PurchaseNormalizer.load();
+    final changes = <Purchase, String>{};
+    for (final p in _purchases) {
+      final name = normalizer.normalize(p.item);
+      if (name != null && name != p.item) changes[p] = name;
+    }
+    if (changes.isEmpty) {
+      homeShellKey.currentState?.showBanner(
+        title: 'Nomes já padronizados',
+        body: 'Nenhum gasto de $_monthLabel tem um nome para trocar.',
+        icon: Icons.check_circle_outline,
+      );
+      return;
+    }
+    if (!mounted) return;
+    final confirmed = await _confirmNormalize(changes);
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isLoading = true);
+    try {
+      for (final e in changes.entries) {
+        await _repo.updatePurchase(e.key.id, {'item': e.value});
+      }
+      homeShellKey.currentState?.showBanner(
+        title: changes.length == 1
+            ? '1 nome padronizado'
+            : '${changes.length} nomes padronizados',
+        body: 'Gastos de $_monthLabel com os nomes da lista padrão.',
+        icon: Icons.spellcheck,
+      );
+    } catch (e) {
+      homeShellKey.currentState?.showBanner(
+        title: 'Falha ao padronizar',
+        body: '$e',
+        icon: Icons.error_outline,
+        iconColor: Colors.red,
+      );
+    }
+    await _loadAll();
+  }
+
+  Future<bool?> _confirmNormalize(Map<Purchase, String> changes) {
+    // Grouped by the new name, so "6 nomes -> Leite em pó" reads at once.
+    final byName = <String, Set<String>>{};
+    for (final e in changes.entries) {
+      byName.putIfAbsent(e.value, () => {}).add(e.key.item);
+    }
+    final names = byName.keys.toList()..sort();
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppTheme.creamBackground,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radiusMedium)),
+        title: const Text('Padronizar nomes'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              Text(
+                '${changes.length} de ${_purchases.length} gastos de '
+                '$_monthLabel vão ter o nome trocado:',
+                style: AppTheme.bodyText,
+              ),
+              const SizedBox(height: 12),
+              for (final name in names)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(
+                        text: name,
+                        style: AppTheme.caption.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.darkBrown),
+                      ),
+                      TextSpan(
+                        text: '  ← ${byName[name]!.join(' · ')}',
+                        style: AppTheme.caption,
+                      ),
+                    ]),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primaryOrange,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Aplicar'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<bool?> _confirmAutoCategorize(
       Map<String, List<Purchase>> byCategory, int matched, int total) {
     final entries = byCategory.entries.toList()
@@ -424,7 +537,8 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
       );
     } catch (_) {
       // Camera unavailable (emulator etc.); fall back to the gallery.
-      file = await picker.pickImage(source: ImageSource.gallery);
+      file = await picker.pickImage(
+          source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
     }
     if (file == null) return;
 
@@ -437,8 +551,8 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
       await SupabaseService.createReceiptJob(jobId, path);
       homeShellKey.currentState?.showBanner(
         title: 'Cupom enviado para a fila',
-        body: 'Abra a fila de cupons para processar quando o servidor '
-            'estiver ligado.',
+        body: 'Abra a fila de cupons e toque em processar: o PC lê o '
+            'cupom quando estiver ligado.',
         icon: Icons.receipt_long,
       );
     } catch (e) {
@@ -744,6 +858,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
               onSelected: (value) {
                 if (value == 'categories') _openEditCategories();
                 if (value == 'autocat') _autoCategorize();
+                if (value == 'names') _normalizeNames();
                 if (value == 'invites') _openInvites();
               },
               itemBuilder: (_) => [
@@ -755,6 +870,17 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                           color: AppTheme.primaryOrange, size: 20),
                       SizedBox(width: 12),
                       Text('Categorizar gastos'),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'names',
+                  child: Row(
+                    children: [
+                      Icon(Icons.spellcheck,
+                          color: AppTheme.primaryOrange, size: 20),
+                      SizedBox(width: 12),
+                      Text('Padronizar nomes'),
                     ],
                   ),
                 ),

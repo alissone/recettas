@@ -461,12 +461,17 @@ class BotChatRepository {
     final (todos, categories) = await loadTodos();
     final names = {for (final c in categories) c.id: c.name};
     final listed = todos.where((t) => TodoDaily.isListed(t)).toList();
-    final open = listed.where((t) => !t.isCompleted).toList();
+    // The daily routine comes back every day and would crowd out the real
+    // tasks: listed apart, after them, in one line (as bot_tools.todos_text).
+    bool isDaily(Todo t) => TodoCard.parse(t.title).isDaily;
+    final pending = listed.where((t) => !t.isCompleted);
+    final open = pending.where((t) => !isDaily(t)).toList();
+    final daily = pending.where(isDaily).toList();
     final done = listed.where((t) => t.isCompleted).toList();
 
     final now = DateTime.now();
     final buffer = StringBuffer(
-      'Afazeres em aberto, na ordem em que aparecem no app '
+      'Afazeres e eventos em aberto, na ordem em que aparecem no app '
       '(hoje é ${TodoCard.formatDate(now)}):\n',
     );
     if (open.isEmpty) buffer.writeln('(nenhum)');
@@ -475,6 +480,11 @@ class BotChatRepository {
     }
     if (open.length > maxTodos) {
       buffer.writeln('... e mais ${open.length - maxTodos} itens abaixo.');
+    }
+    if (daily.isNotEmpty) {
+      buffer.writeln('\nRotina diária (eventos que repetem todo dia; menos '
+          'prioritária que os itens acima): '
+          '${daily.map((t) => TodoCard.parse(t.title).eventDisplayTitle).join('; ')}');
     }
     if (done.isNotEmpty) {
       buffer.writeln('\nJá concluídos hoje:');
@@ -503,7 +513,9 @@ class BotChatRepository {
 
   static String _describe(Todo todo, Map<String, String> categoryNames) {
     final card = TodoCard.parse(todo.title);
+    final level = todo.isCompleted ? 0 : card.urgency;
     final tags = <String>[
+      if (level > 0) 'urgência $level/4 (${'!' * level})',
       if (todo.isToday) 'fixado para hoje',
       if (card.isDaily) 'diário',
       if (card.isMonthly) 'mensal',

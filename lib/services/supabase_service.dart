@@ -496,6 +496,16 @@ class SupabaseService {
     }).eq('id', id);
   }
 
+  /// "Processar": hands the photo to the PC worker, which reads it with
+  /// the local vision model and writes the purchases (migration 058).
+  static Future<void> requestReceiptJob(String id) async {
+    await _client.from('receipt_jobs').update({
+      'status': ReceiptJobStatus.requested.name,
+      'error_message': null,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }).eq('id', id);
+  }
+
   static Future<void> deleteReceiptJob(ReceiptJob job) async {
     await _client.storage.from('receipts').remove([job.imagePath]);
     await _client.from('receipt_jobs').delete().eq('id', job.id);

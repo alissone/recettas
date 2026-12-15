@@ -95,6 +95,14 @@ except Exception as _e:  # noqa: BLE001
     previsao_compras = None
 
 try:
+    # Standard purchase names (assets/purchase_names.json), for receipt items.
+    sys.path.insert(0, str(SCRIPT_DIR.parent / "scripts"))
+    from purchase_names import normalize as standard_name
+except Exception as _e:  # noqa: BLE001 - receipts keep the names as read
+    print(f"Nomes padronizados indisponíveis: {_e}", flush=True)
+    standard_name = None
+
+try:
     import speech  # Parakeet + Kokoro for voice messages in the chat
 except Exception as _e:  # noqa: BLE001 - text chat still works
     print(f"Voz no chat indisponível: {_e}", flush=True)
@@ -188,6 +196,34 @@ TIL_SCHEMA = {
     "additionalProperties": False,
 }
 TIL_LANGS = {"pt": "português do Brasil", "en": "inglês", "es": "espanhol"}
+# Receipt photos (Compras > Fila de cupons, migration 058): read by a local
+# vision model (Qwen4 35B-A3B has one; Gemma wasn't good enough) and turned
+# into purchases.
+RECEIPT_TABLE = "receipt_jobs"
+RECEIPT_BUCKET = "receipts"
+RECEIPT_MODEL = os.environ.get("RECEIPT_MODEL") or "qwen4-35b-a3b"
+RECEIPT_PROMPT = (SCRIPT_DIR / "receipt_prompt.md").read_text(encoding="utf-8")
+RECEIPT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "estabelecimento": {"type": "string"},
+        "data": {"type": "string"},
+        "total": {"type": ["number", "null"]},
+        "itens": {"type": "array", "items": {
+            "type": "object",
+            "properties": {
+                "nome": {"type": "string"},
+                "quantidade": {"type": "number"},
+                "valor_unitario": {"type": "number"},
+                "valor_total": {"type": "number"},
+            },
+            "required": ["nome", "quantidade", "valor_unitario", "valor_total"],
+            "additionalProperties": False,
+        }},
+    },
+    "required": ["estabelecimento", "data", "total", "itens"],
+    "additionalProperties": False,
+}
 WEEKDAYS_PT = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira",
                "sexta-feira", "sábado", "domingo"]
 # Models that accept the server-side refusal fallback ("default" routing).
@@ -815,6 +851,108 @@ async def process_tils(sb: AsyncClient) -> None:
         return
     for row in pending.data:
         await til_task(sb, row)
+
+
+# --- Receipts (receipt_prompt.md, migration 058) ---
+
+_receipt_status_warned = False
+
+
+def receipt_purchases(out: dict, user_id: str, job_id: str, today: date) -> tuple[list[dict], str | None]:
+    """(purchases rows, warning) from the model's JSON. The warning says the
+    lines don't add up to the receipt's total, so the user checks it."""
+    day = (out.get("data") or "").strip()
+    try:
+        day = date.fromisoformat(day).isoformat()
+    except ValueError:
+        day = today.isoformat()
+    store = (out.get("estabelecimento") or "").strip() or None
+    rows = []
+    for it in out.get("itens") or []:
+        name = " ".join((it.get("nome") or "").split())
+        if name and standard_name:  # "LEITE PIRACANJUBA UHT 1L" -> "Leite"
+            name = standard_name(name) or name
+        qty = it.get("quantidade") or 1
+        # Whole units bought together, as typed by hand ("Pão x2"); a
+        # weight (0.456 kg) stays out of the name.
+        if name and float(qty).is_integer() and 2 <= qty <= 99 and " x" not in name:
+            name += f" x{int(qty)}"
+        value = it.get("valor_total")
+        if not value:  # some models leave the line total out
+            value = (it.get("quantidade") or 1) * (it.get("valor_unitario") or 0)
+        if not name or not value or value <= 0:
+            continue
+        rows.append({"user_id": user_id, "purchase_date": day, "item": name,
+                     "valor": round(float(value), 2), "local": store, "receipt_job_id": job_id})
+    warning = None
+    total = out.get("total")
+    found = round(sum(r["valor"] for r in rows), 2)
+    if total and abs(found - total) > 0.05:
+        warning = f"Confira: os itens somam R$ {found:.2f}, o cupom diz R$ {total:.2f}"
+    return rows, warning
+
+
+async def receipt_task(sb: AsyncClient, job: dict) -> None:
+    global _bot_last_used
+    import base64
+    job_id = job["id"]
+    claimed = await (
+        sb.table(RECEIPT_TABLE).update({"status": "processing", "error_message": None,
+                                        "updated_at": now_iso()})
+        .eq("id", job_id).eq("status", "requested").execute()
+    )
+    if not claimed.data:
+        return
+    log(f"Cupom {job_id} ({RECEIPT_MODEL})...")
+    try:
+        image = await sb.storage.from_(RECEIPT_BUCKET).download(job["image_path"])
+        llm, name = await bot_llm(RECEIPT_MODEL)
+        fmt = {"type": "json_schema", "json_schema": {"name": "cupom", "schema": RECEIPT_SCHEMA,
+                                                      "strict": True}}
+        content = [
+            {"type": "image_url",
+             "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(image).decode()}},
+            {"type": "text", "text": RECEIPT_PROMPT + "\n\nResponda só com um JSON que siga este "
+                                     "schema:\n" + json.dumps(RECEIPT_SCHEMA, ensure_ascii=False)},
+        ]
+        try:
+            reply = await asyncio.to_thread(
+                llm.complete, [{"role": "user", "content": content}],
+                response_format=fmt, max_tokens=8000, temperature=0.2, think=False)
+        except LocalLLMError as e:
+            raise RuntimeError(f"{name} não respondeu: {e}") from e
+        finally:
+            _bot_last_used = time.monotonic()
+        rows, warning = receipt_purchases(json.loads(reply.content), job["user_id"], job_id,
+                                          date.today())
+        if not rows:
+            raise RuntimeError("Nenhum item encontrado no cupom")
+        # A retry of a job that already wrote purchases replaces them.
+        await sb.table("purchases").delete().eq("receipt_job_id", job_id).execute()
+        await sb.table("purchases").insert(rows).execute()
+        await sb.table(RECEIPT_TABLE).update({
+            "status": "done", "items_count": len(rows), "error_message": warning,
+            "model_used": name, "updated_at": now_iso(),
+        }).eq("id", job_id).execute()
+        log(f"Pronto: cupom {job_id}, {len(rows)} itens" + (f" ({warning})" if warning else ""))
+    except Exception as e:  # noqa: BLE001 - reported on the row
+        message = api_error_message(e)
+        log(f"Erro (cupom) {job_id}: {message}")
+        await sb.table(RECEIPT_TABLE).update({
+            "status": "error", "error_message": message[:ERROR_TAIL_CHARS],
+            "updated_at": now_iso(),
+        }).eq("id", job_id).eq("status", "processing").execute()
+
+
+async def process_receipts(sb: AsyncClient) -> None:
+    if bot_chat is None:
+        return
+    pending = await (
+        sb.table(RECEIPT_TABLE).select("id, user_id, image_path")
+        .eq("status", "requested").order("updated_at").execute()
+    )
+    for job in pending.data:
+        await receipt_task(sb, job)
 
 
 # --- Bot chats (bot_chat.py, speech.py) ---
@@ -1500,6 +1638,7 @@ async def process_pending(sb: AsyncClient, client: anthropic.Anthropic) -> None:
     await run_proactive(sb)
     await process_forecasts(sb)
     await process_tils(sb)
+    await process_receipts(sb)
 
     for status_column in TASKS:
         requested = await (
@@ -1566,6 +1705,16 @@ async def reset_interrupted(sb: AsyncClient) -> None:
         except Exception as e:  # noqa: BLE001
             if not table_missing(e):
                 raise
+    # Before migration 058 'requested' isn't allowed (and the app still
+    # processes receipts itself): leave those rows alone.
+    global _receipt_status_warned
+    try:
+        await sb.table(RECEIPT_TABLE).update({"status": "requested"}).eq(
+            "status", "processing").execute()
+    except Exception as e:  # noqa: BLE001
+        if not _receipt_status_warned:
+            _receipt_status_warned = True
+            log(f"Cupons pelo PC desligados até rodar migrations/058_receipt_jobs_worker.sql ({e})")
 
 
 # Columns from migrations/046 (language, agent_*). Until it is run the worker
@@ -1632,7 +1781,7 @@ async def main() -> None:
     # Realtime only for tables that exist (053, 056 may not be run yet); a
     # missing one is still polled and picked up once its migration runs.
     forecast_tables = []
-    for table in (FORECAST_TABLE, TIL_TABLE):
+    for table in (FORECAST_TABLE, TIL_TABLE, RECEIPT_TABLE):
         try:
             await sb.table(table).select("id").limit(1).execute()
             forecast_tables.append(table)

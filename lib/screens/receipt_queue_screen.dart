@@ -4,12 +4,15 @@ import 'package:flutter/material.dart';
 
 import '../app_theme.dart';
 import '../models/receipt_job.dart';
-import '../services/receipt_processor.dart';
+import '../services/bot_chat_repository.dart';
+import '../services/lists_repository.dart';
 import '../services/supabase_service.dart';
 
-/// Queue of receipt photos waiting for the local llama-server, with
-/// manual processing — the server isn't always on, so each run is
-/// triggered by hand and the row shows live progress.
+/// Queue of receipt photos. "Processar" hands one to the PC worker
+/// (transcriber/worker.py, receipt_task), which reads it with the local
+/// Qwen4 vision model and writes the purchases. The PC isn't always on,
+/// so each run is still triggered by hand; the list refreshes itself
+/// while a job is waiting or running.
 class ReceiptQueueScreen extends StatefulWidget {
   const ReceiptQueueScreen({super.key});
 
@@ -18,90 +21,92 @@ class ReceiptQueueScreen extends StatefulWidget {
 }
 
 class _ReceiptQueueScreenState extends State<ReceiptQueueScreen> {
+  /// A job "processing" for longer than this was cut off (PC turned off
+  /// mid-run): it can be sent again.
+  static const _stale = Duration(minutes: 20);
+
   List<ReceiptJob> _jobs = [];
   bool _isLoading = true;
 
-  String _serverUrl = ReceiptProcessor.defaultServerUrl;
-  bool? _serverOnline; // null = checking
-  String? _processingJobId;
-  int _elapsedSeconds = 0;
-  Timer? _elapsedTimer;
+  bool? _pcOnline; // null = checking
+  Timer? _poll;
 
   @override
   void initState() {
     super.initState();
     _load();
-    _initServer();
+    _checkPc();
   }
 
   @override
   void dispose() {
-    _elapsedTimer?.cancel();
+    _poll?.cancel();
     super.dispose();
   }
 
+  bool _isActive(ReceiptJob j) =>
+      j.status == ReceiptJobStatus.requested ||
+      (j.status == ReceiptJobStatus.processing && !_isStale(j));
+
+  bool _isStale(ReceiptJob j) =>
+      j.updatedAt != null &&
+      DateTime.now().difference(j.updatedAt!.toLocal()) > _stale;
+
   Future<void> _load() async {
     try {
+      final before = {for (final j in _jobs) j.id: j.status};
       final jobs = await SupabaseService.getReceiptJobs();
-      if (mounted) {
-        setState(() {
-          _jobs = jobs;
-          _isLoading = false;
-        });
+      if (!mounted) return;
+      setState(() {
+        _jobs = jobs;
+        _isLoading = false;
+      });
+      // A job finished since the last look: its purchases were written
+      // on the server, bring them into the local cache.
+      final finished = jobs.where((j) =>
+          j.status == ReceiptJobStatus.done &&
+          before[j.id] != null &&
+          before[j.id] != ReceiptJobStatus.done);
+      for (final j in finished) {
+        unawaited(ListsRepository.instance.sync());
+        final n = j.itemsCount ?? 0;
+        _snack('$n ${n == 1 ? 'item adicionado' : 'itens adicionados'} às compras',
+            success: true);
       }
+      _schedulePoll();
     } catch (_) {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  Future<void> _initServer() async {
-    final url = await ReceiptProcessor.getServerUrl();
-    if (mounted) setState(() => _serverUrl = url);
-    _pingServer();
+  /// Re-reads every few seconds while something is waiting on the PC.
+  void _schedulePoll() {
+    _poll?.cancel();
+    if (!_jobs.any(_isActive)) return;
+    _poll = Timer(const Duration(seconds: 4), () {
+      _load();
+      _checkPc();
+    });
   }
 
-  Future<void> _pingServer() async {
-    setState(() => _serverOnline = null);
-    final online = await ReceiptProcessor.isServerAvailable(_serverUrl);
-    if (mounted) setState(() => _serverOnline = online);
-  }
-
-  Future<void> _editServerUrl() async {
-    final newUrl = await showDialog<String>(
-      context: context,
-      builder: (_) => _ServerUrlDialog(initialUrl: _serverUrl),
-    );
-    if (newUrl != null && newUrl.isNotEmpty) {
-      await ReceiptProcessor.setServerUrl(newUrl);
-      final url = await ReceiptProcessor.getServerUrl();
-      if (mounted) setState(() => _serverUrl = url);
-      _pingServer();
-    }
+  Future<void> _checkPc() async {
+    final seen = await BotChatRepository.instance.pcLastSeen();
+    if (!mounted) return;
+    // Before migration 057 nothing is known: don't claim it's offline.
+    setState(() => _pcOnline =
+        seen.known ? BotChatRepository.isOnline(seen.lastSeen) : true);
   }
 
   Future<void> _processJob(ReceiptJob job) async {
-    setState(() {
-      _processingJobId = job.id;
-      _elapsedSeconds = 0;
-    });
-    _elapsedTimer?.cancel();
-    _elapsedTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _elapsedSeconds++);
-    });
-
     try {
-      final count = await ReceiptProcessor.processJob(job);
-      _snack('$count itens adicionados às compras', success: true);
-    } on ServerUnavailableException catch (e) {
-      _snack('$e — ligue o servidor e tente de novo');
+      await SupabaseService.requestReceiptJob(job.id);
+      if (_pcOnline == false) {
+        _snack('PC desligado: o cupom será lido quando ele ligar');
+      }
     } catch (e) {
-      _snack('Erro ao processar: $e');
-    } finally {
-      _elapsedTimer?.cancel();
-      if (mounted) setState(() => _processingJobId = null);
-      _load();
-      _pingServer();
+      _snack('Erro ao enviar: $e');
     }
+    _load();
   }
 
   Future<void> _deleteJob(ReceiptJob job) async {
@@ -140,14 +145,14 @@ class _ReceiptQueueScreenState extends State<ReceiptQueueScreen> {
             icon: const Icon(Icons.refresh),
             onPressed: () {
               _load();
-              _pingServer();
+              _checkPc();
             },
           ),
         ],
       ),
       body: Column(
         children: [
-          _buildServerCard(),
+          _buildPcCard(),
           Expanded(
             child: _isLoading
                 ? const Center(
@@ -171,15 +176,15 @@ class _ReceiptQueueScreenState extends State<ReceiptQueueScreen> {
     );
   }
 
-  Widget _buildServerCard() {
-    final (color, label) = switch (_serverOnline) {
+  Widget _buildPcCard() {
+    final (color, label) = switch (_pcOnline) {
       null => (AppTheme.mediumBrown, 'verificando...'),
-      true => (Colors.green.shade600, 'online'),
-      false => (Colors.red.shade400, 'offline'),
+      true => (Colors.green.shade600, 'PC online'),
+      false => (Colors.red.shade400, 'PC offline: os cupons esperam ele ligar'),
     };
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: AppTheme.white,
         borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
@@ -197,21 +202,13 @@ class _ReceiptQueueScreenState extends State<ReceiptQueueScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(_serverUrl,
-                    style: AppTheme.caption.copyWith(fontSize: 13),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis),
-                Text('Servidor $label',
+                Text('Leitura no PC (Qwen4 com visão)',
+                    style: AppTheme.caption.copyWith(fontSize: 13)),
+                Text(label,
                     style: AppTheme.caption.copyWith(
                         fontWeight: FontWeight.w400, color: color)),
               ],
             ),
-          ),
-          IconButton(
-            tooltip: 'Editar endereço',
-            icon: Icon(Icons.edit_outlined,
-                size: 18, color: AppTheme.mediumBrown),
-            onPressed: _editServerUrl,
           ),
         ],
       ),
@@ -237,8 +234,7 @@ class _ReceiptQueueScreenState extends State<ReceiptQueueScreen> {
   }
 
   Widget _buildJobCard(ReceiptJob job) {
-    final isRunning = _processingJobId == job.id;
-    final anyRunning = _processingJobId != null;
+    final isRunning = _isActive(job);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -277,23 +273,19 @@ class _ReceiptQueueScreenState extends State<ReceiptQueueScreen> {
             ),
           ),
           const SizedBox(width: 8),
-          if (isRunning)
-            Text('${_elapsedSeconds}s',
-                style: AppTheme.caption
-                    .copyWith(color: AppTheme.primaryOrange))
-          else ...[
+          if (!isRunning) ...[
             if (job.status != ReceiptJobStatus.done)
               IconButton(
                 tooltip: 'Processar',
                 icon: const Icon(Icons.play_circle_outline,
                     color: AppTheme.primaryOrange, size: 26),
-                onPressed: anyRunning ? null : () => _processJob(job),
+                onPressed: () => _processJob(job),
               ),
             IconButton(
               tooltip: 'Excluir',
               icon: Icon(Icons.delete_outline,
                   color: Colors.red.shade300, size: 22),
-              onPressed: anyRunning ? null : () => _deleteJob(job),
+              onPressed: () => _deleteJob(job),
             ),
           ],
         ],
@@ -311,7 +303,7 @@ class _ReceiptQueueScreenState extends State<ReceiptQueueScreen> {
       );
     }
     final (icon, color) = switch (job.status) {
-      ReceiptJobStatus.queued => (
+      ReceiptJobStatus.queued || ReceiptJobStatus.requested => (
           Icons.schedule,
           AppTheme.mediumBrown.withValues(alpha: 0.6)
         ),
@@ -326,16 +318,23 @@ class _ReceiptQueueScreenState extends State<ReceiptQueueScreen> {
   }
 
   String _statusLine(ReceiptJob job, bool isRunning) {
-    if (isRunning) return 'Processando no servidor...';
     switch (job.status) {
       case ReceiptJobStatus.queued:
-        return 'Na fila, aguardando processamento';
+        return 'Na fila: toque em processar';
+      case ReceiptJobStatus.requested:
+        return _pcOnline == false
+            ? 'Aguardando o PC ligar'
+            : 'Enviado ao PC, aguardando a vez...';
       case ReceiptJobStatus.processing:
-        // A previous run was interrupted before finishing.
-        return 'Interrompido — toque em processar para tentar de novo';
+        return isRunning
+            ? 'Lendo o cupom no PC...'
+            // The PC went off mid-run.
+            : 'Interrompido — toque em processar para tentar de novo';
       case ReceiptJobStatus.done:
         final n = job.itemsCount ?? 0;
-        return 'Concluído • $n ${n == 1 ? 'item' : 'itens'}';
+        final warning = job.errorMessage;
+        return 'Concluído • $n ${n == 1 ? 'item' : 'itens'}'
+            '${warning != null ? ' • $warning' : ''}';
       case ReceiptJobStatus.error:
         return 'Erro: ${job.errorMessage ?? 'desconhecido'}';
     }
@@ -347,67 +346,5 @@ class _ReceiptQueueScreenState extends State<ReceiptQueueScreen> {
     String two(int n) => n.toString().padLeft(2, '0');
     return '${two(local.day)}/${two(local.month)} '
         '${two(local.hour)}:${two(local.minute)}';
-  }
-}
-
-/// Owns the URL controller so it is only disposed once the dialog's
-/// route (including the close animation) is fully gone; pops the
-/// trimmed URL on save.
-class _ServerUrlDialog extends StatefulWidget {
-  final String initialUrl;
-
-  const _ServerUrlDialog({required this.initialUrl});
-
-  @override
-  State<_ServerUrlDialog> createState() => _ServerUrlDialogState();
-}
-
-class _ServerUrlDialogState extends State<_ServerUrlDialog> {
-  late final TextEditingController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController(text: widget.initialUrl);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: AppTheme.creamBackground,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
-      ),
-      title: Text('Servidor LLM', style: AppTheme.sectionTitle),
-      content: TextField(
-        controller: _controller,
-        keyboardType: TextInputType.url,
-        decoration: const InputDecoration(
-          hintText: 'http://100.68.235.8:8001',
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text('Cancelar',
-              style: TextStyle(color: AppTheme.mediumBrown)),
-        ),
-        ElevatedButton(
-          onPressed: () =>
-              Navigator.pop(context, _controller.text.trim()),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.primaryOrange,
-            foregroundColor: Colors.white,
-          ),
-          child: const Text('Salvar'),
-        ),
-      ],
-    );
   }
 }

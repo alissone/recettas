@@ -99,6 +99,7 @@ flutter:
   assets:
     - assets/harpa_crista.json
     - assets/chart.min.js
+    - assets/purchase_names.json
     - assets/NVI.xml
     - assets/exercises/
     - assets/exercise_posters/

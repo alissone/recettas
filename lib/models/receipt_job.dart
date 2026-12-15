@@ -1,4 +1,6 @@
-enum ReceiptJobStatus { queued, processing, done, error }
+/// queued: photo uploaded; requested: "Processar" tapped, waiting for the
+/// PC worker (migration 058); processing: the worker is reading it.
+enum ReceiptJobStatus { queued, requested, processing, done, error }
 
 class ReceiptJob {
   final String id;
@@ -7,6 +9,7 @@ class ReceiptJob {
   final ReceiptJobStatus status;
   final String? errorMessage;
   final int? itemsCount;
+  final String? modelUsed;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -17,6 +20,7 @@ class ReceiptJob {
     required this.status,
     this.errorMessage,
     this.itemsCount,
+    this.modelUsed,
     this.createdAt,
     this.updatedAt,
   });
@@ -32,6 +36,7 @@ class ReceiptJob {
       ),
       errorMessage: json['error_message'],
       itemsCount: json['items_count'],
+      modelUsed: json['model_used'],
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'])
           : null,

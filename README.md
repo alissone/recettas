@@ -68,11 +68,19 @@ Android, iOS, Windows, macOS and Linux from a single codebase.
 - **Receipt OCR pipeline**: a receipt photo is uploaded to the private
   `receipts` storage bucket and a row is inserted into `receipt_jobs`
   (`queued`). From the Receipt Queue screen, processing is triggered
-  **manually** — the image is sent to a local llama.cpp server (Qwen vision
-  model) shared over Tailscale, whose CSV response is parsed
-  (`receipt_csv_parser.dart`) into `purchases` rows linked back to the job.
-  Processing is manual rather than automatic because that server isn't always
-  powered on.
+  **manually**: "Processar" sets the job to `requested` and the PC worker
+  (`transcriber/worker.py`, `receipt_task`) reads the photo with the local
+  Qwen4 35B-A3B vision model (`RECEIPT_MODEL`, prompt in
+  `transcriber/receipt_prompt.md`), and writes `purchases` rows linked back
+  to the job (migration 058). Processing is manual rather than automatic
+  because the PC isn't always on; a job waits until it is.
+- **Standard purchase names**: `assets/purchase_names.json` is the list of
+  products (~180) with regex patterns. Compras > ⋮ > Padronizar nomes renames
+  the month's purchases to it ("Leite em Po CCGL" -> "Leite em pó",
+  "2 pães Carol" -> "Pão x2 (Carol)"), the worker applies it to receipt
+  items, and `scripts/padronizar_gastos.py [--aplicar]` cleans older months.
+  Same algorithm in `lib/services/purchase_normalizer.dart` and
+  `scripts/purchase_names.py`.
 
 ## Project layout
 
@@ -84,7 +92,7 @@ lib/
   screens/                       One file per tab/screen (home_shell.dart is the
                                  bottom-nav shell wiring the six tabs together)
   services/                      Supabase access, local DB/offline sync,
-                                 receipt processing + CSV parsing
+                                 purchase categorizer + standard names
   utils/, widgets/               Small shared helpers/components
 migrations/                     Numbered SQL files, applied by hand and in order
 scripts/                        One-off maintenance/import scripts

@@ -107,6 +107,11 @@ class _BotChatScreenState extends State<BotChatScreen> {
   late String _voice = widget.chat.ttsVoice;
   late String _model = BotModel.byId(widget.chat.model).id;
 
+  /// PC worker heartbeat (migration 057). Unknown = no warning.
+  bool _pcKnown = false;
+  DateTime? _pcSeen;
+  Timer? _pcTimer;
+
   static const _listTools = {
     'add_todos',
     'create_event',
@@ -127,6 +132,11 @@ class _BotChatScreenState extends State<BotChatScreen> {
     _repo.assistantModel().then((m) {
       if (m != null && mounted) setState(() => _model = BotModel.byId(m).id);
     });
+    unawaited(_refreshPc());
+    _pcTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _refreshPc(),
+    );
     _subscription = _repo
         .streamMessages(widget.chat.id)
         .listen(
@@ -161,6 +171,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
   @override
   void dispose() {
     _repo.chats.removeListener(_onChatsChanged);
+    _pcTimer?.cancel();
     _subscription?.cancel();
     super.dispose();
   }
@@ -174,10 +185,75 @@ class _BotChatScreenState extends State<BotChatScreen> {
     }
   }
 
+  // --- PC status ---
+
+  bool get _pcOnline => !_pcKnown || BotChatRepository.isOnline(_pcSeen);
+
+  Future<void> _refreshPc() async {
+    try {
+      final s = await _repo.pcLastSeen();
+      if (!mounted) return;
+      setState(() {
+        _pcKnown = s.known;
+        _pcSeen = s.lastSeen;
+      });
+    } catch (_) {
+      // No internet: sending fails anyway, with its own message.
+    }
+  }
+
+  /// "PC offline · visto há 2 h".
+  String _pcLabel() {
+    if (_pcOnline) return 'PC online';
+    final seen = _pcSeen;
+    if (seen == null) return 'PC offline';
+    final ago = DateTime.now().difference(seen);
+    final when = ago.inMinutes < 60
+        ? '${ago.inMinutes} min'
+        : ago.inHours < 48
+        ? '${ago.inHours} h'
+        : '${ago.inDays} dias';
+    return 'PC offline · visto há $when';
+  }
+
+  /// Checks the PC right before sending; offline, asks whether to queue
+  /// the message anyway (it is answered when the PC comes back).
+  Future<bool> _confirmPc() async {
+    await _refreshPc();
+    if (_pcOnline || !mounted) return true;
+    final send = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppTheme.creamBackground,
+        title: Text('O PC está offline', style: AppTheme.sectionTitle),
+        content: Text(
+          '${_pcLabel()}.\n\nA mensagem fica na fila e é respondida '
+          'quando o PC voltar.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Enviar assim mesmo'),
+          ),
+        ],
+      ),
+    );
+    return send == true;
+  }
+
   // --- Actions ---
 
   Future<void> _sendVoice(Uint8List bytes, double seconds) async {
     await _repo.sendVoice(widget.chat.id, bytes, seconds);
+    // The recording is already gone from the composer, so just warn.
+    await _refreshPc();
+    if (!_pcOnline) {
+      _snack('${_pcLabel()}: a resposta vem quando ele voltar.');
+    }
   }
 
   Future<void> _pickStt() async {
@@ -500,6 +576,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
     if (_sending) return false;
     setState(() => _sending = true);
     try {
+      if (!await _confirmPc()) return false;
       await _repo.send(widget.chat.id, text, context: context);
       return true;
     } catch (e) {
@@ -608,11 +685,41 @@ class _BotChatScreenState extends State<BotChatScreen> {
             const BotAvatar(size: 34),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                _title,
-                style: AppTheme.sectionTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _title,
+                    style: AppTheme.sectionTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (_pcKnown)
+                    GestureDetector(
+                      onTap: _refreshPc,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.circle,
+                            size: 8,
+                            color: _pcOnline
+                                ? Colors.green.shade600
+                                : Colors.red.shade400,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              _pcLabel(),
+                              style: AppTheme.caption.copyWith(fontSize: 11),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
               ),
             ),
           ],
@@ -742,6 +849,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
               .catchError(
                 (Object e) => _snack('Não foi possível tentar de novo: $e'),
               ),
+          onDelete: () => _repo.archiveMessage(m.id),
           onCancel: () => _repo
               .cancel(m.id)
               .catchError(
@@ -1198,6 +1306,7 @@ class _BotBubble extends StatelessWidget {
   final VoidCallback onShowContext;
   final VoidCallback onRetry;
   final VoidCallback onCancel;
+  final Future<void> Function() onDelete;
   final Future<String> Function(String path) resolveUrl;
 
   const _BotBubble({
@@ -1207,6 +1316,7 @@ class _BotBubble extends StatelessWidget {
     required this.onShowContext,
     required this.onRetry,
     required this.onCancel,
+    required this.onDelete,
   });
 
   @override
@@ -1351,9 +1461,8 @@ class _BotBubble extends StatelessWidget {
             : CrossAxisAlignment.start,
         children: [
           GestureDetector(
-            onLongPress: text.isEmpty
-                ? null
-                : () => showMessageActions(context, text: text),
+            onLongPress: () =>
+                showMessageActions(context, text: text, onDelete: onDelete),
             child: canCopy
                 ? Stack(
                     children: [

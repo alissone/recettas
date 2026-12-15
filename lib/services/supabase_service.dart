@@ -1332,7 +1332,11 @@ class SupabaseService {
         .eq('room_id', roomId)
         .order('created_at', ascending: true)
         .map((rows) {
-      final messages = rows.map<ChatMessage>(ChatMessage.fromJson).toList()
+      final messages = rows
+          // Deleted in the app (migration 057): kept, but not shown.
+          .where((r) => r['archived_at'] == null)
+          .map<ChatMessage>(ChatMessage.fromJson)
+          .toList()
         ..sort((a, b) {
           final byTime = a.createdAt.compareTo(b.createdAt);
           return byTime != 0 ? byTime : a.id.compareTo(b.id);
@@ -1340,6 +1344,11 @@ class SupabaseService {
       return messages;
     });
   }
+
+  /// "Apagar mensagem": archives one of my own messages (migration 057);
+  /// it disappears for both people.
+  static Future<void> archiveChatMessage(String messageId) =>
+      _client.rpc('archive_chat_message', params: {'message_id': messageId});
 
   static Future<void> sendChatMessage(
       String roomId, String content) async {

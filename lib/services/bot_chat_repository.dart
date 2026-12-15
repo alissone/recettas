@@ -307,7 +307,11 @@ class BotChatRepository {
         .eq('chat_id', chatId)
         .order('created_at', ascending: true)
         .map(
-          (rows) => rows.map(BotMessage.fromJson).toList()
+          (rows) => rows
+              // Deleted in the app (migration 057): kept, but not shown.
+              .where((r) => r['archived_at'] == null)
+              .map(BotMessage.fromJson)
+              .toList()
             ..sort((a, b) {
               final byTime = a.createdAt.compareTo(b.createdAt);
               return byTime != 0 ? byTime : a.id.compareTo(b.id);
@@ -373,6 +377,38 @@ class BotChatRepository {
   /// Signed URL of a document/deck the assistant attached (migration 052).
   Future<String> fileUrl(String path) =>
       _client.storage.from('bot-files').createSignedUrl(path, 3600);
+
+  /// "Apagar mensagem" (migration 057): archives it, so it leaves the
+  /// chat and the history the model sees; a question still waiting is
+  /// cancelled. Works on replies too.
+  Future<void> archiveMessage(String messageId) =>
+      _client.rpc('archive_bot_message', params: {'message_id': messageId});
+
+  // --- PC status ---
+
+  /// The worker stamps worker_heartbeats every ~30 s (migration 057);
+  /// older than this and the PC counts as offline.
+  static const pcTimeout = Duration(seconds: 90);
+
+  /// When the PC worker was last seen; null when it never was (or 057
+  /// isn't run yet: then nothing is known and the app doesn't warn).
+  Future<({bool known, DateTime? lastSeen})> pcLastSeen() async {
+    try {
+      final row = await _client
+          .from('worker_heartbeats')
+          .select('last_seen')
+          .order('last_seen', ascending: false)
+          .limit(1)
+          .maybeSingle();
+      final seen = DateTime.tryParse('${row?['last_seen'] ?? ''}');
+      return (known: true, lastSeen: seen?.toLocal());
+    } on PostgrestException {
+      return (known: false, lastSeen: null);
+    }
+  }
+
+  static bool isOnline(DateTime? lastSeen) =>
+      lastSeen != null && DateTime.now().difference(lastSeen) < pcTimeout;
 
   Future<void> retry(String messageId) => _client
       .from('bot_messages')

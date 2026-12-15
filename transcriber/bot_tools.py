@@ -324,6 +324,19 @@ def _first_line(title: str) -> str:
     return meta.get("title") or (lines[0] if lines else "?")
 
 
+_URGENCY = re.compile(r"(!+)\s*\.?\s*$")
+
+
+def urgency(kind: str, meta: dict, body: str) -> int:
+    """0 (normal) to 4: the "!" at the very end of the text, as TodoCard.urgency
+    in lib/models/todo_card.dart ("Pagar boleto!!." counts as 2)."""
+    if kind == "move":
+        return 0
+    text = (meta.get("title") or body.rstrip()) if kind == "event" else body
+    m = _URGENCY.search(text)
+    return min(4, len(m.group(1))) if m else 0
+
+
 def describe_todo(row: dict, categories: dict[str, str], today: date) -> str:
     kind, meta, body = _card(row.get("title") or "")
     lines = [ln.strip() for ln in body.split("\n") if ln.strip()]
@@ -339,6 +352,9 @@ def describe_todo(row: dict, categories: dict[str, str], today: date) -> str:
         head = lines[0] if lines else "(vazio)"
         extra = lines[1:]
     tags = []
+    level = 0 if row.get("is_completed") else urgency(kind, meta, body)
+    if level:
+        tags.append(f"urgência {level}/4 ({'!' * level})")
     if row.get("today_on") == today.isoformat():
         tags.append("fixado para hoje")
     if meta.get("repeat") == "daily":

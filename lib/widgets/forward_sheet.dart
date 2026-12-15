@@ -9,14 +9,17 @@ import '../services/cloud_file_repository.dart';
 import '../services/supabase_service.dart';
 import 'notes_list.dart';
 
-/// Long-press menu of a chat bubble (person or assistant): copy the text
-/// or forward it to someone in the inbox.
+/// Long-press menu of a chat bubble (person or assistant): copy the text,
+/// forward it to someone in the inbox or, with [onDelete], delete it
+/// (the chats only archive it, migration 057).
 Future<void> showMessageActions(
   BuildContext context, {
   required String text,
   ChatMessage? fileMessage,
   String? excludeRoomId,
+  Future<void> Function()? onDelete,
 }) async {
+  final hasText = fileMessage == null && text.trim().isNotEmpty;
   final action = await showModalBottomSheet<String>(
     context: context,
     backgroundColor: AppTheme.creamBackground,
@@ -30,23 +33,36 @@ Future<void> showMessageActions(
         mainAxisSize: MainAxisSize.min,
         children: [
           const SizedBox(height: 8),
-          if (fileMessage == null)
+          if (hasText)
             ListTile(
               leading: const Icon(Icons.copy_rounded),
               title: const Text('Copiar'),
               onTap: () => Navigator.pop(context, 'copy'),
             ),
-          if (fileMessage == null)
+          if (hasText)
             ListTile(
               leading: const Icon(Icons.sticky_note_2_outlined),
               title: const Text('Salvar em nota'),
               onTap: () => Navigator.pop(context, 'note'),
             ),
-          ListTile(
-            leading: const Icon(Icons.forward_rounded),
-            title: const Text('Encaminhar'),
-            onTap: () => Navigator.pop(context, 'forward'),
-          ),
+          if (hasText || fileMessage != null)
+            ListTile(
+              leading: const Icon(Icons.forward_rounded),
+              title: const Text('Encaminhar'),
+              onTap: () => Navigator.pop(context, 'forward'),
+            ),
+          if (onDelete != null)
+            ListTile(
+              leading: Icon(
+                Icons.delete_outline_rounded,
+                color: Colors.red.shade700,
+              ),
+              title: Text(
+                'Apagar mensagem',
+                style: TextStyle(color: Colors.red.shade700),
+              ),
+              onTap: () => Navigator.pop(context, 'delete'),
+            ),
           const SizedBox(height: 8),
         ],
       ),
@@ -60,6 +76,33 @@ Future<void> showMessageActions(
   }
   if (action == 'note') {
     await saveTextToNote(context, text);
+    return;
+  }
+  if (action == 'delete') {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Apagar mensagem?'),
+        content: const Text('Ela some da conversa.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
+            child: const Text('Apagar'),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !context.mounted) return;
+    try {
+      await onDelete!();
+    } catch (e) {
+      if (context.mounted) _snack(context, 'Não foi possível apagar: $e');
+    }
     return;
   }
   await forwardMessage(

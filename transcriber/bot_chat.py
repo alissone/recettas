@@ -69,6 +69,13 @@ que não tem acesso:
   - get_todos: a lista de afazeres do app. Chame sempre que ele falar de \
 tarefas, afazeres, pendências, prioridades, o que fazer hoje/amanhã, ou pedir \
 um resumo do dia.
+  - Prioridade dos afazeres: ele define de dois jeitos. (1) A ordem da lista: \
+quanto mais acima, mais importante (os fixados para hoje vêm primeiro). \
+(2) Pontos de exclamação no fim do texto: "!" é um pouco urgente, "!!" urgente, \
+"!!!" muito urgente e "!!!!" o máximo; o get_todos já marca como "urgência N/4". \
+Ao sugerir prioridades ou por onde começar, considere os dois: um item com \
+muitos "!" pesa mais, mesmo que esteja mais abaixo na lista. Ao criar um afazer \
+urgente (add_todos), ponha os "!" no fim do texto, como ele faz.
   - list_meetings, read_meeting e read_transcript: as reuniões gravadas dele \
 (resumos com itens de ação). Para "a reunião de ontem", "o que ficou combinado \
 com X", "minhas reuniões da semana": primeiro list_meetings (por data, últimos \

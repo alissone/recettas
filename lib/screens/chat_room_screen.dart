@@ -753,6 +753,11 @@ class _MessageBubbleState extends State<_MessageBubble>
                 text: widget.message.content,
                 fileMessage: widget.message.hasFile ? widget.message : null,
                 excludeRoomId: widget.message.roomId,
+                onDelete: mine
+                    ? () => SupabaseService.archiveChatMessage(
+                        widget.message.id,
+                      )
+                    : null,
               ),
               child: Container(
                 margin: const EdgeInsets.only(bottom: 10),

@@ -1201,6 +1201,24 @@ async def chat_action(sb: AsyncClient, user_id: str, owner_id: str, cats: list[d
     return f"Feito: {summary}"
 
 
+async def bot_history(sb: AsyncClient, chat_id: str, until: str):
+    """The chat so far, minus messages the user deleted (archived, 057)."""
+    global HAS_057
+    def query():
+        return (sb.table(BOT_TABLE).select("role, content, context, status")
+                .eq("chat_id", chat_id).lte("created_at", until))
+    if HAS_057:
+        try:
+            return await query().is_("archived_at", "null").order("created_at").execute()
+        except Exception as e:  # noqa: BLE001
+            if not column_missing(e):
+                raise
+            HAS_057 = False
+            log("Migração 057 não aplicada: mensagens apagadas no app ainda vão para o "
+                "modelo (rode migrations/057_message_archive_and_heartbeat.sql)")
+    return await query().order("created_at").execute()
+
+
 async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
     global _bot_last_used
     msg_id = msg["id"]
@@ -1228,11 +1246,7 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
             }).eq("id", msg_id).execute()
         llm, model = await assistant_llm(
             await assistant_model(sb, chat["user_id"], chat.get("model")))
-        history = await (
-            sb.table(BOT_TABLE).select("role, content, context, status")
-            .eq("chat_id", msg["chat_id"]).lte("created_at", msg["created_at"])
-            .order("created_at").execute()
-        )
+        history = await bot_history(sb, msg["chat_id"], msg["created_at"])
         loop = asyncio.get_running_loop()
         owner_id = await target_list(sb, chat["user_id"])
         cats = await (sb.table("purchase_categories").select("id, name")
@@ -1559,6 +1573,36 @@ async def reset_interrupted(sb: AsyncClient) -> None:
 HAS_046 = True
 
 
+# Migration 057: bot_messages.archived_at and worker_heartbeats.
+HAS_057 = True
+HEARTBEAT_TABLE = "worker_heartbeats"
+HEARTBEAT_NAME = os.environ.get("HEARTBEAT_NAME") or "pc"
+HEARTBEAT_SECONDS = int(os.environ.get("HEARTBEAT_SECONDS") or 30)
+
+
+async def heartbeat(sb: AsyncClient) -> None:
+    """Stamps worker_heartbeats every HEARTBEAT_SECONDS so the app can show
+    whether the PC is online. Runs beside the main loop: the slow work
+    (models, WhisperX) is in threads, so this keeps ticking during it."""
+    warned = False
+    while True:
+        try:
+            await sb.table(HEARTBEAT_TABLE).upsert({
+                "name": HEARTBEAT_NAME,
+                "last_seen": now_iso(),
+                "info": {"model_loaded": _bot_server is not None},
+            }).execute()
+        except Exception as e:  # noqa: BLE001 - offline or 057 not run; try again later
+            if table_missing(e):
+                if not warned:
+                    warned = True
+                    log(f"Tabela {HEARTBEAT_TABLE} não existe: o app não vai saber se o PC "
+                        "está online (rode migrations/057_message_archive_and_heartbeat.sql)")
+            else:
+                log(f"Heartbeat falhou: {e}")
+        await asyncio.sleep(HEARTBEAT_SECONDS)
+
+
 async def check_schema(sb: AsyncClient) -> None:
     global HAS_046, AGENT_ENABLED
     try:
@@ -1580,6 +1624,7 @@ async def main() -> None:
     _claude_client = client
     wake = asyncio.Event()
     loop = asyncio.get_running_loop()
+    heartbeat_task = asyncio.create_task(heartbeat(sb))  # noqa: F841 - lives with the loop
 
     def on_change(_payload) -> None:
         loop.call_soon_threadsafe(wake.set)

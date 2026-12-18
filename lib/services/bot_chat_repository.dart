@@ -205,8 +205,10 @@ class BotChatRepository {
           .select('user_id')
           .eq('user_id', uid)
           .maybeSingle();
+      // Only a yes is kept: the worker may add this account later.
+      if (row == null) return false;
       _codeAccessUid = uid;
-      return _codeAccess = row != null;
+      return _codeAccess = true;
     } catch (_) {
       return false; // offline or 062 not run: ask again next time
     }

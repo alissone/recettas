@@ -21,6 +21,7 @@ import '../services/purchase_categorizer.dart';
 import '../services/purchase_normalizer.dart';
 import '../services/supabase_service.dart';
 import '../utils/brl.dart';
+import '../utils/installments.dart';
 import '../widgets/categorize_overlay.dart';
 import '../widgets/list_owner_tabs.dart';
 import '../widgets/local_field.dart';
@@ -210,7 +211,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
       ]);
       if (mounted) {
         setState(() {
-          _allPurchases = results[0] as List<Purchase>;
+          _allPurchases = _installmentsLast(results[0] as List<Purchase>);
           _allCategories = results[1] as List<PurchaseCategory>;
           _owners = results[2] as List<ListOwner>;
           _isLoading = false;
@@ -219,6 +220,17 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     } catch (e) {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  /// Later installments ("Sofá 3/10", auto-created on the same day of the
+  /// month as the first) go below the month's other purchases instead of
+  /// sitting among them by date; each group keeps its newest-first order.
+  static List<Purchase> _installmentsLast(List<Purchase> purchases) {
+    bool later(Purchase p) => (Installment.parse(p.item)?.number ?? 1) > 1;
+    return [
+      ...purchases.where((p) => !later(p)),
+      ...purchases.where(later),
+    ];
   }
 
   /// Pull-to-refresh: push anything queued, fetch the server's lists.

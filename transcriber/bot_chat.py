@@ -41,6 +41,16 @@ CLAUDE = "claude"
 BOT_MODELS = ["qwen3.5-9b", "gemma4-12b", "qwen3.6-35b-a3b", "qwen3.8-27b",
               "qwen3.8-flash-next", "qwen4-35b-a3b", "qwen4-35b-a3b-q8",
               "qwen4-35b-a3b-umtp", "qwen4-35b-a3b-q8-umtp", CLAUDE]
+# When a model won't start (e.g. Q8 doesn't fit in RAM and llama-server
+# crashes), try a lighter build of it first; BOT_MODEL is the last resort.
+FALLBACK = {
+    "qwen4-35b-a3b-q8": "qwen4-35b-a3b",
+    "qwen4-35b-a3b-q8-umtp": "qwen4-35b-a3b-umtp",
+    "qwen4-35b-a3b-umtp": "qwen4-35b-a3b",
+}
+# A model that failed to start is skipped for this long (straight to its
+# fallback), so each message doesn't wait for another crash or timeout.
+FAILED_SKIP_SECONDS = int(os.environ.get("BOT_FAILED_SKIP_SECONDS") or 1800)
 BOT_CTX = int(os.environ.get("BOT_CTX") or 16384)
 # Photos in the chat (migration 059) need a model that sees: the picked one
 # if it does, else this one. Only the photos of the last PHOTO_TURNS user

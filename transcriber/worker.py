@@ -1042,13 +1042,31 @@ def bot_idle_left() -> float | None:
     return bot_chat.BOT_IDLE_SECONDS - (time.monotonic() - _bot_last_used)
 
 
+# Model name -> monotonic time it last failed to start (see bot_llm).
+_bot_failed: dict[str, float] = {}
+
+
+def bot_fallback(name: str) -> str | None:
+    """The model to try when `name` won't start: a lighter build of it
+    (bot_chat.FALLBACK, e.g. Q8 -> Q4), else the default (9B); None for
+    the default itself."""
+    if name == bot_chat.BOT_MODEL:
+        return None
+    return bot_chat.FALLBACK.get(name) or bot_chat.BOT_MODEL
+
+
 async def bot_llm(wanted: str | None):
     """A local model, loading it if needed (swapping out another one).
-    If it won't start, falls back to the default (9B). Returns (llm, name)."""
+    If it won't start (crash, e.g. out of RAM, or load timeout), walks
+    bot_fallback(): Q8 -> Q4 -> default (9B). Returns (llm, name)."""
     global _bot_server
     name = bot_chat.pick_model(wanted)
     if name == bot_chat.CLAUDE:
         name = bot_chat.BOT_MODEL
+    # Skip models that failed recently (never the default: nothing is after it).
+    while ((nxt := bot_fallback(name)) is not None
+           and time.monotonic() - _bot_failed.get(name, -1e9) < bot_chat.FAILED_SKIP_SECONDS):
+        name = nxt
     if _bot_server is not None and _bot_server.name != name:
         await stop_bot_server()
     if _bot_server is None:
@@ -1057,10 +1075,13 @@ async def bot_llm(wanted: str | None):
         try:
             await asyncio.to_thread(srv.start)
         except LocalLLMError as e:
-            if name == bot_chat.BOT_MODEL:
+            nxt = bot_fallback(name)
+            if nxt is None:
                 raise RuntimeError(f"Modelo local ({name}) não subiu: {e}") from e
-            log(f"{name} não subiu ({e}); usando {bot_chat.BOT_MODEL}")
-            return await bot_llm(bot_chat.BOT_MODEL)
+            _bot_failed[name] = time.monotonic()
+            log(f"{name} não subiu ({e}); tentando {nxt}")
+            return await bot_llm(nxt)
+        _bot_failed.pop(name, None)
         _bot_server = srv
     return _bot_server.llm, _bot_server.name
 

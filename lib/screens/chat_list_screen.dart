@@ -46,7 +46,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
   /// The top-right switch: conversations or notes.
   bool _showNotes = false;
 
-
   bool get _isAuthenticated => SupabaseService.currentUser != null;
 
   @override
@@ -58,14 +57,39 @@ class _ChatListScreenState extends State<ChatListScreen> {
       BotChatRepository.instance.watchChats();
       if (_showNotes) NotesRepository.instance.watch();
       if (mounted) setState(() {});
+      unawaited(_checkCodeAccess());
     }, onError: (_) {});
     BotChatRepository.instance.watchChats();
+    unawaited(_checkCodeAccess());
   }
 
   @override
   void dispose() {
     _authSubscription?.cancel();
     super.dispose();
+  }
+
+  /// Claude Code chats (migration 062): only for the account the PC
+  /// worker allows (CODE_CHAT_EMAIL).
+  bool _codeAccess = false;
+
+  Future<void> _checkCodeAccess() async {
+    final ok = await BotChatRepository.instance.hasCodeAccess();
+    if (mounted && ok != _codeAccess) setState(() => _codeAccess = ok);
+  }
+
+  Future<void> _newCodeChat() async {
+    if (_opening) return;
+    setState(() => _opening = true);
+    try {
+      final chat = await BotChatRepository.instance.createCodeChat();
+      if (!mounted) return;
+      _pushBot(chat);
+    } catch (e) {
+      _snack('Não foi possível criar a conversa: $e');
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
   }
 
   Future<void> _newBotChat() async {
@@ -188,6 +212,15 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   child: const Icon(Icons.quiz_outlined),
                 ),
                 const SizedBox(height: 12),
+                if (_codeAccess) ...[
+                  FloatingActionButton.small(
+                    heroTag: 'chat_code_fab',
+                    tooltip: 'Claude Code no PC',
+                    onPressed: _opening ? null : _newCodeChat,
+                    child: const Icon(Icons.terminal),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 FloatingActionButton.small(
                   heroTag: 'chat_bot_fab',
                   tooltip: 'Conversar com o assistente',
@@ -295,8 +328,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
         final rooms = ChatNotifier.instance.rooms.value;
         final bots = BotChatRepository.instance.chats.value;
         // People and assistant chats in one list, newest activity first.
-        final entries = <Object>[...rooms, ...bots]..sort((a, b) =>
-            _sortTime(b).compareTo(_sortTime(a)));
+        final entries = <Object>[...rooms, ...bots]
+          ..sort((a, b) => _sortTime(b).compareTo(_sortTime(a)));
         if (entries.isEmpty) {
           return _buildPlaceholder(
             icon: Icons.forum_outlined,
@@ -343,25 +376,31 @@ class _ChatListScreenState extends State<ChatListScreen> {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                const BotAvatar(size: 44),
+                BotAvatar(
+                  size: 44,
+                  icon: chat.isCode ? Icons.terminal : Icons.smart_toy_outlined,
+                ),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(chat.title,
-                          style: AppTheme.valueBold,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis),
+                      Text(
+                        chat.title,
+                        style: AppTheme.valueBold,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                       const SizedBox(height: 2),
                       Text(
                         preview == null || preview.isEmpty
                             ? 'Nenhuma mensagem ainda'
                             : chat.lastRole == 'user'
-                                ? 'Você: $preview'
-                                : preview,
-                        style: AppTheme.caption
-                            .copyWith(fontWeight: FontWeight.w400),
+                            ? 'Você: $preview'
+                            : preview,
+                        style: AppTheme.caption.copyWith(
+                          fontWeight: FontWeight.w400,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -374,12 +413,16 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   children: [
                     Text(
                       formatChatStamp(chat.lastMessageAt),
-                      style: AppTheme.caption
-                          .copyWith(fontWeight: FontWeight.w500),
+                      style: AppTheme.caption.copyWith(
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                     const SizedBox(height: 6),
-                    Icon(Icons.chevron_right,
-                        size: 18, color: AppTheme.mediumBrown),
+                    Icon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: AppTheme.mediumBrown,
+                    ),
                   ],
                 ),
               ],

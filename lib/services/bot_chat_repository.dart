@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -103,16 +104,11 @@ class BotChatRepository {
     final uid = _client.auth.currentUser?.id;
     if (uid == null) return;
     try {
-      final rows = await _client
-          .from('bot_chats')
-          .select()
-          .eq('user_id', uid);
+      final rows = await _client.from('bot_chats').select().eq('user_id', uid);
       if (uid != _chatsUserId) return;
       _chatsById
         ..clear()
-        ..addEntries(
-          rows.map(BotChat.fromJson).map((c) => MapEntry(c.id, c)),
-        );
+        ..addEntries(rows.map(BotChat.fromJson).map((c) => MapEntry(c.id, c)));
       _publishChats();
     } catch (e) {
       debugPrint('Bot chats refresh error: $e');
@@ -120,10 +116,9 @@ class BotChatRepository {
   }
 
   void _publishChats() {
-    chats.value = _chatsById.values
-        .where((c) => !_deletedChats.contains(c.id))
-        .toList()
-      ..sort((a, b) => b.sortTime.compareTo(a.sortTime));
+    chats.value =
+        _chatsById.values.where((c) => !_deletedChats.contains(c.id)).toList()
+          ..sort((a, b) => b.sortTime.compareTo(a.sortTime));
   }
 
   /// Shows a just-sent message as the chat's preview before the server's
@@ -190,6 +185,65 @@ class BotChatRepository {
       }
     }
     throw StateError('unreachable');
+  }
+
+  // --- Claude Code (migration 062, transcriber/code_chat.py) ---
+
+  bool? _codeAccess;
+  String? _codeAccessUid;
+
+  /// Whether this account may open Claude Code chats: the PC worker puts
+  /// the one allowed user (CODE_CHAT_EMAIL) in code_access. False before
+  /// migration 062.
+  Future<bool> hasCodeAccess() async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) return false;
+    if (_codeAccessUid == uid && _codeAccess != null) return _codeAccess!;
+    try {
+      final row = await _client
+          .from('code_access')
+          .select('user_id')
+          .eq('user_id', uid)
+          .maybeSingle();
+      _codeAccessUid = uid;
+      return _codeAccess = row != null;
+    } catch (_) {
+      return false; // offline or 062 not run: ask again next time
+    }
+  }
+
+  Future<BotChat> createCodeChat() async {
+    final row = await _client
+        .from('bot_chats')
+        .insert({
+          'user_id': _client.auth.currentUser!.id,
+          'title': 'Claude Code',
+          'kind': BotChat.codeKind,
+        })
+        .select()
+        .single();
+    final chat = BotChat.fromJson(row);
+    _chatsById[chat.id] = chat;
+    _publishChats();
+    return chat;
+  }
+
+  /// A button in a Claude Code chat: [label] is the bubble, [op] what the
+  /// PC runs itself (commit / deploy / rollback, see code_chat.run_op).
+  Future<void> sendCodeOp(
+    String chatId,
+    String label,
+    Map<String, dynamic> op,
+  ) => send(chatId, label, context: jsonEncode(op));
+
+  /// What has been live on the web app, newest first (web_deploys).
+  Future<List<WebDeploy>> webDeploys({int limit = 15}) async {
+    final rows = await _client
+        .from('web_deploys')
+        .select()
+        .order('deployed_at', ascending: false)
+        .limit(limit);
+    return rows.map(WebDeploy.fromJson).toList();
   }
 
   Future<void> setStt(String chatId, SttEngine stt) async {
@@ -310,15 +364,16 @@ class BotChatRepository {
         .eq('chat_id', chatId)
         .order('created_at', ascending: true)
         .map(
-          (rows) => rows
-              // Deleted in the app (migration 057): kept, but not shown.
-              .where((r) => r['archived_at'] == null)
-              .map(BotMessage.fromJson)
-              .toList()
-            ..sort((a, b) {
-              final byTime = a.createdAt.compareTo(b.createdAt);
-              return byTime != 0 ? byTime : a.id.compareTo(b.id);
-            }),
+          (rows) =>
+              rows
+                  // Deleted in the app (migration 057): kept, but not shown.
+                  .where((r) => r['archived_at'] == null)
+                  .map(BotMessage.fromJson)
+                  .toList()
+                ..sort((a, b) {
+                  final byTime = a.createdAt.compareTo(b.createdAt);
+                  return byTime != 0 ? byTime : a.id.compareTo(b.id);
+                }),
         );
   }
 
@@ -534,9 +589,11 @@ class BotChatRepository {
       buffer.writeln('... e mais ${open.length - maxTodos} itens abaixo.');
     }
     if (daily.isNotEmpty) {
-      buffer.writeln('\nRotina diária (eventos que repetem todo dia; menos '
-          'prioritária que os itens acima): '
-          '${daily.map((t) => TodoCard.parse(t.title).eventDisplayTitle).join('; ')}');
+      buffer.writeln(
+        '\nRotina diária (eventos que repetem todo dia; menos '
+        'prioritária que os itens acima): '
+        '${daily.map((t) => TodoCard.parse(t.title).eventDisplayTitle).join('; ')}',
+      );
     }
     if (done.isNotEmpty) {
       buffer.writeln('\nJá concluídos hoje:');
@@ -555,7 +612,8 @@ class BotChatRepository {
     final now = DateTime.now();
     final day = DateTime(at.year, at.month, at.day);
     final age = DateTime(now.year, now.month, now.day).difference(day).inDays;
-    final dm = '${at.day.toString().padLeft(2, '0')}/'
+    final dm =
+        '${at.day.toString().padLeft(2, '0')}/'
         '${at.month.toString().padLeft(2, '0')}';
     if (age <= 0) return 'criado hoje';
     if (age == 1) return 'criado ontem';

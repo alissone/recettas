@@ -102,6 +102,8 @@ except Exception as _e:  # noqa: BLE001 - receipts keep the names as read
     print(f"Nomes padronizados indisponíveis: {_e}", flush=True)
     standard_name = None
 
+import code_chat  # Claude Code from the app (migration 062)
+
 try:
     import speech  # Parakeet + Kokoro for voice messages in the chat
 except Exception as _e:  # noqa: BLE001 - text chat still works
@@ -1116,7 +1118,8 @@ async def process_bot_messages(sb: AsyncClient) -> None:
         return
     try:
         pending = await (
-            sb.table(BOT_TABLE).select("id, chat_id, created_at, content, audio_path")
+            sb.table(BOT_TABLE).select("id, chat_id, created_at, content, audio_path, "
+                                       "bot_chats(kind)")
             .eq("role", "user").eq("status", "requested").order("created_at").execute()
         )
     except Exception as e:  # noqa: BLE001
@@ -1128,6 +1131,9 @@ async def process_bot_messages(sb: AsyncClient) -> None:
                 "(rode migrations/047_bot_chats.sql; não precisa reiniciar)")
         return
     for msg in pending.data:
+        # Claude Code chats (062) are answered by code_chat.process.
+        if (msg.pop("bot_chats", None) or {}).get("kind") == "code":
+            continue
         await answer_bot_message(sb, msg)
         _bot_last_used = time.monotonic()
 
@@ -1807,6 +1813,7 @@ async def process_pending(sb: AsyncClient, client: anthropic.Anthropic) -> None:
             await run_agents(sb, pending.data)
 
     await process_bot_messages(sb)
+    await code_chat.process(sb)
     await run_proactive(sb)
     await process_forecasts(sb)
     await process_tils(sb)
@@ -1870,6 +1877,10 @@ async def reset_interrupted(sb: AsyncClient) -> None:
         if not table_missing(e):
             raise
         warn_job_table_missing()
+    try:
+        await code_chat.reset(sb)
+    except Exception as e:  # noqa: BLE001
+        log(f"Código: não consegui limpar jobs interrompidos ({e})")
     for table in (BOT_TABLE, FORECAST_TABLE, TIL_TABLE):
         try:
             await sb.table(table).update({"status": "requested"}).eq(
@@ -1951,6 +1962,11 @@ async def main() -> None:
 
     def on_change(_payload) -> None:
         loop.call_soon_threadsafe(wake.set)
+
+    try:
+        await code_chat.setup(sb, log, transcribe_bot_audio, wake.set)
+    except Exception as e:  # noqa: BLE001 - offline at boot: stays off until restart
+        log(f"Claude Code pelo app desligado ({e})")
 
     # Realtime only for tables that exist (053, 056 may not be run yet); a
     # missing one is still polled and picked up once its migration runs.

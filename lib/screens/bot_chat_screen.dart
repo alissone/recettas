@@ -22,8 +22,48 @@ class _QuickAction {
   final String prompt;
   final bool todos;
 
-  const _QuickAction(this.label, this.icon, this.prompt, {this.todos = false});
+  /// Claude Code chats: a button the PC runs itself instead of a prompt
+  /// ('commit', 'deploy', 'rollback'; see transcriber/code_chat.py).
+  final String? op;
+
+  const _QuickAction(
+    this.label,
+    this.icon,
+    this.prompt, {
+    this.todos = false,
+    this.op,
+  });
 }
+
+/// Buttons of a Claude Code chat (migration 062). The prompts go to
+/// Claude Code on the PC; the ops are run by the worker, never by Claude.
+const _codeActions = [
+  _QuickAction('Commit + push', Icons.cloud_upload_outlined, '', op: 'commit'),
+  _QuickAction(
+    'Publicar o site',
+    Icons.rocket_launch_outlined,
+    '',
+    op: 'deploy',
+  ),
+  _QuickAction('Voltar versão do site', Icons.history, '', op: 'rollback'),
+  _QuickAction(
+    'O que mudou?',
+    Icons.difference_outlined,
+    'O que mudou desde o último commit? Resuma em poucas linhas, '
+        'por arquivo, sem mostrar o diff inteiro.',
+  ),
+  _QuickAction(
+    'Rodar o analyze',
+    Icons.rule,
+    'Rode flutter analyze e corrija os problemas que forem do código '
+        'que mudou.',
+  ),
+  _QuickAction(
+    'O que você pode fazer?',
+    Icons.help_outline,
+    'O que você consegue fazer neste chat? Seja breve.',
+  ),
+];
 
 /// Suggestions of what the assistant can do (its tools live in
 /// transcriber/bot_tools.py); the first ones also sit above the composer.
@@ -108,6 +148,9 @@ class _BotChatScreenState extends State<BotChatScreen> {
   late String _voice = widget.chat.ttsVoice;
   late String _model = BotModel.byId(widget.chat.model).id;
 
+  bool get _isCode => widget.chat.isCode;
+  List<_QuickAction> get _actions => _isCode ? _codeActions : _quickActions;
+
   /// PC worker heartbeat (migration 057). Unknown = no warning.
   bool _pcKnown = false;
   DateTime? _pcSeen;
@@ -134,10 +177,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
       if (m != null && mounted) setState(() => _model = BotModel.byId(m).id);
     });
     unawaited(_refreshPc());
-    _pcTimer = Timer.periodic(
-      const Duration(seconds: 30),
-      (_) => _refreshPc(),
-    );
+    _pcTimer = Timer.periodic(const Duration(seconds: 30), (_) => _refreshPc());
     _subscription = _repo
         .streamMessages(widget.chat.id)
         .listen(
@@ -641,6 +681,10 @@ class _BotChatScreenState extends State<BotChatScreen> {
 
   Future<void> _quick(_QuickAction action) async {
     if (_sending) return;
+    if (action.op != null) {
+      await _codeOp(action.op!);
+      return;
+    }
     if (!action.todos) {
       await _post(action.prompt);
       return;
@@ -671,6 +715,222 @@ class _BotChatScreenState extends State<BotChatScreen> {
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+  }
+
+  // --- Claude Code ops (migration 062) ---
+
+  Future<void> _codeOp(String op) async {
+    switch (op) {
+      case 'commit':
+        final message = await _askCommitMessage();
+        if (message == null) return;
+        await _postOp(
+          message.isEmpty
+              ? 'Commit + push (mensagem automática)'
+              : 'Commit + push: $message',
+          {'op': 'commit', 'message': message.isEmpty ? null : message},
+        );
+      case 'deploy':
+        if (!await _confirm(
+          'Publicar o site?',
+          'O PC compila a versão web com o código como está agora '
+              '(inclusive mudanças sem commit) e publica no Firebase. '
+              'Leva alguns minutos.',
+          'Publicar',
+        )) {
+          return;
+        }
+        await _postOp('Publicar o site', {'op': 'deploy'});
+      case 'rollback':
+        final deploy = await _pickDeploy();
+        if (deploy == null) return;
+        await _postOp('Voltar o site para ${_deployLabel(deploy)}', {
+          'op': 'rollback',
+          'version': deploy.version,
+        });
+    }
+  }
+
+  Future<void> _postOp(String label, Map<String, dynamic> op) async {
+    if (_sending) return;
+    setState(() => _sending = true);
+    try {
+      if (!await _confirmPc()) return;
+      await _repo.sendCodeOp(widget.chat.id, label, op);
+    } catch (e) {
+      _snack('Não foi possível enviar: $e');
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<bool> _confirm(String title, String body, String yes) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppTheme.creamBackground,
+        title: Text(title, style: AppTheme.sectionTitle),
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(yes),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
+  /// null = cancelled, '' = let Claude write it.
+  Future<String?> _askCommitMessage() async {
+    final controller = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppTheme.creamBackground,
+        title: Text('Commit + push', style: AppTheme.sectionTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Todas as mudanças do repositório vão num commit, enviado '
+              'para o GitHub. Deixe em branco para o Claude escrever a '
+              'mensagem.',
+              style: AppTheme.caption.copyWith(fontWeight: FontWeight.w400),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              maxLines: 3,
+              minLines: 1,
+              textCapitalization: TextCapitalization.none,
+              decoration: const InputDecoration(
+                hintText: 'Mensagem do commit (opcional)',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Commit'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return result;
+  }
+
+  /// "15/12 20:28".
+  static String _dayTime(DateTime d) =>
+      '${formatDayMonth(d)} ${formatChatTime(d)}';
+
+  static String _deployLabel(WebDeploy d) {
+    final when = _dayTime(d.deployedAt);
+    final commit = d.commitSha == null ? '' : ' (${d.commitSha})';
+    return 'a versão de $when$commit';
+  }
+
+  Future<WebDeploy?> _pickDeploy() async {
+    List<WebDeploy> deploys;
+    try {
+      deploys = await _repo.webDeploys();
+    } catch (e) {
+      _snack('Não foi possível ler as versões (rodou a migração 062?): $e');
+      return null;
+    }
+    if (!mounted) return null;
+    if (deploys.length < 2) {
+      _snack('Ainda não há versão anterior registrada para voltar.');
+      return null;
+    }
+    final live = deploys.first.version;
+    final picked = await showModalBottomSheet<WebDeploy>(
+      context: context,
+      backgroundColor: AppTheme.creamBackground,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppTheme.radiusLarge),
+        ),
+      ),
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
+                child: Text(
+                  'Voltar versão do site',
+                  style: AppTheme.sectionTitle,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(
+                  'Põe no ar uma versão já publicada, em segundos, sem '
+                  'compilar de novo. O código no PC não muda.',
+                  style: AppTheme.caption.copyWith(fontWeight: FontWeight.w400),
+                ),
+              ),
+              for (final d in deploys)
+                ListTile(
+                  enabled: d.version != live,
+                  leading: Icon(
+                    d.version == live
+                        ? Icons.public
+                        : d.source == 'rollback'
+                        ? Icons.history
+                        : Icons.rocket_launch_outlined,
+                    color: d.version == live
+                        ? AppTheme.primaryOrange
+                        : AppTheme.mediumBrown,
+                  ),
+                  title: Text(
+                    _dayTime(d.deployedAt) +
+                        (d.version == live ? ' · no ar' : ''),
+                  ),
+                  subtitle: Text(
+                    [
+                      if (d.commitSha != null)
+                        '${d.commitSha} ${d.commitSubject ?? ''}'.trim()
+                      else
+                        'publicado fora do app',
+                      if (d.dirty) '+ mudanças sem commit',
+                      if (d.source == 'rollback') 'volta de versão',
+                    ].join(' · '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  onTap: () => Navigator.pop(context, d),
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return null;
+    final ok = await _confirm(
+      'Voltar o site?',
+      'O site passa a mostrar ${_deployLabel(picked)}.',
+      'Voltar',
+    );
+    return ok ? picked : null;
   }
 
   Future<void> _rename() async {
@@ -822,42 +1082,44 @@ class _BotChatScreenState extends State<BotChatScreen> {
               _ => _delete(),
             },
             itemBuilder: (_) => [
-              PopupMenuItem(
-                value: 'model',
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.memory_outlined),
-                  title: const Text('Modelo'),
-                  subtitle: Text(BotModel.byId(_model).name),
+              if (!_isCode) ...[
+                PopupMenuItem(
+                  value: 'model',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.memory_outlined),
+                    title: const Text('Modelo'),
+                    subtitle: Text(BotModel.byId(_model).name),
+                  ),
                 ),
-              ),
-              PopupMenuItem(
-                value: 'stt',
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.hearing_outlined),
-                  title: const Text('Transcrição'),
-                  subtitle: Text(_stt.label),
+                PopupMenuItem(
+                  value: 'stt',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.hearing_outlined),
+                    title: const Text('Transcrição'),
+                    subtitle: Text(_stt.label),
+                  ),
                 ),
-              ),
-              PopupMenuItem(
-                value: 'voice',
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.record_voice_over_outlined),
-                  title: const Text('Voz do assistente'),
-                  subtitle: Text(KokoroVoice.byId(_voice).name),
+                PopupMenuItem(
+                  value: 'voice',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.record_voice_over_outlined),
+                    title: const Text('Voz do assistente'),
+                    subtitle: Text(KokoroVoice.byId(_voice).name),
+                  ),
                 ),
-              ),
-              const PopupMenuItem(
-                value: 'briefing',
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.wb_sunny_outlined),
-                  title: Text('Resumo da manhã'),
+                const PopupMenuItem(
+                  value: 'briefing',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.wb_sunny_outlined),
+                    title: Text('Resumo da manhã'),
+                  ),
                 ),
-              ),
-              const PopupMenuDivider(),
+                const PopupMenuDivider(),
+              ],
               const PopupMenuItem(value: 'rename', child: Text('Renomear')),
               const PopupMenuItem(
                 value: 'delete',
@@ -953,7 +1215,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
         children: [
-          for (final a in _quickActions)
+          for (final a in _actions)
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: ActionChip(
@@ -979,7 +1241,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
       busy: _sending,
       onSendText: (text) => _post(text),
       onSendVoice: _sendVoice,
-      onAttach: _attach,
+      onAttach: _isCode ? null : _attach,
     );
   }
 
@@ -989,20 +1251,25 @@ class _BotChatScreenState extends State<BotChatScreen> {
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
       children: [
         Icon(
-          Icons.smart_toy_outlined,
+          _isCode ? Icons.terminal : Icons.smart_toy_outlined,
           size: 48,
           color: AppTheme.primaryOrange.withValues(alpha: 0.5),
         ),
         const SizedBox(height: 10),
         Text(
-          'Como posso ajudar?',
+          _isCode ? 'Claude Code no PC' : 'Como posso ajudar?',
           textAlign: TextAlign.center,
           style: AppTheme.sectionTitle,
         ),
         const SizedBox(height: 6),
         Text(
-          'Pergunte qualquer coisa, peça para anotar algo ou toque numa '
-          'sugestão. Quem responde é o seu PC; a conversa fica salva.',
+          _isCode
+              ? 'Peça mudanças no app: o Claude Code edita o código do '
+                    'Recettas no seu PC e a resposta aparece aqui enquanto '
+                    'ele trabalha. Commit, publicar e voltar versão são '
+                    'botões, feitos pelo PC.'
+              : 'Pergunte qualquer coisa, peça para anotar algo ou toque numa '
+                    'sugestão. Quem responde é o seu PC; a conversa fica salva.',
           textAlign: TextAlign.center,
           style: AppTheme.caption.copyWith(fontWeight: FontWeight.w400),
         ),
@@ -1014,7 +1281,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
               spacing: 10,
               runSpacing: 10,
               children: [
-                for (final a in _quickActions)
+                for (final a in _actions)
                   SizedBox(
                     width: w,
                     child: Material(
@@ -1109,8 +1376,13 @@ Future<bool> confirmDeleteBotChat(BuildContext context, String title) async {
 /// Round robot badge, the bot's counterpart to ChatAvatar.
 class BotAvatar extends StatelessWidget {
   final double size;
+  final IconData icon;
 
-  const BotAvatar({super.key, this.size = 44});
+  const BotAvatar({
+    super.key,
+    this.size = 44,
+    this.icon = Icons.smart_toy_outlined,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1121,11 +1393,7 @@ class BotAvatar extends StatelessWidget {
         gradient: AppTheme.primaryGradient,
         shape: BoxShape.circle,
       ),
-      child: Icon(
-        Icons.smart_toy_outlined,
-        color: Colors.white,
-        size: size * 0.55,
-      ),
+      child: Icon(icon, color: Colors.white, size: size * 0.55),
     );
   }
 }
@@ -1376,10 +1644,7 @@ class _ActionLineState extends State<_ActionLine> {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               child: Text(
                 undone ? 'desfeito' : 'erro',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: AppTheme.mediumBrown,
-                ),
+                style: TextStyle(fontSize: 11, color: AppTheme.mediumBrown),
               ),
             ),
         ],
@@ -1509,8 +1774,7 @@ class _BotBubble extends StatelessWidget {
                 spacing: 6,
                 runSpacing: 6,
                 children: [
-                  for (final f in message.attachments)
-                    _AttachmentChip(file: f),
+                  for (final f in message.attachments) _AttachmentChip(file: f),
                 ],
               ),
             ),
@@ -1523,10 +1787,7 @@ class _BotBubble extends StatelessWidget {
                   padding: const EdgeInsets.only(right: 6),
                   child: Text(
                     BotModel.byId(message.model).name,
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: AppTheme.mediumBrown,
-                    ),
+                    style: TextStyle(fontSize: 10, color: AppTheme.mediumBrown),
                   ),
                 ),
               Text(
@@ -1662,7 +1923,6 @@ class _CopyReplyButtonState extends State<_CopyReplyButton> {
   }
 }
 
-
 /// Photos of a message (migration 059): thumbnails, tap for full screen.
 class _PhotoStrip extends StatelessWidget {
   final List<String> paths;
@@ -1726,10 +1986,7 @@ class _PhotoStrip extends StatelessWidget {
             foregroundColor: Colors.white,
           ),
           body: Center(
-            child: InteractiveViewer(
-              maxScale: 5,
-              child: Image.network(url),
-            ),
+            child: InteractiveViewer(maxScale: 5, child: Image.network(url)),
           ),
         ),
       ),

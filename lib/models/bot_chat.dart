@@ -19,6 +19,13 @@ class BotChat {
   /// Local model that answers (migration 049); null = the PC's default.
   final String? model;
 
+  /// null = assistant, 'briefing' (051), 'code' = Claude Code on the PC
+  /// (062, transcriber/code_chat.py).
+  final String? kind;
+
+  bool get isCode => kind == codeKind;
+  static const codeKind = 'code';
+
   BotChat({
     required this.id,
     required this.title,
@@ -29,6 +36,7 @@ class BotChat {
     this.stt = SttEngine.parakeet,
     this.ttsVoice = KokoroVoice.defaultId,
     this.model,
+    this.kind,
   });
 
   factory BotChat.fromJson(Map<String, dynamic> json) => BotChat(
@@ -41,6 +49,7 @@ class BotChat {
     stt: SttEngine.from(json['stt_engine'], json['stt_language']),
     ttsVoice: (json['tts_voice'] ?? KokoroVoice.defaultId).toString(),
     model: json['model'],
+    kind: json['kind'],
   );
 
   BotChat copyWith({
@@ -58,6 +67,7 @@ class BotChat {
     stt: stt,
     ttsVoice: ttsVoice,
     model: model,
+    kind: kind,
   );
 
   /// Same rule as ChatRoom.sortTime, so both kinds sort together.
@@ -147,7 +157,11 @@ class BotMessage {
 
   bool get isMine => role == 'user';
   bool get isWaiting => status == 'requested' || status == 'processing';
-  bool get hasContext => (context ?? '').trim().isNotEmpty;
+  bool get hasContext => (context ?? '').trim().isNotEmpty && !isCodeOp;
+
+  /// A Claude Code chat button (commit, deploy, rollback): its context is
+  /// the JSON op the PC runs, not something to show.
+  bool get isCodeOp => (context ?? '').trimLeft().startsWith('{"op"');
   bool get hasAudio => audioPath != null;
   bool get hasImages => imagePaths.isNotEmpty;
 
@@ -193,6 +207,7 @@ class BotAction {
 
   /// 'done', 'undone' or 'error'.
   final String status;
+
   /// Rows the action touched. [restore] set: an edit, undone by writing
   /// those old values back; null: an insert, undone by deleting the row.
   final List<({String table, String id, Map<String, dynamic>? restore})> rows;
@@ -309,9 +324,13 @@ class BotModel {
     ),
   ];
 
+  /// Replies in Claude Code chats (migration 062).
+  static const claudeCode = BotModel('claude-code', 'Claude Code', '');
+
   /// Unknown or null: what the PC uses by default.
-  static BotModel byId(String? id) =>
-      all.firstWhere((m) => m.id == id, orElse: () => all.first);
+  static BotModel byId(String? id) => id == claudeCode.id
+      ? claudeCode
+      : all.firstWhere((m) => m.id == id, orElse: () => all.first);
 }
 
 /// Kokoro voices offered in the app (Brazilian Portuguese and English).
@@ -346,3 +365,37 @@ class KokoroVoice {
 
 DateTime? _time(dynamic value) =>
     value == null ? null : DateTime.tryParse(value.toString())?.toLocal();
+
+/// One version that was live on Firebase Hosting (migration 062). The
+/// newest row is what is live now.
+class WebDeploy {
+  final String id;
+  final String version;
+
+  /// 'app' (deploy button), 'rollback', 'outside' (devdash, terminal).
+  final String source;
+  final String? commitSha;
+  final String? commitSubject;
+  final bool dirty;
+  final DateTime deployedAt;
+
+  const WebDeploy({
+    required this.id,
+    required this.version,
+    required this.source,
+    this.commitSha,
+    this.commitSubject,
+    this.dirty = false,
+    required this.deployedAt,
+  });
+
+  factory WebDeploy.fromJson(Map<String, dynamic> json) => WebDeploy(
+    id: json['id'],
+    version: json['version'],
+    source: json['source'] ?? 'outside',
+    commitSha: json['commit_sha'],
+    commitSubject: json['commit_subject'],
+    dirty: json['dirty'] == true,
+    deployedAt: DateTime.parse(json['deployed_at']).toLocal(),
+  );
+}

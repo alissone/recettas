@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math' show Random, pi;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1612,6 +1614,7 @@ class _SwipeableTodoItem extends StatelessWidget {
                                       card: card,
                                       completed: todo.isCompleted,
                                       onChanged: onTitleChanged,
+                                      collapsible: true,
                                     ),
                                     ?footer,
                                   ],
@@ -2305,11 +2308,18 @@ class _TodoCardBody extends StatelessWidget {
   /// card is ticked in place. Null makes the checklist read-only.
   final ValueChanged<String>? onChanged;
 
+  /// Clamps a long plain todo to [_collapsedLines] lines with a
+  /// "Ler mais" toggle (the list); the editor preview shows it whole.
+  final bool collapsible;
+
   const _TodoCardBody({
     required this.card,
     required this.completed,
     this.onChanged,
+    this.collapsible = false,
   });
+
+  static const int _collapsedLines = 3;
 
   static final _checkItem = RegExp(r'^(\s*)[-*+] \[([ xX])\] ?(.*)$');
 
@@ -2349,8 +2359,25 @@ class _TodoCardBody extends StatelessWidget {
   Widget build(BuildContext context) {
     switch (card.kind) {
       case TodoKind.todo:
-        return _markdown(
+        final body = _markdown(
             context, TodoCard.hideFinalDot(card.body), _baseStyle);
+        if (!collapsible) return body;
+        // Height of N lines in the body's style, at the user's text scale.
+        final painter = TextPainter(
+          text: TextSpan(
+              text: List.filled(_collapsedLines, 'A').join('\n'),
+              style: _baseStyle),
+          textDirection: TextDirection.ltr,
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout();
+        final maxHeight = painter.height;
+        painter.dispose();
+        return _ReadMore(
+          // Re-collapse when the text changes, not on every rebuild.
+          key: ValueKey(card.body),
+          maxHeight: maxHeight,
+          child: body,
+        );
       case TodoKind.move:
         return _buildMove(context);
       case TodoKind.event:
@@ -3465,5 +3492,158 @@ class _ListContinuationFormatter extends TextInputFormatter {
       text: text.replaceRange(pos, pos, next),
       selection: TextSelection.collapsed(offset: pos + next.length),
     );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// "Ler mais" for long todos
+// ---------------------------------------------------------------------------
+
+/// Shows [child] clipped to [maxHeight] with a "Ler mais" toggle under it,
+/// only when it is actually taller than that (measured after layout, so
+/// it works for any markdown, not just plain text).
+class _ReadMore extends StatefulWidget {
+  final double maxHeight;
+  final Widget child;
+
+  const _ReadMore({super.key, required this.maxHeight, required this.child});
+
+  @override
+  State<_ReadMore> createState() => _ReadMoreState();
+}
+
+class _ReadMoreState extends State<_ReadMore> {
+  bool _expanded = false;
+  bool _overflows = false;
+
+  void _onOverflowChanged(bool overflows) {
+    if (overflows == _overflows) return;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted && overflows != _overflows) {
+        setState(() => _overflows = overflows);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (_expanded)
+          widget.child
+        else
+          _MaxHeightClip(
+            maxHeight: widget.maxHeight,
+            onOverflowChanged: _onOverflowChanged,
+            child: widget.child,
+          ),
+        if (_overflows || _expanded)
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 2),
+              child: Text(
+                _expanded ? 'Ler menos' : 'Ler mais',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.primaryOrange,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Lays its child out at full height but sizes itself to at most
+/// [maxHeight], clipping the rest, and reports whether it had to.
+class _MaxHeightClip extends SingleChildRenderObjectWidget {
+  final double maxHeight;
+  final ValueChanged<bool> onOverflowChanged;
+
+  const _MaxHeightClip({
+    required this.maxHeight,
+    required this.onOverflowChanged,
+    super.child,
+  });
+
+  @override
+  _RenderMaxHeightClip createRenderObject(BuildContext context) =>
+      _RenderMaxHeightClip(maxHeight, onOverflowChanged);
+
+  @override
+  void updateRenderObject(
+      BuildContext context, _RenderMaxHeightClip renderObject) {
+    renderObject
+      ..maxHeight = maxHeight
+      ..onOverflowChanged = onOverflowChanged;
+  }
+}
+
+class _RenderMaxHeightClip extends RenderProxyBox {
+  _RenderMaxHeightClip(this._maxHeight, this.onOverflowChanged);
+
+  /// Paragraph spacing can push three short paragraphs a few pixels past
+  /// three lines; that much is shown whole instead of cut.
+  static const double _slack = 10;
+
+  double _maxHeight;
+  set maxHeight(double value) {
+    if (value == _maxHeight) return;
+    _maxHeight = value;
+    markNeedsLayout();
+  }
+
+  ValueChanged<bool> onOverflowChanged;
+  bool _overflows = false;
+
+  double _clamp(double h) => h > _maxHeight + _slack ? _maxHeight : h;
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _clamp(super.computeMinIntrinsicHeight(width));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _clamp(super.computeMaxIntrinsicHeight(width));
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final c = child;
+    if (c == null) return constraints.smallest;
+    final s = c.getDryLayout(
+        constraints.copyWith(minHeight: 0, maxHeight: double.infinity));
+    return constraints.constrain(Size(s.width, _clamp(s.height)));
+  }
+
+  @override
+  void performLayout() {
+    final c = child;
+    if (c == null) {
+      size = constraints.smallest;
+      return;
+    }
+    c.layout(constraints.copyWith(minHeight: 0, maxHeight: double.infinity),
+        parentUsesSize: true);
+    final h = c.size.height;
+    _overflows = h > _maxHeight + _slack;
+    size = constraints.constrain(Size(c.size.width, _clamp(h)));
+    onOverflowChanged(_overflows);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (child == null) return;
+    if (_overflows) {
+      context.pushClipRect(
+          needsCompositing, offset, Offset.zero & size, super.paint);
+    } else {
+      super.paint(context, offset);
+    }
   }
 }

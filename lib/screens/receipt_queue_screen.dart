@@ -7,6 +7,7 @@ import '../models/receipt_job.dart';
 import '../services/bot_chat_repository.dart';
 import '../services/lists_repository.dart';
 import '../services/supabase_service.dart';
+import '../widgets/app_banner.dart';
 
 /// Queue of receipt photos. "Processar" hands one to the PC worker
 /// (transcriber/worker.py, receipt_task), which reads it with the local
@@ -120,11 +121,7 @@ class _ReceiptQueueScreenState extends State<ReceiptQueueScreen> {
 
   void _snack(String message, {bool success = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(message),
-      backgroundColor:
-          success ? Colors.green.shade600 : AppTheme.snackBar,
-    ));
+    showToast(message, success: success);
   }
 
   // --- Build ---

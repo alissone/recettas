@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import '../app_theme.dart';
 import '../models/bot_chat.dart';
@@ -7,6 +6,7 @@ import '../services/bot_chat_repository.dart';
 import '../services/chat_notifier.dart';
 import '../services/incoming_files_service.dart';
 import '../services/supabase_service.dart';
+import '../widgets/app_banner.dart';
 import 'bot_chat_screen.dart';
 import 'chat_list_screen.dart';
 import 'chat_room_screen.dart';
@@ -43,19 +43,6 @@ class HomeShell extends StatefulWidget {
 
 class HomeShellState extends State<HomeShell> {
   int _currentIndex = 0;
-
-  // Banner state
-  String? _bannerTitle;
-  String _bannerBody = '';
-  IconData _bannerIcon = Icons.info_outline;
-  // Null = the current theme's surface/text colors, resolved at paint
-  // time so a banner follows a light/dark switch.
-  Color? _bannerBgColor;
-  Color? _bannerTitleColor;
-  Color? _bannerBodyColor;
-  Color _bannerIconColor = AppTheme.primaryOrange;
-  VoidCallback? _bannerTap;
-  Timer? _bannerTimer;
 
   /// Newest shared-file event already bannered (see IncomingFilesService).
   int _lastSharedSeq = 0;
@@ -145,6 +132,7 @@ class HomeShellState extends State<HomeShell> {
         .then((_) => BotChatRepository.instance.refreshChats());
   }
 
+  /// Thin wrapper over the app-wide balloon (see AppBanner).
   void showBanner({
     required String title,
     String body = '',
@@ -156,46 +144,34 @@ class HomeShellState extends State<HomeShell> {
     Duration duration = const Duration(seconds: 4),
     VoidCallback? onTap,
   }) {
-    _bannerTimer?.cancel();
-    setState(() {
-      _bannerTap = onTap;
-      _bannerTitle = title;
-      _bannerBody = body;
-      _bannerIcon = icon;
-      _bannerBgColor = backgroundColor;
-      _bannerTitleColor = titleColor;
-      _bannerBodyColor = bodyColor;
-      _bannerIconColor = iconColor;
-    });
-    _bannerTimer = Timer(duration, dismissBanner);
+    AppBanner.show(
+      title: title,
+      body: body,
+      icon: icon,
+      iconColor: iconColor,
+      backgroundColor: backgroundColor,
+      titleColor: titleColor,
+      bodyColor: bodyColor,
+      duration: duration,
+      onTap: onTap,
+    );
   }
 
-  void dismissBanner() {
-    _bannerTimer?.cancel();
-    _bannerTimer = null;
-    _bannerTap = null;
-    if (mounted) setState(() => _bannerTitle = null);
-  }
+  void dismissBanner() => AppBanner.dismiss();
 
   @override
   void dispose() {
     ChatNotifier.instance.incoming.removeListener(_onIncomingMessage);
     IncomingFilesService.instance.lastEvent.removeListener(_onSharedFile);
-    _bannerTimer?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Stack(
-        children: [
-          IndexedStack(
-            index: _currentIndex,
-            children: _screens,
-          ),
-          _buildBannerOverlay(),
-        ],
+      body: IndexedStack(
+        index: _currentIndex,
+        children: _screens,
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
@@ -250,107 +226,6 @@ class HomeShellState extends State<HomeShell> {
               label: 'Mais',
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBannerOverlay() {
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 300),
-      transitionBuilder: (child, animation) => SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(0, -1),
-          end: Offset.zero,
-        ).animate(CurvedAnimation(
-            parent: animation, curve: Curves.easeOutCubic)),
-        child: FadeTransition(opacity: animation, child: child),
-      ),
-      child: _bannerTitle != null
-          ? _buildBannerCard()
-          : const SizedBox.shrink(key: ValueKey('_banner_empty')),
-    );
-  }
-
-  Widget _buildBannerCard() {
-    return Align(
-      key: ValueKey(_bannerTitle),
-      alignment: Alignment.topCenter,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Material(
-            elevation: 6,
-            borderRadius:
-                BorderRadius.circular(AppTheme.radiusMedium),
-            color: _bannerBgColor ?? AppTheme.white,
-            child: InkWell(
-              // Null for the plain notices; a chat banner opens the
-              // conversation it announced.
-              onTap: _bannerTap,
-              borderRadius:
-                  BorderRadius.circular(AppTheme.radiusMedium),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 14, vertical: 12),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color:
-                            _bannerIconColor.withValues(alpha: 0.15),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(_bannerIcon,
-                          color: _bannerIconColor, size: 20),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _bannerTitle!,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                              color: _bannerTitleColor ?? AppTheme.darkBrown,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (_bannerBody.isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              _bannerBody,
-                              style: TextStyle(
-                                  fontSize: 13,
-                                  color: _bannerBodyColor ?? AppTheme.mediumBrown),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    GestureDetector(
-                      onTap: dismissBanner,
-                      behavior: HitTestBehavior.opaque,
-                      child: Padding(
-                        padding: const EdgeInsets.all(4),
-                        child: Icon(Icons.close,
-                            size: 18, color: _bannerBodyColor ?? AppTheme.mediumBrown),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
         ),
       ),
     );

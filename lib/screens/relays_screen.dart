@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../app_theme.dart';
 import '../services/relay_controller.dart';
+import '../widgets/app_banner.dart';
 
 /// ON/OFF switches for the ESP8266 relay board at home, one per relay
 /// the firmware reports. The board is the source of truth: every switch shows what the last response
@@ -118,10 +119,7 @@ class _RelaysScreenState extends State<RelaysScreen> {
 
   void _snack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(message),
-      backgroundColor: AppTheme.snackBar,
-    ));
+    showToast(message);
   }
 
   // --- Build ---

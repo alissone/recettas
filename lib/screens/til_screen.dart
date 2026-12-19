@@ -12,6 +12,7 @@ import '../app_theme.dart';
 import '../models/til_card.dart';
 import '../services/clipboard_repository.dart';
 import '../services/til_repository.dart';
+import '../widgets/app_banner.dart';
 
 /// A look for the TIL picture.
 class TilTheme {
@@ -423,9 +424,7 @@ class _TilScreenState extends State<TilScreen> {
     await _run(() async {
       await ClipboardRepository.instance.writeImage(await _png());
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Imagem copiada')));
+      showToast('Imagem copiada');
     });
   }
 
@@ -437,12 +436,7 @@ class _TilScreenState extends State<TilScreen> {
       await work();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Não foi possível criar a imagem: $e'),
-          backgroundColor: AppTheme.snackBar,
-        ),
-      );
+      showToast('Não foi possível criar a imagem: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -454,9 +448,7 @@ class _TilScreenState extends State<TilScreen> {
       items = await _repo.recent();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Sem histórico: $e')));
+      showToast('Sem histórico: $e');
       return;
     }
     if (!mounted) return;

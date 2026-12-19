@@ -5,6 +5,7 @@ import '../models/nutrient.dart';
 import '../models/recipe.dart';
 import '../services/supabase_service.dart';
 import '../widgets/food_picker_sheet.dart';
+import '../widgets/app_banner.dart';
 
 /// Creates or edits one recipe.
 ///
@@ -338,16 +339,14 @@ class _RecipeEditorScreenState extends State<RecipeEditorScreen> {
   Future<void> _save() async {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Dê um nome à receita.')));
+      showToast('Dê um nome à receita.');
       return;
     }
     final yieldText = _yieldController.text.trim();
     final yieldAmount = _parseAmount(yieldText);
     if (yieldText.isNotEmpty && (yieldAmount == null || yieldAmount <= 0)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Rendimento inválido. Deixe em branco para usar '
-              'a soma dos ingredientes.')));
+      showToast('Rendimento inválido. Deixe em branco para usar '
+              'a soma dos ingredientes.');
       return;
     }
 
@@ -393,8 +392,7 @@ class _RecipeEditorScreenState extends State<RecipeEditorScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao salvar: $e')));
+        showToast('Falha ao salvar: $e');
       }
     }
   }
@@ -441,8 +439,7 @@ class _RecipeEditorScreenState extends State<RecipeEditorScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao excluir: $e')));
+        showToast('Falha ao excluir: $e');
       }
     }
   }

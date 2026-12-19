@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../app_theme.dart';
 import 'bible_screen.dart' show BibleChapter;
+import '../widgets/app_banner.dart';
 
 /// A look for the verse picture: background, text and accent colors.
 class _VerseStyle {
@@ -133,12 +134,7 @@ class _VerseImageScreenState extends State<VerseImageScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Não foi possível criar a imagem: $e'),
-          backgroundColor: AppTheme.snackBar,
-        ),
-      );
+      showToast('Não foi possível criar a imagem: $e');
     } finally {
       if (mounted) setState(() => _sharing = false);
     }

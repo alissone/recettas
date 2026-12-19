@@ -31,6 +31,7 @@ import 'edit_categories_screen.dart';
 import 'home_shell.dart' show homeShellKey, showNoInternetBanner;
 import 'list_invites_screen.dart';
 import 'receipt_queue_screen.dart';
+import '../widgets/app_banner.dart';
 
 class PurchasesScreen extends StatefulWidget {
   const PurchasesScreen({super.key});
@@ -1312,9 +1313,7 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _saving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erro ao salvar: $e')),
-        );
+        showToast('Erro ao salvar: $e');
       }
       return;
     }
@@ -1368,9 +1367,7 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
                             await Clipboard.setData(
                                 ClipboardData(text: value.text));
                             if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Copiado')),
-                            );
+                            showToast('Copiado');
                           }
                         : () async {
                             final data = await Clipboard.getData(

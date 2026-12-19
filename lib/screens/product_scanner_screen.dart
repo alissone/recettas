@@ -8,6 +8,7 @@ import '../services/supabase_service.dart';
 import '../models/scanned_product.dart';
 import '../utils/platform.dart';
 import 'product_scanner_confirm_screen.dart';
+import '../widgets/app_banner.dart';
 
 /// Embedded Extra Mercado browser: the user navigates freely to a product
 /// page, then "Extrair dados" reads the page's DOM (via
@@ -52,11 +53,8 @@ class _ProductScannerScreenState extends State<ProductScannerScreen> {
 
       if (parsed == null || parsed.rows.isEmpty) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text(
-                'Não encontrei uma tabela nutricional reconhecível '
-                'nesta página.'),
-          ));
+          showToast('Não encontrei uma tabela nutricional reconhecível '
+                'nesta página.');
         }
         return;
       }
@@ -83,8 +81,7 @@ class _ProductScannerScreenState extends State<ProductScannerScreen> {
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Erro ao extrair: $e')));
+        showToast('Erro ao extrair: $e');
       }
     } finally {
       if (mounted) setState(() => _isExtracting = false);

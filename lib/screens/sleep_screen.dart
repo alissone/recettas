@@ -4,6 +4,7 @@ import '../models/sleep_event.dart';
 import '../models/sleep_interval.dart';
 import '../services/supabase_service.dart';
 import 'sleep_history_screen.dart';
+import '../widgets/app_banner.dart';
 
 /// Sleep log: two buttons record "went to sleep" / "woke up" moments
 /// (long-press to pick a custom time), a third button registers both
@@ -126,8 +127,7 @@ class _SleepScreenState extends State<SleepScreen>
 
   Future<void> _record(String type, DateTime occurredAt) async {
     if (SupabaseService.currentUser == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Entre na sua conta para registrar.')));
+      showToast('Entre na sua conta para registrar.');
       return;
     }
     setState(() => _isSaving = true);
@@ -152,8 +152,7 @@ class _SleepScreenState extends State<SleepScreen>
       await _load();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao registrar: $e')));
+        showToast('Falha ao registrar: $e');
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -168,8 +167,7 @@ class _SleepScreenState extends State<SleepScreen>
     if (minutes == null || minutes <= 0) return;
     if (SupabaseService.currentUser == null) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Entre na sua conta para registrar.')));
+        showToast('Entre na sua conta para registrar.');
       }
       return;
     }
@@ -186,8 +184,7 @@ class _SleepScreenState extends State<SleepScreen>
       await _load();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao registrar: $e')));
+        showToast('Falha ao registrar: $e');
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -264,8 +261,7 @@ class _SleepScreenState extends State<SleepScreen>
       await _load();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao excluir: $e')));
+        showToast('Falha ao excluir: $e');
       }
     }
   }

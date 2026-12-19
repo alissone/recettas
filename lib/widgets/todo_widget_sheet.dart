@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../app_theme.dart';
 import '../services/widget_service.dart';
+import 'app_banner.dart';
 
 /// Afazeres > ⋮ > Widget: the code the iOS widget needs, and how to set
 /// it up. See [WidgetService] for why there is a code at all.
@@ -45,9 +46,7 @@ class _TodoWidgetSheetState extends State<TodoWidgetSheet> {
   Future<void> _copy() async {
     await Clipboard.setData(ClipboardData(text: _token!));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Código copiado')),
-    );
+    showToast('Código copiado');
   }
 
   Future<void> _regenerate() async {

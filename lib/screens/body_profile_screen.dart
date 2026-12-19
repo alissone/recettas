@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../app_theme.dart';
 import '../models/nutrient.dart' show formatQuantity;
 import '../services/supabase_service.dart';
+import '../widgets/app_banner.dart';
 
 /// Full-screen intake form for everything a future RMR/TDEE estimate will
 /// need: body stats, goal, and training volume. It only collects and saves
@@ -153,8 +154,7 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao salvar: $e')));
+        showToast('Falha ao salvar: $e');
       }
     }
   }

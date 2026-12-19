@@ -8,6 +8,7 @@ import '../services/supabase_service.dart';
 import '../services/utility_usage.dart';
 import '../utils/brl.dart';
 import '../utils/dates.dart';
+import '../widgets/app_banner.dart';
 
 /// Water and electricity: log what the meter shows, and see the month's
 /// usage, cost and forecast. Usage is never typed in - it is the
@@ -93,8 +94,7 @@ class _UtilitiesScreenState extends State<UtilitiesScreen> {
   }
 
   void _snack(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    showToast(message);
   }
 
   // --- Actions ---

@@ -9,6 +9,7 @@ import '../services/clipboard_repository.dart';
 import '../services/cloud_file_repository.dart';
 import '../utils/dates.dart';
 import '../utils/file_types.dart';
+import '../widgets/app_banner.dart';
 
 /// "Arquivos": a mini drive for moving small files between devices.
 /// Upload here, download on another device later. Files are grouped by
@@ -81,9 +82,7 @@ class _FilesScreenState extends State<FilesScreen> {
   }
 
   void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showToast(message);
   }
 
   // --- Actions ---

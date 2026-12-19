@@ -1152,8 +1152,9 @@ async def process_bot_messages(sb: AsyncClient) -> None:
                 "(rode migrations/047_bot_chats.sql; não precisa reiniciar)")
         return
     for msg in pending.data:
+        msg["kind"] = (msg.pop("bot_chats", None) or {}).get("kind")
         # Claude Code chats (062) are answered by code_chat.process.
-        if (msg.pop("bot_chats", None) or {}).get("kind") == "code":
+        if msg["kind"] == "code":
             continue
         await answer_bot_message(sb, msg)
         _bot_last_used = time.monotonic()
@@ -1560,6 +1561,9 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
     try:
         chat = await bot_chat_settings(sb, msg["chat_id"])
         spoken = bool(msg.get("audio_path"))
+        # Asked through Alexa (063): she reads the answer out, so it gets the
+        # spoken style, but no Kokoro audio.
+        alexa = msg.get("kind") == "alexa"
         if spoken and not (msg.get("content") or "").strip():
             if speech is None and chat.get("stt_engine") != "whisper":
                 raise RuntimeError("Parakeet indisponível no PC (pip install -r requirements.txt)")
@@ -1629,7 +1633,7 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
                 receipt_jobs), 120)) if bot_chat.photo_paths(history.data) else None)
         try:
             text = await asyncio.to_thread(
-                bot_chat.answer, llm, history.data, None, spoken, ctx, on_tool)
+                bot_chat.answer, llm, history.data, None, spoken or alexa, ctx, on_tool)
         except LocalLLMError as e:
             raise RuntimeError(f"Modelo não respondeu: {e}") from e
         finally:
@@ -1674,6 +1678,8 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
         }).eq("id", msg_id).execute()
         log(f"Chat: pronto {msg_id} ({model}, {len(text)} caracteres"
             + (f", {audio['audio_seconds']}s de áudio)" if audio else ")"))
+        if alexa:
+            await alexa_announce_late(sb, msg, text)
         await name_new_chat(sb, msg["chat_id"], llm, history.data, text)
         _bot_last_used = time.monotonic()
     except Exception as e:  # noqa: BLE001 - reported on the message
@@ -1690,6 +1696,57 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
             "error_message": str(e)[:ERROR_TAIL_CHARS],
             "updated_at": now_iso(),
         }).eq("id", msg_id).eq("status", "processing").execute()
+
+
+# --- Alexa (migration 063, C:\dev\AlexaCompras) ---
+# The skill waits ALEXA_WAIT_SECONDS for the answer. A later one is read out
+# the next time the skill opens (alexa_pending) or, with HA_ALEXA_WEBHOOK
+# set, announced right away on the Echo it was asked on: Home Assistant's
+# webhook automation gets {"text", "device", "echo"} and calls Alexa Media
+# Player. ALEXA_ECHOS maps Alexa deviceIds to media_player entities (JSON);
+# an unknown deviceId is logged so it can be added.
+HA_ALEXA_WEBHOOK = os.environ.get("HA_ALEXA_WEBHOOK") or ""
+# A bit more than the Lambda's WAIT_MS, so an answer is never said twice.
+ALEXA_WAIT_SECONDS = float(os.environ.get("ALEXA_WAIT_SECONDS") or 8)
+ALEXA_DEFAULT_ECHO = os.environ.get("ALEXA_DEFAULT_ECHO") or ""
+try:
+    ALEXA_ECHOS: dict = json.loads(os.environ.get("ALEXA_ECHOS") or "{}")
+except ValueError:
+    print("ALEXA_ECHOS não é um JSON válido; ignorado", flush=True)
+    ALEXA_ECHOS = {}
+
+
+def _post_json(url: str, body: dict, timeout: float = 10) -> None:
+    import urllib.request
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as res:
+        res.read()
+
+
+async def alexa_announce_late(sb: AsyncClient, msg: dict, text: str) -> None:
+    """An Alexa answer that took longer than the skill waits: announce it
+    through Home Assistant, if set up. Never fails the answer."""
+    if not HA_ALEXA_WEBHOOK:
+        return
+    try:
+        asked = datetime.fromisoformat(msg["created_at"])
+        if (datetime.now(timezone.utc) - asked).total_seconds() < ALEXA_WAIT_SECONDS:
+            return  # the skill is still waiting and will say it
+        res = await (sb.table("bot_chats").select("alexa_device")
+                     .eq("id", msg["chat_id"]).execute())
+        device = (res.data[0].get("alexa_device") if res.data else None) or ""
+        echo = ALEXA_ECHOS.get(device) or ALEXA_DEFAULT_ECHO
+        if device and device not in ALEXA_ECHOS:
+            log(f"Alexa: Echo desconhecido {device}; adicione em ALEXA_ECHOS")
+        await asyncio.to_thread(_post_json, HA_ALEXA_WEBHOOK,
+                                {"text": text, "device": device, "echo": echo})
+        # Said: the skill shouldn't read it again on the next open.
+        await (sb.table("bot_chats").update({"alexa_spoken_at": now_iso()})
+               .eq("id", msg["chat_id"]).execute())
+        log(f"Alexa: resposta atrasada anunciada em {echo or 'Echo padrão do HA'}")
+    except Exception as e:  # noqa: BLE001 - it's still in the app and in alexa_pending
+        log(f"Alexa: não consegui anunciar a resposta ({e})")
 
 
 async def name_new_chat(sb: AsyncClient, chat_id: str, llm, history: list[dict],

@@ -7,6 +7,7 @@ import '../app_theme.dart';
 import '../models/job_reply.dart';
 import '../services/job_reply_repository.dart';
 import '../utils/dates.dart';
+import '../widgets/app_banner.dart';
 
 /// "Responder recrutador": paste a job e-mail or LinkedIn message (and,
 /// optionally, the job description), say what you want, and Claude writes
@@ -77,9 +78,7 @@ class _JobReplyScreenState extends State<JobReplyScreen> {
   }
 
   void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showToast(message);
   }
 
   Future<void> _run(Future<void> Function() action, String errorPrefix) async {

@@ -5,6 +5,7 @@ import '../models/note.dart';
 import '../screens/chat_list_screen.dart' show formatChatStamp;
 import '../screens/note_screen.dart';
 import '../services/notes_repository.dart';
+import 'app_banner.dart';
 
 /// The notes half of the Chat tab: search, a starred filter, and the
 /// notes, newest edit first.
@@ -207,7 +208,6 @@ class _NotesListState extends State<NotesList> {
 /// text appended to an existing one.
 Future<void> saveTextToNote(BuildContext context, String text) async {
   final repo = NotesRepository.instance..watch();
-  final messenger = ScaffoldMessenger.of(context);
   final navigator = Navigator.of(context);
   final picked = await showModalBottomSheet<Object>(
     context: context,
@@ -262,16 +262,10 @@ Future<void> saveTextToNote(BuildContext context, String text) async {
       return;
     }
     final note = await repo.append(picked as Note, text);
-    messenger.showSnackBar(SnackBar(
-      content: Text('Acrescentado a "${note.displayTitle}"'),
-      action: SnackBarAction(
-        label: 'Abrir',
-        onPressed: () => navigator.push(
+    showToast('Acrescentado a "${note.displayTitle}"', actionLabel: 'Abrir', onAction: () => navigator.push(
           MaterialPageRoute(builder: (_) => NoteScreen(note: note)),
-        ),
-      ),
-    ));
+        ));
   } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('Não foi possível salvar: $e')));
+    showToast('Não foi possível salvar: $e');
   }
 }

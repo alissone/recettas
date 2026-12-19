@@ -9,6 +9,7 @@ import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
 import '../screens/files_screen.dart';
 import '../utils/file_types.dart';
+import '../widgets/app_banner.dart';
 import 'cloud_file_repository.dart';
 import 'supabase_service.dart';
 
@@ -119,20 +120,14 @@ class ShareIntake {
   }
 
   void _toast(String message, {bool openFiles = false}) {
-    final messenger = messengerKey.currentState;
-    if (messenger == null) return;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(message),
-        action: openFiles
-            ? SnackBarAction(
-                label: 'Ver',
-                onPressed: () => navigatorKey.currentState?.push(
-                  MaterialPageRoute(builder: (_) => const FilesScreen()),
-                ),
+    showToast(
+      message,
+      actionLabel: openFiles ? 'Ver' : null,
+      onAction: openFiles
+          ? () => navigatorKey.currentState?.push(
+                MaterialPageRoute(builder: (_) => const FilesScreen()),
               )
-            : null,
-      ));
+          : null,
+    );
   }
 }

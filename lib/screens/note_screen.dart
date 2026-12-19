@@ -9,6 +9,7 @@ import '../services/notes_repository.dart';
 import '../utils/links.dart';
 import '../widgets/note_markdown.dart';
 import '../widgets/source_editor.dart';
+import '../widgets/app_banner.dart';
 
 /// One note: the source on the left (or the "Editar" tab on a phone) and
 /// the live preview on the right, like a LaTeX editor that rebuilds on
@@ -38,16 +39,13 @@ class NoteScreen extends StatefulWidget {
       r'^note:([0-9a-fA-F-]{36})(?:#s(\d+))?',
     ).firstMatch(href.trim());
     if (m == null) return;
-    final messenger = ScaffoldMessenger.of(context);
     Note? note;
     try {
       note = await NotesRepository.instance.byId(m.group(1)!);
     } catch (_) {}
     if (!context.mounted) return;
     if (note == null) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Essa nota não existe mais.')),
-      );
+      showToast('Essa nota não existe mais.');
       return;
     }
     await Navigator.push(
@@ -236,9 +234,7 @@ class _NoteScreenState extends State<NoteScreen> {
 
   void _snack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    showToast(message);
   }
 
   // --- Editing helpers ---

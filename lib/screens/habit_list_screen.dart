@@ -8,6 +8,7 @@ import '../utils/dates.dart';
 import '../widgets/icon_color_picker.dart';
 import '../widgets/remote_image.dart';
 import 'habit_detail_screen.dart';
+import '../widgets/app_banner.dart';
 
 /// List of the user's habits with the progress of the current period and
 /// a one-tap way to log another repeat. A day strip above the list picks
@@ -117,8 +118,7 @@ class _HabitListScreenState extends State<HabitListScreen> {
     } catch (e) {
       if (mounted && seq == _loadSeq) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao carregar: $e')));
+        showToast('Falha ao carregar: $e');
       }
     }
   }
@@ -143,8 +143,7 @@ class _HabitListScreenState extends State<HabitListScreen> {
       await _load();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao registrar: $e')));
+        showToast('Falha ao registrar: $e');
       }
     }
   }
@@ -525,8 +524,7 @@ class _HabitSheetState extends State<HabitSheet> {
       if (mounted) setState(() => _imagePath = path);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao enviar imagem: $e')));
+        showToast('Falha ao enviar imagem: $e');
       }
     } finally {
       if (mounted) setState(() => _isUploading = false);
@@ -536,8 +534,7 @@ class _HabitSheetState extends State<HabitSheet> {
   Future<void> _save() async {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Dê um nome ao hábito.')));
+      showToast('Dê um nome ao hábito.');
       return;
     }
     var target = double.tryParse(
@@ -545,8 +542,7 @@ class _HabitSheetState extends State<HabitSheet> {
         0;
     if (_isDuration && _targetInHours) target *= 60;
     if (target <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Defina uma meta maior que zero.')));
+      showToast('Defina uma meta maior que zero.');
       return;
     }
 
@@ -584,8 +580,7 @@ class _HabitSheetState extends State<HabitSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao salvar: $e')));
+        showToast('Falha ao salvar: $e');
       }
     }
   }

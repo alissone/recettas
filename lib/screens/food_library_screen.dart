@@ -6,6 +6,7 @@ import '../models/recipe.dart';
 import '../services/supabase_service.dart';
 import '../widgets/food_picker_sheet.dart';
 import 'recipe_editor_screen.dart';
+import '../widgets/app_banner.dart';
 
 /// Manages the two things that can be logged besides a plain ingredient:
 /// recipes (several ingredients with their weights) and packages (one
@@ -67,8 +68,7 @@ class _FoodLibraryScreenState extends State<FoodLibraryScreen>
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao carregar: $e')));
+        showToast('Falha ao carregar: $e');
       }
     }
   }
@@ -80,8 +80,7 @@ class _FoodLibraryScreenState extends State<FoodLibraryScreen>
 
   Future<void> _openRecipe([Recipe? recipe]) async {
     if (_foods.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Cadastre alimentos antes de montar receitas.')));
+      showToast('Cadastre alimentos antes de montar receitas.');
       return;
     }
     final saved = await Navigator.push<bool>(
@@ -98,8 +97,7 @@ class _FoodLibraryScreenState extends State<FoodLibraryScreen>
 
   Future<void> _openPackage([FoodPackage? package]) async {
     if (_foods.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Cadastre alimentos antes de criar pacotes.')));
+      showToast('Cadastre alimentos antes de criar pacotes.');
       return;
     }
     final saved = await showModalBottomSheet<bool>(
@@ -163,8 +161,7 @@ class _FoodLibraryScreenState extends State<FoodLibraryScreen>
       await _load();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao excluir: $e')));
+        showToast('Falha ao excluir: $e');
       }
     }
   }
@@ -511,8 +508,7 @@ class _PackageSheetState extends State<_PackageSheet> {
     final amount =
         double.tryParse(_amountController.text.trim().replaceAll(',', '.'));
     if (food == null || amount == null || amount <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Escolha o alimento e o peso do pacote.')));
+      showToast('Escolha o alimento e o peso do pacote.');
       return;
     }
     final name = _nameController.text.trim();
@@ -537,8 +533,7 @@ class _PackageSheetState extends State<_PackageSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao salvar: $e')));
+        showToast('Falha ao salvar: $e');
       }
     }
   }

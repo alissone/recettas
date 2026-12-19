@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../app_theme.dart';
 import '../models/list_invite.dart';
 import '../services/supabase_service.dart';
+import '../widgets/app_banner.dart';
 
 /// Invites that share the Gastos + Compras lists, managed like the
 /// receipt queue: sent invites wait for the other person to respond,
@@ -92,11 +93,7 @@ class _ListInvitesScreenState extends State<ListInvitesScreen> {
 
   void _snack(String message, {bool success = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(message),
-      backgroundColor:
-          success ? Colors.green.shade600 : AppTheme.snackBar,
-    ));
+    showToast(message, success: success);
   }
 
   // --- Build ---

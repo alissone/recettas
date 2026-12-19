@@ -11,6 +11,7 @@ import '../utils/dates.dart';
 import '../widgets/exercise_thumb.dart';
 import 'gym_exercise_history_screen.dart' show formatVolume;
 import 'gym_history_screen.dart';
+import '../widgets/app_banner.dart';
 
 /// One day of training at a time: which exercises were done, how many
 /// sets and reps, and at what weight. The exercise catalog itself is
@@ -100,8 +101,7 @@ class _GymScreenState extends State<GymScreen> {
     } catch (e) {
       if (mounted && seq == _loadSeq) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao carregar: $e')));
+        showToast('Falha ao carregar: $e');
       }
     }
   }
@@ -125,8 +125,7 @@ class _GymScreenState extends State<GymScreen> {
       await _load();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao excluir: $e')));
+        showToast('Falha ao excluir: $e');
       }
     }
   }
@@ -147,9 +146,7 @@ class _GymScreenState extends State<GymScreen> {
   /// existing set groups.
   Future<void> _addEntry() async {
     if (_exercises.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text(
-              'Nenhum exercício cadastrado. Adicione-os no Supabase.')));
+      showToast('Nenhum exercício cadastrado. Adicione-os no Supabase.');
       return;
     }
     final exercise = await showModalBottomSheet<Exercise>(
@@ -1108,8 +1105,7 @@ class _GymEntrySheetState extends State<_GymEntrySheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao salvar: $e')));
+        showToast('Falha ao salvar: $e');
       }
     }
   }

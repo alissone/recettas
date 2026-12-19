@@ -8,6 +8,7 @@ import '../services/chat_notifier.dart';
 import '../services/cloud_file_repository.dart';
 import '../services/supabase_service.dart';
 import 'notes_list.dart';
+import 'app_banner.dart';
 
 /// Long-press menu of a chat bubble (person or assistant): copy the text,
 /// forward it to someone in the inbox or, with [onDelete], delete it
@@ -205,7 +206,5 @@ Future<void> forwardMessage(
 }
 
 void _snack(BuildContext context, String message) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(message), backgroundColor: AppTheme.snackBar),
-  );
+  showToast(message);
 }

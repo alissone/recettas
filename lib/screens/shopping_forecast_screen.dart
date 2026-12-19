@@ -8,6 +8,7 @@ import '../services/lists_repository.dart';
 import '../services/shopping_forecast_repository.dart';
 import '../utils/brl.dart';
 import '../utils/dates.dart';
+import '../widgets/app_banner.dart';
 
 /// "Previsão de compras": from the last 60 days of expenses, how long each
 /// product lasts and whether it has probably run out. The report is made by
@@ -97,9 +98,7 @@ class _ShoppingForecastScreenState extends State<ShoppingForecastScreen> {
   }
 
   void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showToast(message);
   }
 
   Future<void> _request() async {

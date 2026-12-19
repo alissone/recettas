@@ -6,6 +6,7 @@ import '../utils/dates.dart';
 import '../widgets/habit_calendar.dart';
 import '../widgets/remote_image.dart';
 import 'habit_list_screen.dart' show HabitSheet;
+import '../widgets/app_banner.dart';
 
 /// One habit up close: the progress of the current period, a month
 /// heatmap of every day, streak stats, and a per-day sheet to add or
@@ -68,8 +69,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
     } catch (e) {
       if (mounted && seq == _loadSeq) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao carregar: $e')));
+        showToast('Falha ao carregar: $e');
       }
     }
   }
@@ -162,8 +162,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
       await _load();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao registrar: $e')));
+        showToast('Falha ao registrar: $e');
       }
     }
   }
@@ -174,8 +173,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
       await _load();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao excluir: $e')));
+        showToast('Falha ao excluir: $e');
       }
     }
   }
@@ -239,8 +237,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao excluir: $e')));
+        showToast('Falha ao excluir: $e');
       }
     }
   }

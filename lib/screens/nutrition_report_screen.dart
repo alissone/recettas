@@ -14,6 +14,7 @@ import '../utils/dates.dart';
 import '../widgets/food_log_calendar.dart';
 import '../widgets/html_frame.dart';
 import '../widgets/report_html_view.dart';
+import '../widgets/app_banner.dart';
 
 /// Printable nutrition report: pick the days on a month calendar of the
 /// food log, then view the A4 report NutritionReportGenerator builds for
@@ -136,8 +137,7 @@ class _NutritionReportScreenState extends State<NutritionReportScreen> {
     } catch (e) {
       if (mounted && seq == _loadSeq) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao carregar: $e')));
+        showToast('Falha ao carregar: $e');
       }
     }
   }
@@ -203,8 +203,7 @@ class _NutritionReportScreenState extends State<NutritionReportScreen> {
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Erro ao gerar relatório: $e')));
+        showToast('Erro ao gerar relatório: $e');
       }
     } finally {
       if (mounted) setState(() => _isGenerating = false);
@@ -414,8 +413,7 @@ class _ReportViewerPageState extends State<_ReportViewerPage> {
       await action(_pdf!);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao gerar o PDF: $e')));
+        showToast('Falha ao gerar o PDF: $e');
       }
     } finally {
       if (mounted) setState(() => _isBusy = false);
@@ -430,8 +428,7 @@ class _ReportViewerPageState extends State<_ReportViewerPage> {
   void _save() => _withPdf((pdf) async {
         final path = await ReportPdf.savePdf(pdf, widget.fileName);
         if (path != null && mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text('PDF salvo em $path')));
+          showToast('PDF salvo em $path');
         }
       });
 

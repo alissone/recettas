@@ -17,6 +17,7 @@ import 'services/theme_controller.dart';
 import 'services/todo_repository.dart';
 import 'services/voice_agent_notifier.dart';
 import 'services/voice_note_repository.dart';
+import 'widgets/app_banner.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -96,7 +97,8 @@ class RecettasApp extends StatelessWidget {
         value: AppTheme.isDark
             ? SystemUiOverlayStyle.light
             : SystemUiOverlayStyle.dark,
-        child: child!,
+        // The notification balloon sits above every route (AppBanner).
+        child: AppBannerHost(child: child!),
       ),
       ),
     );

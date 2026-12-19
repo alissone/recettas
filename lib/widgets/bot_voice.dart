@@ -10,6 +10,7 @@ import 'package:record/record.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../app_theme.dart';
+import 'app_banner.dart';
 
 /// "1:07".
 String formatVoiceDuration(Duration d) {
@@ -269,9 +270,7 @@ class _BotComposerState extends State<BotComposer>
 
   void _snack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: AppTheme.snackBar),
-    );
+    showToast(message);
   }
 
   // --- Build ---

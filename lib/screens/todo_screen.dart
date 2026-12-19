@@ -38,6 +38,7 @@ import 'til_screen.dart';
 import 'todo_stats_screen.dart';
 import 'todo_tips_screen.dart';
 import 'voice_notes_screen.dart';
+import '../widgets/app_banner.dart';
 
 class TodoScreen extends StatefulWidget {
   const TodoScreen({super.key});
@@ -505,10 +506,7 @@ class _TodoScreenState extends State<TodoScreen> {
       final item = buy[0].toUpperCase() + buy.substring(1);
       await ListsRepository.instance.addShoppingItem(item);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('"$item" adicionado à lista de compras'),
-        backgroundColor: AppTheme.snackBar,
-      ));
+      showToast('"$item" adicionado à lista de compras');
       return;
     }
     await _repo.addTodo(title);
@@ -644,15 +642,7 @@ class _TodoScreenState extends State<TodoScreen> {
     final saved = await VoiceRecorderSheet.show(context);
     _screenFocusNode.requestFocus();
     if (saved != true || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: const Text('Nota de voz salva - será transcrita no PC'),
-      backgroundColor: AppTheme.snackBar,
-      action: SnackBarAction(
-        label: 'Ver',
-        textColor: AppTheme.lightOrange,
-        onPressed: _openVoiceNotes,
-      ),
-    ));
+    showToast('Nota de voz salva - será transcrita no PC', actionLabel: 'Ver', onAction: _openVoiceNotes);
   }
 
   void _openVoiceNotes() async {
@@ -2901,15 +2891,7 @@ class _EditTodoScreenState extends State<_EditTodoScreen> {
     final previous = _controller.value;
     if (previous.text.isEmpty) return;
     _controller.clear();
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: const Text('Notas apagadas'),
-        action: SnackBarAction(
-          label: 'Desfazer',
-          onPressed: () => _controller.value = previous,
-        ),
-      ));
+    showToast('Notas apagadas', actionLabel: 'Desfazer', onAction: () => _controller.value = previous);
   }
 
   Future<void> _pickDate() async {

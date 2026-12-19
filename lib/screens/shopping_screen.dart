@@ -16,6 +16,7 @@ import '../widgets/sync_indicator.dart';
 import 'home_shell.dart' show homeShellKey, showNoInternetBanner;
 import 'list_invites_screen.dart';
 import 'shopping_forecast_screen.dart';
+import '../widgets/app_banner.dart';
 
 /// Shopping list ("Compras"): reminders of stuff to buy. Checking an
 /// item asks for the price and registers the purchase in Gastos.
@@ -662,9 +663,7 @@ class _CompletePurchaseSheetState extends State<_CompletePurchaseSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _saving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erro ao salvar: $e')),
-        );
+        showToast('Erro ao salvar: $e');
       }
       return;
     }

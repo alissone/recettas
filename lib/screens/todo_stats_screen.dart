@@ -4,6 +4,7 @@ import '../app_theme.dart';
 import '../models/todo.dart';
 import '../models/todo_card.dart';
 import '../services/todo_repository.dart';
+import '../widgets/app_banner.dart';
 
 /// Afazeres -> menu -> "Estatísticas": how many todos were created,
 /// completed and archived per day (per week over 90 days), plus the
@@ -353,12 +354,7 @@ class _TodoStatsScreenState extends State<TodoStatsScreen> {
           onPressed: () async {
             await TodoRepository.instance.unarchiveTodo(t);
             if (!mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Tarefa restaurada'),
-                backgroundColor: AppTheme.snackBar,
-              ),
-            );
+            showToast('Tarefa restaurada');
             _load();
           },
         ),

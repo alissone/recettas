@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../app_theme.dart';
 import '../models/voice_note.dart';
 import '../widgets/agent_confirm_dialog.dart';
 import 'lists_repository.dart';
 import 'share_intake.dart';
 import 'todo_repository.dart';
 import 'voice_note_repository.dart';
+import '../widgets/app_banner.dart';
 
 /// Tells the user what the local assistant did with a voice note, from
 /// anywhere in the app: a snackbar listing what it did (with "Desfazer"),
@@ -120,26 +120,24 @@ class VoiceAgentNotifier {
 
   void _snack(VoiceNote note, List<VoiceAgentAction> done,
       List<VoiceAgentAction> failed) {
-    final messenger = ShareIntake.instance.messengerKey.currentState;
-    if (messenger == null) return;
     final parts = [
       for (final a in done) a.summary,
       for (final a in failed) 'Falhou: ${a.summary}',
     ];
-    messenger.showSnackBar(SnackBar(
-      content: Text('Assistente • ${parts.join(' • ')}'),
-      backgroundColor: failed.isEmpty ? Colors.green.shade700 : AppTheme.darkBrown,
+    showToast(
+      'Assistente',
+      body: parts.join(' • '),
+      icon: Icons.auto_awesome,
+      error: failed.isNotEmpty,
+      success: failed.isEmpty,
       duration: const Duration(seconds: 8),
-      action: done.isEmpty
+      actionLabel: done.isEmpty ? null : 'Desfazer',
+      onAction: done.isEmpty
           ? null
-          : SnackBarAction(
-              label: 'Desfazer',
-              textColor: Colors.white,
-              onPressed: () => _repo
-                  .applyAgentActions(note, {for (final a in done) a.id: 'undo'})
-                  .catchError((Object e) => debugPrint('Undo failed: $e')),
-            ),
-    ));
+          : () => _repo
+              .applyAgentActions(note, {for (final a in done) a.id: 'undo'})
+              .catchError((Object e) => debugPrint('Undo failed: $e')),
+    );
   }
 
   Future<void> _confirm(VoiceNote note, List<VoiceAgentAction> pending) async {
@@ -151,12 +149,9 @@ class VoiceAgentNotifier {
     await _repo.applyAgentActions(note, result);
     final n = result.values.where((s) => s == 'confirmed').length;
     if (n > 0) {
-      ShareIntake.instance.messengerKey.currentState?.showSnackBar(SnackBar(
-        content: Text(n == 1
+      showToast(n == 1
             ? 'Confirmado - o PC vai lançar agora'
-            : '$n confirmados - o PC vai lançar agora'),
-        backgroundColor: Colors.green.shade700,
-      ));
+            : '$n confirmados - o PC vai lançar agora', success: true);
     }
   }
 }

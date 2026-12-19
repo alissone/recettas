@@ -6,6 +6,7 @@ import '../models/contact.dart';
 import '../models/todo_tags.dart';
 import '../services/supabase_service.dart';
 import '../services/todo_repository.dart';
+import '../widgets/app_banner.dart';
 
 /// "Pessoas": the people the user can tag on a todo with "@nickname".
 /// Each one is an email plus a nickname that only exists on this side —
@@ -111,10 +112,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
 
   void _snack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(message),
-      backgroundColor: AppTheme.snackBar,
-    ));
+    showToast(message);
   }
 
   // --- Build ---

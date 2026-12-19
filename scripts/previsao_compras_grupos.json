@@ -23,9 +23,21 @@
   "produto": "Absorvente interno",
   "estoque": true
  },
+ "academia 8/12": {
+  "produto": "Academia",
+  "estoque": false
+ },
  "academia carol": {
   "produto": "Academia",
   "estoque": false
+ },
+ "adaptador carregador": {
+  "produto": "Adaptador de carregador",
+  "estoque": false
+ },
+ "alho": {
+  "produto": "Alho",
+  "estoque": true
  },
  "alho frito": {
   "produto": "Alho frito",
@@ -33,6 +45,18 @@
  },
  "aliança": {
   "produto": "Aliança",
+  "estoque": false
+ },
+ "alicate elétrico": {
+  "produto": "Alicate elétrico",
+  "estoque": false
+ },
+ "almoço (alisson)": {
+  "produto": "Almoço",
+  "estoque": false
+ },
+ "almoço (carol)": {
+  "produto": "Almoço",
   "estoque": false
  },
  "almoço alisson": {
@@ -43,12 +67,20 @@
   "produto": "Almoço",
   "estoque": false
  },
+ "alopurinol": {
+  "produto": "Remédio",
+  "estoque": false
+ },
  "alça passageiro moto": {
   "produto": "Alça de passageiro",
   "estoque": false
  },
  "amaciante": {
   "produto": "Amaciante",
+  "estoque": true
+ },
+ "amendoim confeitado": {
+  "produto": "Amendoim confeitado",
   "estoque": true
  },
  "antitranspirante": {
@@ -65,6 +97,14 @@
  },
  "anéis carol": {
   "produto": "Anéis",
+  "estoque": false
+ },
+ "arame de solda 0,8mm": {
+  "produto": "Arame de solda MIG",
+  "estoque": false
+ },
+ "arame solda mig": {
+  "produto": "Arame de solda MIG",
   "estoque": false
  },
  "argamassa": {
@@ -87,6 +127,14 @@
   "produto": "Açaí",
   "estoque": false
  },
+ "açaí (alisson)": {
+  "produto": "Açaí",
+  "estoque": true
+ },
+ "açaí (carol)": {
+  "produto": "Açaí",
+  "estoque": true
+ },
  "açaí alisson": {
   "produto": "Açaí",
   "estoque": false
@@ -94,6 +142,10 @@
  "açaí carol": {
   "produto": "Açaí",
   "estoque": false
+ },
+ "açúcar": {
+  "produto": "Açúcar",
+  "estoque": true
  },
  "bala": {
   "produto": "Bala",
@@ -119,6 +171,10 @@
   "produto": "Barra de cereal",
   "estoque": true
  },
+ "bat ond crony natural 68g": {
+  "produto": "Batata palha",
+  "estoque": true
+ },
  "batata doce": {
   "produto": "Batata doce",
   "estoque": true
@@ -137,6 +193,10 @@
  },
  "batata ruffles": {
   "produto": "Salgadinho",
+  "estoque": true
+ },
+ "batata-doce": {
+  "produto": "Batata doce",
   "estoque": true
  },
  "bebedouro pinto": {
@@ -171,12 +231,20 @@
   "produto": "Roupa de academia",
   "estoque": false
  },
+ "boia inteligente caixa de baixo": {
+  "produto": "Boia inteligente",
+  "estoque": false
+ },
  "bolinho": {
   "produto": "Bolinho",
   "estoque": true
  },
  "bolinho bauducco": {
   "produto": "Bolinho",
+  "estoque": true
+ },
+ "bolo": {
+  "produto": "Bolo",
   "estoque": true
  },
  "bolo chocolate avelã": {
@@ -199,8 +267,24 @@
   "produto": "Brigadeiro",
   "estoque": true
  },
+ "broca 8mm": {
+  "produto": "Broca 8mm",
+  "estoque": false
+ },
+ "brownie bolo": {
+  "produto": "Brownie",
+  "estoque": true
+ },
  "bucha lavar prato": {
   "produto": "Esponja de louça",
+  "estoque": true
+ },
+ "bucha n8": {
+  "produto": "Bucha n8",
+  "estoque": false
+ },
+ "bucha x4": {
+  "produto": "Bucha n8",
   "estoque": true
  },
  "cabo p2": {
@@ -209,6 +293,14 @@
  },
  "cachorrinho": {
   "produto": "Cachorrinho",
+  "estoque": false
+ },
+ "cachorro quente": {
+  "produto": "Salgados",
+  "estoque": false
+ },
+ "cachorro-quente x2": {
+  "produto": "Salgados",
   "estoque": false
  },
  "café": {
@@ -241,6 +333,10 @@
  },
  "caneta": {
   "produto": "Caneta",
+  "estoque": false
+ },
+ "cap 20mm": {
+  "produto": "Cap 20mm",
   "estoque": false
  },
  "capa ipad carol": {
@@ -319,7 +415,23 @@
   "produto": "Cimento",
   "estoque": false
  },
+ "climatizador 10/10": {
+  "produto": "Climatizador",
+  "estoque": false
+ },
  "climatizador 6/10": {
+  "produto": "Climatizador",
+  "estoque": false
+ },
+ "climatizador 7/10": {
+  "produto": "Climatizador",
+  "estoque": false
+ },
+ "climatizador 8/10": {
+  "produto": "Climatizador",
+  "estoque": false
+ },
+ "climatizador 9/10": {
   "produto": "Climatizador",
   "estoque": false
  },
@@ -335,6 +447,10 @@
   "produto": "Refrigerante",
   "estoque": true
  },
+ "coca-cola": {
+  "produto": "Refrigerante",
+  "estoque": true
+ },
  "coca-cola zero 2 litros": {
   "produto": "Refrigerante",
   "estoque": true
@@ -345,6 +461,14 @@
  },
  "coentro semente": {
   "produto": "Semente de coentro",
+  "estoque": false
+ },
+ "cola bastão pra colar papel nos potes": {
+  "produto": "Cola bastão",
+  "estoque": false
+ },
+ "cola de cano": {
+  "produto": "Cola de cano",
   "estoque": false
  },
  "coleira gato": {
@@ -367,6 +491,10 @@
   "produto": "Ração de gato",
   "estoque": true
  },
+ "comprar papel higiênico": {
+  "produto": "Papel higiênico",
+  "estoque": true
+ },
  "concurso recenseador": {
   "produto": "Inscrição de concurso",
   "estoque": false
@@ -374,6 +502,10 @@
  "condicionador": {
   "produto": "Condicionador",
   "estoque": true
+ },
+ "conector tomada fêmea": {
+  "produto": "Tomada",
+  "estoque": false
  },
  "conectores corolla carro": {
   "produto": "Peças do carro",
@@ -395,6 +527,10 @@
   "produto": "Conserto da moto",
   "estoque": false
  },
+ "conserto radiador carro": {
+  "produto": "Conserto do carro",
+  "estoque": false
+ },
  "consulta carol": {
   "produto": "Consulta",
   "estoque": false
@@ -407,6 +543,10 @@
   "produto": "Conta de energia",
   "estoque": false
  },
+ "contas de água": {
+  "produto": "Conta de água",
+  "estoque": false
+ },
  "copo de morango": {
   "produto": "Morango",
   "estoque": true
@@ -417,6 +557,10 @@
  },
  "corda pra rede 8m": {
   "produto": "Corda",
+  "estoque": false
+ },
+ "corrida do sábado alisson e carol": {
+  "produto": "Refeição fora",
   "estoque": false
  },
  "cortador de unha pro cachorro": {
@@ -479,6 +623,10 @@
   "produto": "Cuscuz",
   "estoque": true
  },
+ "cystex": {
+  "produto": "Remédio",
+  "estoque": true
+ },
  "danone zero lactose": {
   "produto": "Iogurte",
   "estoque": true
@@ -487,15 +635,40 @@
   "produto": "Delineador",
   "estoque": false
  },
+ "depakene carol": {
+  "produto": "Depakene",
+  "estoque": true,
+  "auto": true
+ },
+ "depakene carol (categoria: lista de compras)": {
+  "produto": "Remédio",
+  "estoque": false
+ },
  "desinfetante": {
   "produto": "Desinfetante",
+  "estoque": true
+ },
+ "desodorante (alisson)": {
+  "produto": "Desodorante",
   "estoque": true
  },
  "detergente": {
   "produto": "Detergente",
   "estoque": true
  },
+ "dianogeste carol": {
+  "produto": "Remédio",
+  "estoque": true
+ },
+ "diclofenaco": {
+  "produto": "Remédio",
+  "estoque": false
+ },
  "disco de corte": {
+  "produto": "Disco de corte",
+  "estoque": false
+ },
+ "disco de corte x6": {
   "produto": "Disco de corte",
   "estoque": false
  },
@@ -567,6 +740,10 @@
   "produto": "Exames",
   "estoque": false
  },
+ "exames (carol)": {
+  "produto": "Exames",
+  "estoque": false
+ },
  "exames alisson": {
   "produto": "Exames",
   "estoque": false
@@ -615,6 +792,10 @@
   "produto": "Fita durex",
   "estoque": false
  },
+ "fita isolante": {
+  "produto": "Fita isolante",
+  "estoque": false
+ },
  "folha de louro": {
   "produto": "Folha de louro",
   "estoque": true
@@ -622,6 +803,10 @@
  "fora dupla face": {
   "produto": "Fita dupla face",
   "estoque": false
+ },
+ "frango assado": {
+  "produto": "Frango assado",
+  "estoque": true
  },
  "frango assado meio": {
   "produto": "Frango assado",
@@ -636,6 +821,10 @@
   "estoque": false
  },
  "gasolina 24,05": {
+  "produto": "Gasolina",
+  "estoque": false
+ },
+ "gasolina carro": {
   "produto": "Gasolina",
   "estoque": false
  },
@@ -687,6 +876,10 @@
   "produto": "Refrigerante",
   "estoque": true
  },
+ "guaraná em pó": {
+  "produto": "Suco em pó",
+  "estoque": true
+ },
  "guaraná latinha": {
   "produto": "Refrigerante",
   "estoque": true
@@ -703,6 +896,18 @@
   "produto": "Ibuprofeno",
   "estoque": false
  },
+ "ice limao 275ml": {
+  "produto": "Picolé",
+  "estoque": true
+ },
+ "ice maracuja 275ml": {
+  "produto": "Picolé",
+  "estoque": true
+ },
+ "ice mix frutas 275ml": {
+  "produto": "Picolé",
+  "estoque": true
+ },
  "icloud alisson": {
   "produto": "iCloud",
   "estoque": false
@@ -717,6 +922,14 @@
  },
  "imã geladeira": {
   "produto": "Ímã de geladeira",
+  "estoque": false
+ },
+ "internet": {
+  "produto": "Internet",
+  "estoque": false
+ },
+ "interruptor campainha": {
+  "produto": "Interruptor",
   "estoque": false
  },
  "iogurte": {
@@ -819,6 +1032,10 @@
   "produto": "Limão",
   "estoque": true
  },
+ "linguiça": {
+  "produto": "Linguiça calabresa",
+  "estoque": true
+ },
  "linguiça calabresa": {
   "produto": "Linguiça calabresa",
   "estoque": true
@@ -863,6 +1080,10 @@
   "produto": "Manutenção do carro",
   "estoque": false
  },
+ "manutenção moto": {
+  "produto": "Conserto da moto",
+  "estoque": false
+ },
  "margarina": {
   "produto": "Margarina",
   "estoque": true
@@ -877,6 +1098,14 @@
  },
  "massa corrida": {
   "produto": "Massa corrida",
+  "estoque": false
+ },
+ "material construção escritório": {
+  "produto": "Material de construção",
+  "estoque": false
+ },
+ "material grade (crédito)": {
+  "produto": "Material de construção",
   "estoque": false
  },
  "material polimento moto": {
@@ -907,9 +1136,21 @@
   "produto": "Bala",
   "estoque": true
  },
+ "mentos stick morango 37.5g": {
+  "produto": "Chiclete",
+  "estoque": true
+ },
  "milho": {
   "produto": "Milho",
   "estoque": true
+ },
+ "milho verde": {
+  "produto": "Milho",
+  "estoque": true
+ },
+ "milk shake": {
+  "produto": "Refeição fora",
+  "estoque": false
  },
  "miojo": {
   "produto": "Miojo",
@@ -954,6 +1195,10 @@
  "muay thai": {
   "produto": "Muay Thai",
   "estoque": false
+ },
+ "naldecon": {
+  "produto": "Remédio",
+  "estoque": true
  },
  "naproxeno": {
   "produto": "Naproxeno",
@@ -1019,8 +1264,28 @@
   "produto": "Papel ofício",
   "estoque": false
  },
+ "pacote toner impressora": {
+  "produto": "Toner para impressora",
+  "estoque": false
+ },
  "pagamento empréstimo mãe": {
   "produto": "Pagamento de empréstimo",
+  "estoque": false
+ },
+ "panela pressão 1/3": {
+  "produto": "Panela de pressão",
+  "estoque": false
+ },
+ "panela pressão 2/3": {
+  "produto": "Panela de pressão",
+  "estoque": false
+ },
+ "panela pressão 3/3": {
+  "produto": "Panela de pressão",
+  "estoque": false
+ },
+ "panela wok": {
+  "produto": "Panela wok",
   "estoque": false
  },
  "panetone": {
@@ -1055,7 +1320,23 @@
   "produto": "Parafusos",
   "estoque": false
  },
+ "parcela academia 10/12": {
+  "produto": "Academia",
+  "estoque": false
+ },
+ "parcela academia 11/12": {
+  "produto": "Academia",
+  "estoque": false
+ },
+ "parcela academia 12/12": {
+  "produto": "Academia",
+  "estoque": false
+ },
  "parcela academia 7/12": {
+  "produto": "Academia",
+  "estoque": false
+ },
+ "parcela academia 9/12": {
   "produto": "Academia",
   "estoque": false
  },
@@ -1071,8 +1352,16 @@
   "produto": "Passagem",
   "estoque": false
  },
+ "passagem alisson carol 2/2": {
+  "produto": "Passagem",
+  "estoque": false
+ },
  "passagem carol codó": {
   "produto": "Passagem",
+  "estoque": false
+ },
+ "pastel torcida churrasco 35g": {
+  "produto": "Salgados",
   "estoque": false
  },
  "pedaleira moto": {
@@ -1082,6 +1371,10 @@
  "pedreiro": {
   "produto": "Pedreiro",
   "estoque": false
+ },
+ "peito de frango": {
+  "produto": "Peito de frango",
+  "estoque": true
  },
  "pendrive 64gb": {
   "produto": "Pendrive",
@@ -1095,8 +1388,32 @@
   "produto": "Refrigerante",
   "estoque": true
  },
+ "pera interruptor armário": {
+  "produto": "Pêra interruptor",
+  "estoque": false
+ },
  "perfume carol": {
   "produto": "Perfume",
+  "estoque": false
+ },
+ "peças do carro 1/5": {
+  "produto": "Peças do carro",
+  "estoque": false
+ },
+ "peças do carro 2/5": {
+  "produto": "Peças do carro",
+  "estoque": false
+ },
+ "peças do carro 3/5": {
+  "produto": "Peças do carro",
+  "estoque": false
+ },
+ "peças do carro 4/5": {
+  "produto": "Peças do carro",
+  "estoque": false
+ },
+ "peças do carro 5/5": {
+  "produto": "Peças do carro",
   "estoque": false
  },
  "picolé": {
@@ -1115,15 +1432,31 @@
   "produto": "Pintos",
   "estoque": false
  },
+ "pipoca doce (carol)": {
+  "produto": "Milho de pipoca",
+  "estoque": true
+ },
  "pipoca milho": {
   "produto": "Milho de pipoca",
   "estoque": true
+ },
+ "pix carol festa das cores": {
+  "produto": "Pix",
+  "estoque": false
+ },
+ "pix comida carol festa das cores": {
+  "produto": "Pix",
+  "estoque": false
  },
  "pix pulmão": {
   "produto": "Pix",
   "estoque": false
  },
  "pizza": {
+  "produto": "Pizza",
+  "estoque": false
+ },
+ "pizza (carol)": {
   "produto": "Pizza",
   "estoque": false
  },
@@ -1139,9 +1472,17 @@
   "produto": "Pneu de moto",
   "estoque": false
  },
+ "polpa de fruta": {
+  "produto": "Polpa de fruta",
+  "estoque": true
+ },
  "polpa de suco fruta x3": {
   "produto": "Polpa de fruta",
   "estoque": true
+ },
+ "pontas parafusadeira": {
+  "produto": "Pontas parafusadeira",
+  "estoque": false
  },
  "porta copo imperatriz": {
   "produto": "Porta copo",
@@ -1153,6 +1494,10 @@
  },
  "potes pequenos": {
   "produto": "Potes",
+  "estoque": false
+ },
+ "prendedores": {
+  "produto": "Prendedores",
   "estoque": false
  },
  "presunto": {
@@ -1203,6 +1548,10 @@
   "produto": "Querosene",
   "estoque": true
  },
+ "racao": {
+  "produto": "Ração",
+  "estoque": true
+ },
  "ratoeira": {
   "produto": "Ratoeira",
   "estoque": false
@@ -1243,6 +1592,10 @@
   "produto": "Recarga de celular",
   "estoque": false
  },
+ "recarga de celular (alisson)": {
+  "produto": "Recarga de celular",
+  "estoque": false
+ },
  "rede": {
   "produto": "Rede",
   "estoque": false
@@ -1271,13 +1624,25 @@
   "produto": "Refrigerante",
   "estoque": true
  },
+ "registro": {
+  "produto": "Registro",
+  "estoque": false
+ },
  "remédio carol": {
   "produto": "Remédio",
   "estoque": false
  },
+ "remédio sogra labirin": {
+  "produto": "Remédio",
+  "estoque": true
+ },
  "remédio upa carol": {
   "produto": "Remédio",
   "estoque": false
+ },
+ "remédios estômago": {
+  "produto": "Remédio",
+  "estoque": true
  },
  "repolho": {
   "produto": "Repolho",
@@ -1289,6 +1654,26 @@
  },
  "retífica carro 1/5": {
   "produto": "Retífica do carro",
+  "estoque": false
+ },
+ "retífica carro 2/5": {
+  "produto": "Retífica do carro",
+  "estoque": false
+ },
+ "retífica carro 3/5": {
+  "produto": "Retífica do carro",
+  "estoque": false
+ },
+ "retífica carro 4/5": {
+  "produto": "Retífica do carro",
+  "estoque": false
+ },
+ "retífica carro 5/5": {
+  "produto": "Retífica do carro",
+  "estoque": false
+ },
+ "river": {
+  "produto": "Refeição fora",
   "estoque": false
  },
  "rolo de pintura e espátula": {
@@ -1347,6 +1732,10 @@
   "produto": "Carvão",
   "estoque": true
  },
+ "sacolas carol festa das cores": {
+  "produto": "Sacolas",
+  "estoque": false
+ },
  "saia carol": {
   "produto": "Saia",
   "estoque": false
@@ -1356,6 +1745,10 @@
   "estoque": false
  },
  "salgadinho": {
+  "produto": "Salgadinho",
+  "estoque": true
+ },
+ "salgadinho (carol)": {
   "produto": "Salgadinho",
   "estoque": true
  },
@@ -1371,6 +1764,10 @@
   "produto": "Salgadinho",
   "estoque": true
  },
+ "salgado": {
+  "produto": "Salgados",
+  "estoque": true
+ },
  "salgados": {
   "produto": "Salgados",
   "estoque": false
@@ -1378,6 +1775,14 @@
  "salsicha": {
   "produto": "Salsicha",
   "estoque": true
+ },
+ "sandella macarrao inst galinha caipira 85g": {
+  "produto": "Miojo",
+  "estoque": true
+ },
+ "sandália havaiana": {
+  "produto": "Sandália",
+  "estoque": false
  },
  "sardinha cachorro": {
   "produto": "Sardinha",
@@ -1411,6 +1816,10 @@
   "produto": "Shampoo pet",
   "estoque": true
  },
+ "shampoo gato cachorro": {
+  "produto": "Shampoo pet",
+  "estoque": true
+ },
  "short carol": {
   "produto": "Short",
   "estoque": false
@@ -1423,6 +1832,42 @@
   "produto": "Sofá",
   "estoque": false
  },
+ "sofá sala 10/10": {
+  "produto": "Sofá",
+  "estoque": false
+ },
+ "sofá sala 2/10": {
+  "produto": "Sofá",
+  "estoque": false
+ },
+ "sofá sala 3/10": {
+  "produto": "Sofá",
+  "estoque": false
+ },
+ "sofá sala 4/10": {
+  "produto": "Sofá",
+  "estoque": false
+ },
+ "sofá sala 5/10": {
+  "produto": "Sofá",
+  "estoque": false
+ },
+ "sofá sala 6/10": {
+  "produto": "Sofá",
+  "estoque": false
+ },
+ "sofá sala 7/10": {
+  "produto": "Sofá",
+  "estoque": false
+ },
+ "sofá sala 8/10": {
+  "produto": "Sofá",
+  "estoque": false
+ },
+ "sofá sala 9/10": {
+  "produto": "Sofá",
+  "estoque": false
+ },
  "sorvete": {
   "produto": "Sorvete",
   "estoque": true
@@ -1431,12 +1876,24 @@
   "produto": "Tinta spray",
   "estoque": false
  },
+ "steak de frango x2": {
+  "produto": "Steak de frango",
+  "estoque": true
+ },
  "steak x3": {
   "produto": "Steak de frango",
   "estoque": true
  },
  "stuks": {
   "produto": "Salgadinho",
+  "estoque": true
+ },
+ "stuks mosquito": {
+  "produto": "Veneno de barata",
+  "estoque": true
+ },
+ "suco": {
+  "produto": "Bebida",
   "estoque": true
  },
  "suco de uva": {
@@ -1459,9 +1916,25 @@
   "produto": "Suco de uva",
   "estoque": true
  },
+ "suporte espelho banheiro": {
+  "produto": "Suporte espelho",
+  "estoque": false
+ },
+ "suporte prateleiras banheiro": {
+  "produto": "Suporte prateleiras",
+  "estoque": false
+ },
+ "suporte shampoo banheiro x2": {
+  "produto": "Suporte de shampoo",
+  "estoque": false
+ },
  "sustagen kids": {
   "produto": "Sustagen",
   "estoque": true
+ },
+ "t 20mm": {
+  "produto": "T 20mm",
+  "estoque": false
  },
  "tapa olho alice": {
   "produto": "Tapa olho",
@@ -1470,6 +1943,10 @@
  "tapioca": {
   "produto": "Tapioca",
   "estoque": true
+ },
+ "taxa instalacao internet pai": {
+  "produto": "Internet",
+  "estoque": false
  },
  "tela pinto": {
   "produto": "Tela",
@@ -1547,6 +2024,14 @@
   "produto": "Uva",
   "estoque": true
  },
+ "varal": {
+  "produto": "Varal",
+  "estoque": false
+ },
+ "vasilha material elétrico": {
+  "produto": "Vasilhas",
+  "estoque": false
+ },
  "vasilhas inox": {
   "produto": "Vasilhas",
   "estoque": false
@@ -1599,12 +2084,20 @@
   "produto": "Água mineral",
   "estoque": true
  },
+ "água com gás": {
+  "produto": "Água mineral",
+  "estoque": true
+ },
  "água mineral": {
   "produto": "Água mineral",
   "estoque": true
  },
  "água sanitária": {
   "produto": "Água sanitária",
+  "estoque": true
+ },
+ "álcool": {
+  "produto": "Álcool 70%",
   "estoque": true
  },
  "álcool 70": {

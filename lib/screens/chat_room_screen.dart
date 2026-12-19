@@ -16,6 +16,7 @@ import '../utils/file_types.dart';
 import 'chat_list_screen.dart' show ChatAvatar, formatChatTime;
 import 'files_screen.dart';
 import '../widgets/forward_sheet.dart';
+import '../widgets/app_banner.dart';
 
 /// How much history the conversation shows. The messages are never
 /// deleted - this only narrows what's on screen, so a phone handed to
@@ -217,17 +218,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     });
 
     if (failed.isEmpty) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          failed.length == 1
+    showToast(failed.length == 1
               ? 'Não foi possível enviar "${failed.first}"'
               : 'Não foi possível enviar ${failed.length} de '
-                    '${picked.length} arquivos',
-        ),
-        backgroundColor: AppTheme.snackBar,
-      ),
-    );
+                    '${picked.length} arquivos');
   }
 
   Future<void> _sendFromFiles() async {
@@ -241,14 +235,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       ),
     );
     if (sent == null || sent == 0 || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          sent == 1 ? 'Arquivo enviado' : '$sent arquivos enviados',
-        ),
-        backgroundColor: AppTheme.snackBar,
-      ),
-    );
+    showToast(sent == 1 ? 'Arquivo enviado' : '$sent arquivos enviados');
   }
 
   Future<void> _send() async {
@@ -261,12 +248,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       _focusNode.requestFocus();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Não foi possível enviar: $e'),
-            backgroundColor: AppTheme.snackBar,
-          ),
-        );
+        showToast('Não foi possível enviar: $e');
       }
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -896,9 +878,7 @@ class _AttachmentTileState extends State<_AttachmentTile> {
 
   void _toast(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text), backgroundColor: AppTheme.snackBar),
-    );
+    showToast(text);
   }
 
   Future<void> _download() async {

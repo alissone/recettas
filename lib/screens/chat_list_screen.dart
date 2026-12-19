@@ -17,6 +17,7 @@ import 'chat_room_screen.dart';
 import 'files_screen.dart';
 import 'note_screen.dart';
 import 'quiz_list_screen.dart';
+import '../widgets/app_banner.dart';
 
 /// "Chat" tab: the inbox. Rows are styled like the utility tiles on the
 /// "Mais" tab - a white card with a leading badge, title, subtitle and
@@ -182,9 +183,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
   void _snack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: AppTheme.snackBar),
-    );
+    showToast(message);
   }
 
   // --- Build ---

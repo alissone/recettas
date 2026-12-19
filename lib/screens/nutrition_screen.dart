@@ -14,6 +14,7 @@ import '../utils/dates.dart';
 import 'food_library_screen.dart';
 import 'nutrient_targets_screen.dart';
 import 'nutrition_report_screen.dart';
+import '../widgets/app_banner.dart';
 
 /// Granularity of the nutrient trend chart's x-axis.
 enum _TrendRange { day, week, month }
@@ -143,8 +144,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao carregar: $e')));
+        showToast('Falha ao carregar: $e');
       }
     }
   }
@@ -192,8 +192,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     } catch (e) {
       if (mounted && seq == _loadSeq) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao carregar: $e')));
+        showToast('Falha ao carregar: $e');
       }
     }
   }
@@ -245,8 +244,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
       await _loadTargets(setId);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao recarregar metas: $e')));
+        showToast('Falha ao recarregar metas: $e');
       }
     }
   }
@@ -255,9 +253,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
   /// package of one, or a whole recipe.
   Future<void> _addEntry() async {
     if (_foods.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text(
-              'Nenhum alimento cadastrado. Adicione-os no Supabase.')));
+      showToast('Nenhum alimento cadastrado. Adicione-os no Supabase.');
       return;
     }
     final kind = await showModalBottomSheet<_EntryKind>(
@@ -315,14 +311,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
   }
 
   void _promptLibrary(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(message),
-      action: SnackBarAction(
-        label: 'Criar',
-        textColor: AppTheme.primaryOrange,
-        onPressed: _openLibrary,
-      ),
-    ));
+    showToast(message, actionLabel: 'Criar', onAction: _openLibrary);
   }
 
   List<_LogOption> _ingredientOptions() {
@@ -423,8 +412,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
       await _load();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao recarregar: $e')));
+        showToast('Falha ao recarregar: $e');
       }
     }
   }
@@ -435,8 +423,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
       await _load();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao excluir: $e')));
+        showToast('Falha ao excluir: $e');
       }
     }
   }
@@ -1337,8 +1324,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
       });
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao registrar peso: $e')));
+        showToast('Falha ao registrar peso: $e');
       }
     }
   }
@@ -2137,8 +2123,7 @@ class _EntrySheetState extends State<_EntrySheet> {
     final option = _selected;
     final amount = _amount;
     if (option == null || amount == null || amount <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Escolha um item e uma quantidade.')));
+      showToast('Escolha um item e uma quantidade.');
       return;
     }
     setState(() => _isSaving = true);
@@ -2148,8 +2133,7 @@ class _EntrySheetState extends State<_EntrySheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao salvar: $e')));
+        showToast('Falha ao salvar: $e');
       }
     }
   }

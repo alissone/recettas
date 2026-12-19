@@ -12,6 +12,7 @@ import '../services/voice_note_repository.dart';
 import '../utils/brl.dart';
 import '../utils/dates.dart';
 import '../widgets/agent_confirm_dialog.dart';
+import '../widgets/app_banner.dart';
 
 /// Voice notes queue: recordings still on the phone, notes waiting for
 /// the WhisperX worker, and finished transcripts that can be copied,
@@ -98,10 +99,7 @@ class _VoiceNotesScreenState extends State<VoiceNotesScreen> {
 
   void _snack(String message, {bool success = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(message),
-      backgroundColor: success ? Colors.green.shade600 : AppTheme.snackBar,
-    ));
+    showToast(message, success: success);
   }
 
   // --- Actions ---

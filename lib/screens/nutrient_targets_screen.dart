@@ -3,6 +3,7 @@ import '../app_theme.dart';
 import '../models/nutrient.dart';
 import '../models/nutrient_recommendation.dart';
 import '../services/supabase_service.dart';
+import '../widgets/app_banner.dart';
 
 /// Edits the daily nutrient targets the charts are measured against.
 ///
@@ -73,8 +74,7 @@ class _NutrientTargetsScreenState extends State<NutrientTargetsScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao carregar: $e')));
+        showToast('Falha ao carregar: $e');
       }
     }
   }
@@ -123,8 +123,7 @@ class _NutrientTargetsScreenState extends State<NutrientTargetsScreen> {
       return newId;
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao criar cópia: $e')));
+        showToast('Falha ao criar cópia: $e');
       }
       return null;
     } finally {
@@ -239,8 +238,7 @@ class _NutrientTargetsScreenState extends State<NutrientTargetsScreen> {
     final text = result.trim().replaceAll(',', '.');
     final amount = double.tryParse(text);
     if (text.isNotEmpty && (amount == null || amount < 0)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Informe um número válido.')));
+      showToast('Informe um número válido.');
       return;
     }
 
@@ -261,8 +259,7 @@ class _NutrientTargetsScreenState extends State<NutrientTargetsScreen> {
       await _reloadTargets();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao salvar: $e')));
+        showToast('Falha ao salvar: $e');
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -332,8 +329,7 @@ class _NutrientTargetsScreenState extends State<NutrientTargetsScreen> {
       await _reloadTargets();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Falha ao trocar de conjunto: $e')));
+        showToast('Falha ao trocar de conjunto: $e');
       }
     }
   }

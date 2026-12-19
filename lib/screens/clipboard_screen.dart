@@ -8,6 +8,7 @@ import '../models/cloud_file.dart';
 import '../models/clipboard_item.dart';
 import '../services/clipboard_repository.dart';
 import '../utils/dates.dart';
+import '../widgets/app_banner.dart';
 
 /// "Área de transferência": a clipboard shared by all the user's devices.
 /// The top card sends what this device has copied; below it the last few
@@ -94,9 +95,7 @@ class _ClipboardScreenState extends State<ClipboardScreen>
   }
 
   void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showToast(message);
   }
 
   // --- Actions ---

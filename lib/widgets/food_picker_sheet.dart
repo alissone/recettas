@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../app_theme.dart';
 import '../models/food.dart';
 import '../models/nutrient.dart';
+import 'app_banner.dart';
 
 /// Search-and-pick over the food catalog, as a bottom sheet. Returns the
 /// chosen food, or null when it was dismissed.
@@ -74,8 +75,7 @@ class _FoodPickerSheetState extends State<_FoodPickerSheet> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isReloading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Falha ao recarregar: $e')));
+      showToast('Falha ao recarregar: $e');
     }
   }
 

@@ -6,6 +6,7 @@ import '../models/nutrient.dart';
 import '../models/scanned_product.dart';
 import '../services/product_page_parser.dart';
 import '../services/supabase_service.dart';
+import '../widgets/app_banner.dart';
 
 /// Review step before writing a scanned product to Supabase. Name and
 /// brand are editable; the parsed portion and recognized nutrients are
@@ -43,8 +44,7 @@ class _ProductScannerConfirmScreenState
   Future<void> _save() async {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Informe o nome do produto.')));
+      showToast('Informe o nome do produto.');
       return;
     }
     final brand = _brandController.text.trim();
@@ -68,13 +68,11 @@ class _ProductScannerConfirmScreenState
           ? 'Já existe um alimento com esse nome que você não pode editar '
               'por aqui.'
           : 'Erro ao salvar: ${e.message}';
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+      showToast(message);
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSaving = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Erro ao salvar: $e')));
+      showToast('Erro ao salvar: $e');
     }
   }
 

@@ -16,6 +16,7 @@ import '../services/report_pdf.dart';
 import '../services/supabase_service.dart';
 import '../utils/platform.dart';
 import '../widgets/html_frame.dart';
+import '../widgets/app_banner.dart';
 
 /// Monthly expense report: the HTML built by ReportGenerator rendered in
 /// a WebView. On desktop (no webview_flutter implementation) offers to
@@ -194,8 +195,7 @@ class _ReportScreenState extends State<ReportScreen> {
       await action(_pdf!);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Falha ao gerar o PDF: $e')));
+        showToast('Falha ao gerar o PDF: $e');
       }
     } finally {
       if (mounted) setState(() => _isBusy = false);
@@ -213,8 +213,7 @@ class _ReportScreenState extends State<ReportScreen> {
   void _save() => _withPdf((pdf) async {
         final path = await ReportPdf.savePdf(pdf, _fileName);
         if (path != null && mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text('PDF salvo em $path')));
+          showToast('PDF salvo em $path');
         }
       });
 

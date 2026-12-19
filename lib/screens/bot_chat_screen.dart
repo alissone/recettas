@@ -13,6 +13,7 @@ import '../widgets/bot_voice.dart';
 import '../widgets/bot_rich_text.dart';
 import '../widgets/forward_sheet.dart';
 import 'chat_list_screen.dart' show formatChatTime;
+import '../widgets/app_banner.dart';
 
 /// A one-tap question. [todos]: attach the todo list as the app shows it
 /// (the model could fetch it, but this is its exact order and faster).
@@ -980,9 +981,7 @@ class _BotChatScreenState extends State<BotChatScreen> {
 
   void _snack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: AppTheme.snackBar),
-    );
+    showToast(message);
   }
 
   void _showContext(BotMessage message) {
@@ -1502,9 +1501,7 @@ class _AttachmentChipState extends State<_AttachmentChip> {
       if (!ok) throw 'nenhum app abriu o arquivo';
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Não deu para abrir: $e')));
+        showToast('Não deu para abrir: $e');
       }
     } finally {
       if (mounted) setState(() => _opening = false);
@@ -1582,9 +1579,7 @@ class _ActionLineState extends State<_ActionLine> {
       await BotChatRepository.instance.undoAction(widget.reply, widget.action);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Não deu para desfazer: $e')));
+        showToast('Não deu para desfazer: $e');
       }
     } finally {
       if (mounted) setState(() => _busy = false);

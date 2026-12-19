@@ -6,6 +6,7 @@ import '../models/recipe.dart';
 import '../services/supabase_service.dart';
 import '../recipe_view.dart';
 import 'recipe_editor_screen.dart';
+import '../widgets/app_banner.dart';
 
 class RecipesScreen extends StatefulWidget {
   const RecipesScreen({super.key});
@@ -62,8 +63,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
 
   Future<void> _createRecipe() async {
     if (SupabaseService.currentUser == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Entre na sua conta para criar receitas.')));
+      showToast('Entre na sua conta para criar receitas.');
       return;
     }
     final saved = await Navigator.of(context).push<bool>(

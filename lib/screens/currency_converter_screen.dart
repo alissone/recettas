@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../app_theme.dart';
+import '../widgets/app_banner.dart';
 
 /// A convertible unit: [toBase] maps a value in this unit to the group's
 /// base unit, [fromBase] maps a base-unit value back into this unit.
@@ -164,15 +165,11 @@ class _CurrencyConverterScreenState
       _eurRateController.text = eurBrl.toStringAsFixed(2);
       await _saveRates();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Cotações atualizadas')),
-        );
+        showToast('Cotações atualizadas');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Falha ao atualizar cotações: $e')),
-        );
+        showToast('Falha ao atualizar cotações: $e');
       }
     } finally {
       if (mounted) setState(() => _updatingRates = false);

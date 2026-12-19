@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../widgets/app_banner.dart';
 
 /// Links inside a todo's text: tapping one opens it in the default
 /// browser, long-pressing the card copies it.
@@ -53,7 +54,6 @@ class Links {
   /// Opens [url] in the default browser (outside the app).
   static Future<void> open(BuildContext context, String? url) async {
     final uri = url == null ? null : toUri(url);
-    final messenger = ScaffoldMessenger.maybeOf(context);
     var opened = false;
     if (uri != null) {
       try {
@@ -61,8 +61,7 @@ class Links {
       } catch (_) {}
     }
     if (!opened) {
-      messenger?.showSnackBar(
-          SnackBar(content: Text('Não foi possível abrir ${url ?? 'o link'}')));
+      showToast('Não foi possível abrir ${url ?? 'o link'}');
     }
   }
 
@@ -106,8 +105,7 @@ class Links {
         await Clipboard.setData(ClipboardData(text: url));
         HapticFeedback.mediumImpact();
         if (context.mounted) {
-          ScaffoldMessenger.maybeOf(context)
-              ?.showSnackBar(const SnackBar(content: Text('Link copiado')));
+          showToast('Link copiado');
         }
       case 'open':
         await open(context, url);
@@ -149,8 +147,7 @@ class Links {
     await Clipboard.setData(ClipboardData(text: link));
     HapticFeedback.mediumImpact();
     if (context.mounted) {
-      ScaffoldMessenger.maybeOf(context)
-          ?.showSnackBar(const SnackBar(content: Text('Link copiado')));
+      showToast('Link copiado');
     }
     return true;
   }

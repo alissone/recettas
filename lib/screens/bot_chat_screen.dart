@@ -23,8 +23,9 @@ class _QuickAction {
   final String prompt;
   final bool todos;
 
-  /// Claude Code chats: a button the PC runs itself instead of a prompt
-  /// ('commit', 'deploy', 'rollback', 'restart'; see transcriber/code_chat.py).
+  /// A button the PC runs itself instead of a prompt. Claude Code chats:
+  /// 'commit', 'deploy', 'rollback', 'restart' (transcriber/code_chat.py);
+  /// assistant chats: 'full_review' (transcriber/full_review.py).
   final String? op;
 
   const _QuickAction(
@@ -74,6 +75,12 @@ const _quickActions = [
     'O que você sabe fazer?',
     Icons.auto_awesome_outlined,
     'O que você sabe fazer? Me mostre organizado por área, com exemplos.',
+  ),
+  _QuickAction(
+    'Análise completa',
+    Icons.manage_search,
+    '',
+    op: 'full_review',
   ),
   _QuickAction(
     'Resumir afazeres de hoje',
@@ -761,6 +768,13 @@ class _BotChatScreenState extends State<BotChatScreen> {
           return;
         }
         await _postOp('Reiniciar o worker', {'op': 'restart'});
+      case 'full_review':
+        // The PC gathers it all and asks a model with room for it.
+        await _postOp(
+          'Análise completa: todos os meus afazeres em aberto e as reuniões '
+          'de hoje e do dia anterior',
+          {'op': 'full_review'},
+        );
     }
   }
 

@@ -113,6 +113,9 @@ and open it again.
 | `WHISPER_MODEL` | `large-v2` | any WhisperX model name |
 | `WHISPER_LANGUAGE` | `pt` | passed to `--language` |
 | `CLAUDE_MODEL` | `claude-opus-5-5` | model used for the Claude tasks |
+| `FULL_REVIEW_MODEL` | (app's pick if Qwen4 or Claude, else `qwen4-35b-a3b`) | model for "Análise completa" in the chat (`full_review.py`) |
+| `FULL_REVIEW_EFFORT` | `low` | how hard it thinks: `low`/`medium`/`high` |
+| `FULL_REVIEW_CTX` | `131072` | context when the worker starts the model itself; the llmq queue uses `ctx` in `llmq.json` |
 | `POLL_SECONDS` | `60` | fallback poll interval |
 | `AGENT_ENABLED` | `1` | `0` turns the local assistant off |
 | `AGENT_MODEL` | `qwen3.5-9b` | any model in `locallm.py` with a `start-<name>.ps1` |

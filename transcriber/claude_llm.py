@@ -156,6 +156,7 @@ class ClaudeLLM:
         if resp.stop_reason == "max_tokens" and not calls:
             raise LocalLLMError("Resposta do Claude cortada (max_tokens)")
         return Reply(content=text, tool_calls=calls, raw={
+            "input_tokens": resp.usage.input_tokens,
             "claude_content": [b.model_dump(mode="json", exclude_none=True)
                                for b in resp.content]})
 

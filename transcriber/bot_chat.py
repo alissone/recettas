@@ -180,8 +180,21 @@ itens nem valores. Se mandar a foto de um cupom sem dizer nada, pergunte se é p
 usa o próprio app."""
 
 
+def context_op(context: str | None) -> str | None:
+    """The op of a button the worker runs itself (context '{"op": ...}',
+    e.g. full_review.OP); None for ordinary attached data."""
+    if not (context or "").lstrip().startswith('{"op"'):
+        return None
+    try:
+        return json.loads(context).get("op")
+    except ValueError:
+        return None
+
+
 def user_text(msg: dict) -> str:
     context = (msg.get("context") or "").strip()
+    if context_op(context):
+        context = ""  # an instruction to the worker, not data
     content = (msg.get("content") or "").strip()
     text = f"<dados>\n{context}\n</dados>\n\n{content}" if context else content
     # Matching starred-note sections, found by the worker (bot_notes.context_for).

@@ -337,7 +337,9 @@ def urgency(kind: str, meta: dict, body: str) -> int:
     return min(4, len(m.group(1))) if m else 0
 
 
-def describe_todo(row: dict, categories: dict[str, str], today: date) -> str:
+def describe_todo(row: dict, categories: dict[str, str], today: date,
+                  max_extra: int | None = 6) -> str:
+    """max_extra: lines kept under the first one; None = all."""
     kind, meta, body = _card(row.get("title") or "")
     lines = [ln.strip() for ln in body.split("\n") if ln.strip()]
     if kind == "event":
@@ -368,7 +370,7 @@ def describe_todo(row: dict, categories: dict[str, str], today: date) -> str:
     if created:
         tags.append(created)
     out = head + (f" [{', '.join(tags)}]" if tags else "")
-    return out + "".join(f"\n   {ln}" for ln in extra[:6])
+    return out + "".join(f"\n   {ln}" for ln in extra[:max_extra])
 
 
 def sort_todos(rows: list[dict], today: date) -> list[dict]:

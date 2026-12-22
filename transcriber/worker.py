@@ -87,6 +87,12 @@ except Exception as _e:  # noqa: BLE001 - local models still work
     ClaudeLLM = None
 
 try:
+    import full_review  # "Análise completa" in the assistant chat
+except Exception as _e:  # noqa: BLE001
+    print(f"Análise completa indisponível: {_e}", flush=True)
+    full_review = None
+
+try:
     # Previsão de compras (Compras > Previsão no app, migration 053).
     sys.path.insert(0, str(SCRIPT_DIR.parent / "scripts"))
     import previsao_compras
@@ -1139,7 +1145,7 @@ async def process_bot_messages(sb: AsyncClient) -> None:
         return
     try:
         pending = await (
-            sb.table(BOT_TABLE).select("id, chat_id, created_at, content, audio_path, "
+            sb.table(BOT_TABLE).select("id, chat_id, created_at, content, context, audio_path, "
                                        "bot_chats(kind)")
             .eq("role", "user").eq("status", "requested").order("created_at").execute()
         )
@@ -1155,6 +1161,9 @@ async def process_bot_messages(sb: AsyncClient) -> None:
         msg["kind"] = (msg.pop("bot_chats", None) or {}).get("kind")
         # Claude Code chats (062) are answered by code_chat.process.
         if msg["kind"] == "code":
+            continue
+        if bot_chat.context_op(msg.get("context")) == "full_review":
+            await full_review_task(sb, msg)
             continue
         await answer_bot_message(sb, msg)
         _bot_last_used = time.monotonic()
@@ -1696,6 +1705,65 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
             "error_message": str(e)[:ERROR_TAIL_CHARS],
             "updated_at": now_iso(),
         }).eq("id", msg_id).eq("status", "processing").execute()
+
+
+async def full_review_task(sb: AsyncClient, msg: dict) -> None:
+    """The chat's "Análise completa" button (full_review.py): all open todos
+    and the recent meetings in one request, to a model with room for them
+    (full_review.review_model). No fallback: it wouldn't fit in the 9B, and
+    a local pick must not send the data to Claude."""
+    msg_id = msg["id"]
+    srv = None
+    claimed = await (
+        sb.table(BOT_TABLE).update({"status": "processing", "updated_at": now_iso()})
+        .eq("id", msg_id).eq("status", "requested").execute()
+    )
+    if not claimed.data:
+        return
+    try:
+        if full_review is None:
+            raise RuntimeError("Análise completa indisponível no PC (veja o log do worker)")
+        chat = await bot_chat_settings(sb, msg["chat_id"])
+        data, covered = await full_review.review_data(sb, chat["user_id"])
+        model = full_review.review_model(
+            await assistant_model(sb, chat["user_id"], chat.get("model")))
+        log(f"Análise completa {msg_id}: {covered}, {len(data)} caracteres ({model})...")
+        if model == bot_chat.CLAUDE:
+            if ClaudeLLM is None or _claude_client is None:
+                raise RuntimeError("Claude indisponível no PC agora")
+            llm = ClaudeLLM(_claude_client, effort=full_review.EFFORT)
+        else:
+            # Its own server object, not the chat's (that one has BOT_CTX):
+            # uses the shared queue when it's running, else starts the model.
+            await stop_bot_server()
+            srv = agent.ModelServer(model, ctx=full_review.CTX, timeout=full_review.TIMEOUT)
+            llm = await asyncio.to_thread(srv.start)
+        text = await asyncio.to_thread(full_review.write, llm, data, covered)
+        still = await (sb.table(BOT_TABLE).select("id").eq("id", msg_id)
+                       .eq("status", "processing").execute())
+        if not still.data:
+            log(f"Análise completa: cancelada no app {msg_id}")
+            return
+        await sb.table(BOT_TABLE).insert({
+            "chat_id": msg["chat_id"], "user_id": chat["user_id"], "role": "assistant",
+            "content": text, "model": model,
+        }).execute()
+        await sb.table(BOT_TABLE).update({
+            "status": "done", "error_message": None, "updated_at": now_iso(),
+        }).eq("id", msg_id).execute()
+        log(f"Análise completa: pronta {msg_id} ({len(text)} caracteres)")
+        await name_new_chat(sb, msg["chat_id"], llm,
+                            [{"role": "user", "content": msg.get("content") or ""}], text)
+    except Exception as e:  # noqa: BLE001 - reported on the message
+        log(f"Erro (análise completa) {msg_id}: {e}")
+        await sb.table(BOT_TABLE).update({
+            "status": "error",
+            "error_message": str(e)[:ERROR_TAIL_CHARS],
+            "updated_at": now_iso(),
+        }).eq("id", msg_id).eq("status", "processing").execute()
+    finally:
+        if srv is not None:
+            await asyncio.to_thread(srv.stop)  # only if we started it
 
 
 # --- Alexa (migration 063, C:\dev\AlexaCompras) ---

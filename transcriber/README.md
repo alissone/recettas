@@ -99,6 +99,13 @@ interrupted mid-job is requeued when the worker starts.
 4. `run.bat` starts the worker. To start it at login, put a shortcut to
    `run.bat` in `shell:startup` (Win+R → `shell:startup`).
 
+`run.bat` starts the worker again if it crashes (after 15 s) or when it is
+restarted from the app: Claude Code chat → "Reiniciar o worker". That button
+first checks that the code on disk still opens, waits for the current jobs,
+and posts in the chat when the worker is back. It can't help if the worker
+is frozen or the PC is off. After editing `run.bat` itself, close its window
+and open it again.
+
 ## Config (`.env`)
 
 | Key | Default | |

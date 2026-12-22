@@ -15,6 +15,7 @@ import '../widgets/notes_list.dart';
 import 'bot_chat_screen.dart';
 import 'chat_room_screen.dart';
 import 'files_screen.dart';
+import 'home_shell.dart' show homeTabIndex;
 import 'note_screen.dart';
 import 'quiz_list_screen.dart';
 import '../widgets/app_banner.dart';
@@ -62,10 +63,47 @@ class _ChatListScreenState extends State<ChatListScreen> {
     }, onError: (_) {});
     BotChatRepository.instance.watchChats();
     unawaited(_checkCodeAccess());
+    homeTabIndex.addListener(_hideKeyboard);
+  }
+
+  /// Whether no other screen or dialog is on top of the tabs.
+  bool _onTop = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Runs again when a chat opened from anywhere (this list, a banner, a
+    // link) is closed.
+    final onTop = ModalRoute.isCurrentOf(context) ?? true;
+    if (onTop && !_onTop) _hideKeyboard();
+    _onTop = onTop;
+  }
+
+  /// The inbox has nothing to type in: arriving here, by tab or by going
+  /// back, closes the keyboard. The tabs share one focus scope that
+  /// remembers its last text field (say, a to-do) and would focus it again
+  /// on the way back, so that field is dropped too.
+  void _hideKeyboard() {
+    if (homeTabIndex.value != ChatListScreen.tabIndex) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          !_onTop ||
+          homeTabIndex.value != ChatListScreen.tabIndex) {
+        return;
+      }
+      final scope = FocusScope.of(context, createDependency: false);
+      final field = scope.focusedChild;
+      if (field != null) {
+        field.unfocus();
+      } else {
+        scope.requestFocus();
+      }
+    });
   }
 
   @override
   void dispose() {
+    homeTabIndex.removeListener(_hideKeyboard);
     _authSubscription?.cancel();
     super.dispose();
   }

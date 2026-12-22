@@ -5,21 +5,24 @@ Reads pantry_items (migration 042) straight from Supabase with the
 transcriber's service role key (transcriber/.env), so it needs no login
 and no packages: stdlib only.
 
-By default prints the latest day that has items; --dias N merges the
-last N days (a day's list wins over older ones for the same name).
+Saves add up (nothing is replaced): prints everything said in the last
+N days (--dias, default 30), newest first, each item once (its newest
+mention), with when it was said, so the caller judges what is recent
+enough to still be in the kitchen.
 
     python scripts/receitas/fetch_pantry.py [--dias N]
 
 Output (stdout, JSON):
-    {"dia": "2026-11-02", "hoje": true, "dias": ["2026-11-02"],
-     "itens": [{"nome": "Ovo", "quantidade": "meia dúzia"}, ...]}
+    {"dia": "2026-11-02", "hoje": true, "dias": ["2026-11-02", ...],
+     "itens": [{"nome": "Ovo", "quantidade": "meia dúzia",
+                "quando": "2026-11-02 14:30", "dias_atras": 0}, ...]}
 """
 import argparse
 import json
 import sys
 import urllib.parse
 import urllib.request
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -57,8 +60,8 @@ def get(url: str, key: str, table: str, params: dict) -> list:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--dias", type=int, default=1,
-                        help="juntar os últimos N dias com itens (padrão 1)")
+    parser.add_argument("--dias", type=int, default=30,
+                        help="itens contados nos últimos N dias (padrão 30)")
     args = parser.parse_args()
 
     env = read_env(ENV)
@@ -67,33 +70,39 @@ def main() -> None:
     if not key:
         sys.exit(f"SUPABASE_SERVICE_ROLE_KEY não encontrada em {ENV}")
 
-    latest = get(url, key, "pantry_items",
-                 {"select": "seen_on", "order": "seen_on.desc", "limit": "1"})
-    if not latest:
+    today = date.today()
+    since = today - timedelta(days=max(1, args.dias) - 1)
+    rows = get(url, key, "pantry_items", {
+        "select": "name,quantity,seen_on,created_at",
+        "seen_on": f"gte.{since.isoformat()}",
+        "order": "created_at.desc",
+    })
+    if not rows:
         print(json.dumps({"dia": None, "hoje": False, "dias": [], "itens": []},
                          ensure_ascii=False))
         return
-    last_day = date.fromisoformat(latest[0]["seen_on"])
-    since = last_day - timedelta(days=max(1, args.dias) - 1)
-    rows = get(url, key, "pantry_items", {
-        "select": "name,quantity,seen_on",
-        "seen_on": f"gte.{since.isoformat()}",
-        "order": "seen_on.desc,created_at.asc",
-    })
 
     items, seen, days = [], set(), []
     for row in rows:
-        if row["seen_on"] not in days:
-            days.append(row["seen_on"])
+        try:
+            at = datetime.fromisoformat(row["created_at"]).astimezone()
+            day, when = at.date(), f"{at:%Y-%m-%d %H:%M}"
+        except (TypeError, ValueError):
+            day = date.fromisoformat(row["seen_on"])
+            when = day.isoformat()
+        if day.isoformat() not in days:
+            days.append(day.isoformat())
         name = row["name"].strip()
         if name.casefold() in seen:
             continue
         seen.add(name.casefold())
-        items.append({"nome": name, "quantidade": row.get("quantity")})
+        items.append({"nome": name, "quantidade": row.get("quantity"),
+                      "quando": when, "dias_atras": (today - day).days})
 
+    last_day = date.fromisoformat(days[0])
     print(json.dumps({
         "dia": last_day.isoformat(),
-        "hoje": last_day == date.today(),
+        "hoje": last_day == today,
         "dias": days,
         "itens": items,
     }, ensure_ascii=False, indent=2))

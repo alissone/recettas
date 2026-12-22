@@ -24,7 +24,7 @@ class _QuickAction {
   final bool todos;
 
   /// Claude Code chats: a button the PC runs itself instead of a prompt
-  /// ('commit', 'deploy', 'rollback'; see transcriber/code_chat.py).
+  /// ('commit', 'deploy', 'rollback', 'restart'; see transcriber/code_chat.py).
   final String? op;
 
   const _QuickAction(
@@ -47,6 +47,7 @@ const _codeActions = [
     op: 'deploy',
   ),
   _QuickAction('Voltar versão do site', Icons.history, '', op: 'rollback'),
+  _QuickAction('Reiniciar o worker', Icons.restart_alt, '', op: 'restart'),
   _QuickAction(
     'O que mudou?',
     Icons.difference_outlined,
@@ -749,6 +750,17 @@ class _BotChatScreenState extends State<BotChatScreen> {
           'op': 'rollback',
           'version': deploy.version,
         });
+      case 'restart':
+        if (!await _confirm(
+          'Reiniciar o worker?',
+          'O PC termina o que estiver fazendo, fecha o worker e abre de '
+              'novo com o código como está agora. Ele avisa aqui quando '
+              'voltar.',
+          'Reiniciar',
+        )) {
+          return;
+        }
+        await _postOp('Reiniciar o worker', {'op': 'restart'});
     }
   }
 

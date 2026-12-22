@@ -596,10 +596,11 @@ READS = {"get_pantry", "get_recipes", "get_trends", "get_news"}
 
 READ_TOOLS = [
     tool("get_pantry",
-         "O que tem na cozinha/despensa dele (salvo pelo app). Use para 'o que tem na cozinha', "
-         "'o que eu cozinho hoje', receitas e sucos com o que tem.",
+         "O que tem na cozinha/despensa dele (salvo pelo app). Cada envio soma ao anterior, "
+         "com data e hora; decida pela data o que ainda deve ter. Use para 'o que tem na "
+         "cozinha', 'o que eu cozinho hoje', receitas e sucos com o que tem.",
          {"days": {"type": "integer",
-                   "description": "Juntar os últimos N dias salvos (padrão 1 = o mais recente)"}},
+                   "description": "Últimos N dias (padrão 30)"}},
          required=[]),
     tool("get_recipes",
          "As receitas salvas no app (nome, tempo, ingredientes). Use junto com get_pantry para "
@@ -728,8 +729,9 @@ def habits_text(habits: list[dict], logs: list[dict], today: date) -> str:
 
 SAVE_PANTRY = tool(
     "save_pantry",
-    "Guarda o que o usuário tem na cozinha/despensa agora (ingredientes, comidas), para as "
-    "receitas. Só quando ele listar o que TEM em casa, não o que precisa comprar.",
+    "Acrescenta à cozinha/despensa o que o usuário diz que tem (ingredientes, comidas), para "
+    "as receitas; soma aos envios anteriores, não substitui. Mesmo um ou dois itens soltos. "
+    "Só quando ele disser o que TEM em casa, não o que precisa comprar.",
     {"items": {"type": "array",
                "items": {"type": "object",
                          "properties": {"nome": {"type": "string"},

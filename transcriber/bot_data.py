@@ -88,25 +88,53 @@ async def fetch_habits(sb, user_id: str) -> tuple[list[dict], list[dict]]:
 # --- Pantry and recipes ---
 
 
-async def pantry_text(sb, user_id: str, days: int = 1) -> str:
-    latest = await (sb.table("pantry_items").select("seen_on").eq("user_id", user_id)
-                    .order("seen_on", desc=True).limit(1).execute())
-    if not latest.data:
+PANTRY_DAYS = 30
+
+
+async def pantry_text(sb, user_id: str, days: int | None = None) -> str:
+    """Everything said to be in the kitchen in the last N days, newest first,
+    one line per save with its date and time. Saves add up (nothing is
+    replaced); the model judges what is recent enough to still be there."""
+    days = max(1, min(int(days or PANTRY_DAYS), 90))
+    today = _now().date()
+    since = today - timedelta(days=days - 1)
+    rows = await (sb.table("pantry_items").select("name, quantity, seen_on, created_at")
+                  .eq("user_id", user_id).gte("seen_on", since.isoformat())
+                  .order("created_at", desc=True).execute())
+    if not rows.data:
+        latest = await (sb.table("pantry_items").select("seen_on").eq("user_id", user_id)
+                        .order("seen_on", desc=True).limit(1).execute())
+        if latest.data:
+            last = date.fromisoformat(latest.data[0]["seen_on"])
+            return (f"Nada salvo da cozinha nos últimos {days} dias (último em {_dm(last)}, "
+                    f"{(today - last).days} dias atrás; peça days maior para ver).")
         return ("A cozinha ainda não foi salva. Ele pode dizer o que tem (save_pantry) ou "
                 "usar 'Guardar o que há na cozinha' numa nota de voz.")
-    last = date.fromisoformat(latest.data[0]["seen_on"])
-    since = last - timedelta(days=max(1, min(int(days or 1), 14)) - 1)
-    rows = await (sb.table("pantry_items").select("name, quantity, seen_on")
-                  .eq("user_id", user_id).gte("seen_on", since.isoformat())
-                  .order("seen_on", desc=True).execute())
-    seen, items = set(), []
-    for r in rows.data:  # newest day wins for the same name
-        if r["name"].casefold() not in seen:
-            seen.add(r["name"].casefold())
-            items.append(r["name"] + (f" ({r['quantity']})" if r.get("quantity") else ""))
-    today = _now().date()
-    when = "hoje" if last == today else f"em {_dm(last)} ({(today - last).days} dias atrás)"
-    return f"Na cozinha (salvo {when}), {len(items)} itens: " + ", ".join(items)
+    seen: set[str] = set()
+    groups: list[tuple[str, list[str]]] = []  # (when, items), one per save
+    for r in rows.data:  # newest mention wins for the same name
+        key = r["name"].strip().casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        try:
+            at = datetime.fromisoformat(r["created_at"]).astimezone()
+            day, hm = at.date(), f" {at:%H:%M}"
+        except (TypeError, ValueError):
+            day, hm = date.fromisoformat(r["seen_on"]), ""
+        ago = (today - day).days
+        rel = "hoje" if ago == 0 else "ontem" if ago == 1 else f"{ago} dias atrás"
+        when = f"{_dm(day)}{hm} ({rel})"
+        item = r["name"] + (f" ({r['quantity']})" if r.get("quantity") else "")
+        if groups and groups[-1][0] == when:
+            groups[-1][1].append(item)
+        else:
+            groups.append((when, [item]))
+    lines = [f"- {when}: " + ", ".join(items) for when, items in groups]
+    return (f"Na cozinha, {len(seen)} itens contados nos últimos {days} dias (cada envio soma, "
+            "mais recente primeiro). Julgue pela data o que ainda deve ter: perecíveis "
+            "(folhas, frutas maduras, carne fresca) de muitos dias atrás provavelmente "
+            "acabaram; grãos, temperos e enlatados duram.\n" + "\n".join(lines))
 
 
 async def recipes_text(sb, user_id: str, query: str = "", limit: int = 25) -> str:

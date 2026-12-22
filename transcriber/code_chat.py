@@ -11,8 +11,9 @@ in ALLOWED_TOOLS (analyze, test, git status/diff...). Anything else is
 refused by Claude Code (-p never asks) and Claude says so in the reply.
 
 The chat's buttons are user messages with a JSON op in `context`, run by
-this module, never by Claude: commit (+ push), deploy the web app and
-roll the web app back to an earlier Firebase Hosting version.
+this module, never by Claude: commit (+ push), deploy the web app, roll
+the web app back to an earlier Firebase Hosting version and restart the
+worker (run.bat starts it again).
 
 Only one job at a time (they share the working tree): a message that comes
 in while another runs waits as 'requested'.
@@ -26,6 +27,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 from datetime import datetime
@@ -79,6 +81,11 @@ _user_id: str | None = None
 _enabled = False
 _last_live_check = 0.0
 LIVE_CHECK_EVERY = 10 * 60
+# Exit code that tells run.bat to start the worker again right away.
+RESTART_EXIT_CODE = 75
+# Which chat asked for the restart, so the new process can say it is back.
+RESTART_NOTE = Path(tempfile.gettempdir()) / "recettas_worker_restart.json"
+_restart = False
 
 
 def _site() -> str:
@@ -143,10 +150,15 @@ def busy() -> bool:
     return _task is not None and not _task.done()
 
 
+def restart_ready() -> bool:
+    """A restart was asked for and its reply is already saved."""
+    return _restart and not busy()
+
+
 async def process(sb) -> None:
     """Starts the oldest waiting code message, if nothing else is running."""
     global _task, _last_live_check
-    if not _enabled:
+    if not _enabled or _restart:
         return
     if not busy() and time.monotonic() - _last_live_check > LIVE_CHECK_EVERY:
         _last_live_check = time.monotonic()
@@ -280,9 +292,13 @@ class Reply:
             await self.sb.table(TABLE).update({
                 "content": text, "updated_at": now_iso(),
             }).eq("id", self.id).execute()
-            # The insert trigger only saw the first words.
+            # The insert trigger only saw the first words, and stamped the
+            # chat with when the reply started; the inbox sorts by the
+            # latest activity, so keep moving it along with the reply.
+            now = now_iso()
             await self.sb.table("bot_chats").update({
-                "last_message": text[-300:], "updated_at": now_iso(),
+                "last_message": text[-300:], "last_message_at": now,
+                "updated_at": now,
             }).eq("id", self.msg["chat_id"]).execute()
         self._sent = text
 
@@ -428,7 +444,7 @@ async def _claude_once(sb, reply: Reply, msg: dict, prompt: str,
     return result
 
 
-# --- Ops: commit, deploy, rollback ---
+# --- Ops: commit, deploy, rollback, restart ---
 
 async def run_cmd(args: list[str], timeout: float = 20 * 60,
                   reply: Reply | None = None) -> tuple[int, str]:
@@ -482,8 +498,58 @@ async def run_op(sb, reply: Reply, op: dict) -> None:
         await op_deploy(sb, reply)
     elif kind == "rollback":
         await op_rollback(sb, reply, str(op.get("version") or ""))
+    elif kind == "restart":
+        await op_restart(reply)
     else:
         raise RuntimeError(f"Ação desconhecida: {kind}")
+
+
+async def op_restart(reply: Reply) -> None:
+    """Checks that the code on disk still starts, then asks worker.main to
+    exit with RESTART_EXIT_CODE once nothing else is running."""
+    global _restart
+    if not os.environ.get("WORKER_SUPERVISED"):
+        raise RuntimeError("O worker não foi aberto pelo run.bat novo, então não voltaria "
+                           "sozinho. Feche a janela dele no PC e abra o run.bat uma vez.")
+    reply.add_tool("🔎 conferindo se o código do worker abre...")
+    await reply.flush(force=True)
+    here = Path(__file__).resolve().parent
+    # worker.py survives a broken optional module by turning it off, so
+    # importing it isn't enough: compile every file too.
+    for path in sorted(here.glob("*.py")):
+        try:
+            compile(path.read_bytes(), str(path), "exec")
+        except (SyntaxError, ValueError) as e:
+            raise RuntimeError(f"Não reiniciei: erro em {path.name}: {e}") from e
+    code, out = await run_cmd(
+        [sys.executable, "-c",
+         "import sys; sys.path.insert(0, sys.argv[1]); import worker", str(here)],
+        timeout=180, reply=reply)
+    if code != 0:
+        raise RuntimeError(f"Não reiniciei: o worker novo não abre.\n{_tail(out)}")
+    await reply.check_cancelled()
+    RESTART_NOTE.write_text(json.dumps({
+        "chat_id": reply.msg["chat_id"], "user_id": reply.msg["user_id"],
+    }), encoding="utf-8")
+    _restart = True
+    reply.add_text("🔄 Reiniciando o worker assim que terminar o que estiver em andamento. "
+                   "Aviso aqui quando voltar.")
+
+
+async def announce_restart(sb) -> None:
+    """After a restart asked from a chat: says in that chat it is back."""
+    if not RESTART_NOTE.exists():
+        return
+    try:
+        note = json.loads(RESTART_NOTE.read_text(encoding="utf-8"))
+        msg = {"chat_id": note["chat_id"], "user_id": note["user_id"]}
+    except (ValueError, KeyError, TypeError):
+        RESTART_NOTE.unlink(missing_ok=True)
+        return
+    reply = Reply(sb, msg)
+    reply.add_text("✅ Worker de volta, com o código atual.")
+    await reply.finish()
+    RESTART_NOTE.unlink(missing_ok=True)
 
 
 async def auto_commit_message() -> str:

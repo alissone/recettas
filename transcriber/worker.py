@@ -1268,7 +1268,7 @@ async def chat_notes(sb: AsyncClient, user_id: str, name: str, args: dict) -> st
 async def chat_read(sb: AsyncClient, user_id: str, name: str, args: dict) -> str:
     """bot_tools.READS: pantry, recipes, trends, news (bot_data.py)."""
     if name == "get_pantry":
-        return await bot_data.pantry_text(sb, user_id, args.get("days") or 1)
+        return await bot_data.pantry_text(sb, user_id, args.get("days"))
     if name == "get_recipes":
         return await bot_data.recipes_text(sb, user_id, args.get("query") or "")
     if name == "get_trends":
@@ -2090,9 +2090,25 @@ async def main() -> None:
             if needs_reset:
                 await reset_interrupted(sb)
                 needs_reset = False
+                try:
+                    await code_chat.announce_restart(sb)
+                except Exception as e:  # noqa: BLE001 - only a courtesy message
+                    log(f"Código: não consegui avisar que o worker voltou ({e})")
             await process_pending(sb, client)
         except Exception as e:  # noqa: BLE001 - offline etc.; retry next round
             log(f"Erro consultando a fila: {e}")
+        # Asked from the app (code_chat.op_restart). Here nothing is running:
+        # the queues above are awaited and the code chat's task is done.
+        if code_chat.restart_ready():
+            log("Reiniciando a pedido do app")
+            try:
+                await stop_bot_server()
+            except Exception as e:  # noqa: BLE001 - restart anyway
+                log(f"Não consegui fechar o modelo local: {e}")
+            # Not sys.exit: a library task that ignores cancellation could
+            # keep the loop from closing, with nobody at the PC to notice.
+            sys.stdout.flush()
+            os._exit(code_chat.RESTART_EXIT_CODE)
         left = bot_idle_left()
         if left is not None and left <= 0:
             await stop_bot_server()

@@ -1,6 +1,8 @@
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../app_theme.dart';
@@ -86,6 +88,77 @@ class _FilesScreenState extends State<FilesScreen> {
   }
 
   // --- Actions ---
+
+  /// Phones keep photos apart from files, so there the button asks which
+  /// one. Browsers and desktops go straight to the file dialog, which
+  /// already reaches pictures.
+  Future<void> _chooseUpload() async {
+    final isPhone = !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.android);
+    if (!isPhone) return _upload();
+    final source = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppTheme.creamBackground,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Fotos da galeria'),
+              subtitle: const Text('Uma ou várias'),
+              onTap: () => Navigator.pop(context, 'gallery'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.upload_file),
+              title: const Text('Arquivo'),
+              onTap: () => Navigator.pop(context, 'file'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+    return source == 'gallery' ? _uploadPhotos() : _upload();
+  }
+
+  Future<void> _uploadPhotos() async {
+    final List<XFile> photos;
+    try {
+      // No resizing: this is a drive, so photos go up at full size.
+      // Skipping the full metadata avoids iOS's library permission prompt.
+      photos = await ImagePicker().pickMultiImage(requestFullMetadata: false);
+    } catch (e) {
+      if (mounted) _toast('Não foi possível abrir a galeria: $e');
+      return;
+    }
+    if (photos.isEmpty || !mounted) return;
+    setState(() => _uploading = true);
+    final now = DateTime.now();
+    var sent = 0;
+    Object? error;
+    // One at a time, and a failure (e.g. too big) doesn't stop the rest.
+    for (var i = 0; i < photos.length; i++) {
+      final name = galleryPhotoName(photos[i].name, now, i + 1);
+      try {
+        await _repo.upload(
+          name: name,
+          bytes: await photos[i].readAsBytes(),
+          mimeType: mimeTypeForName(name) ?? photos[i].mimeType,
+        );
+        sent++;
+      } catch (e) {
+        error = e;
+      }
+    }
+    if (!mounted) return;
+    setState(() => _uploading = false);
+    final done = sent == 1 ? '1 foto enviada' : '$sent fotos enviadas';
+    _toast(error == null
+        ? done
+        : '$done, ${photos.length - sent} com erro: $error');
+  }
 
   Future<void> _upload() async {
     final picked = await FilePicker.pickFile();
@@ -270,7 +343,7 @@ class _FilesScreenState extends State<FilesScreen> {
             )
           : FloatingActionButton.extended(
         heroTag: 'files_upload_fab',
-        onPressed: _uploading ? null : _upload,
+        onPressed: _uploading ? null : _chooseUpload,
         icon: _uploading
             ? const SizedBox(
                 width: 18,

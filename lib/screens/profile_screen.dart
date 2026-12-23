@@ -73,8 +73,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         if (response.session == null) {
           homeShellKey.currentState?.showBanner(
-            title: 'Account created!',
-            body: 'Please check your email to confirm your account.',
+            title: 'Conta criada!',
+            body: 'Verifique seu email para confirmar sua conta.',
             icon: Icons.mark_email_read_outlined,
             iconColor: Colors.green.shade600,
             backgroundColor: const Color(0xFFF1F8E9),
@@ -89,7 +89,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
 
         homeShellKey.currentState?.showBanner(
-          title: 'Welcome back!',
+          title: 'Boas-vindas de volta!',
           icon: Icons.check_circle_outline,
           iconColor: AppTheme.primaryOrange,
         );
@@ -98,11 +98,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _passwordController.clear();
       _nameController.clear();
     } on AuthException catch (e) {
-      setState(() => _error = e.message);
+      setState(() => _error = _authErrorMessage(e));
     } catch (e) {
       setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  /// Supabase answers in English; the common errors are translated by
+  /// code and anything else falls through as it came.
+  String _authErrorMessage(AuthException e) {
+    if (SupabaseService.isNetworkError(e)) {
+      return 'Sem conexão com a internet.';
+    }
+    switch (e.code) {
+      case 'invalid_credentials':
+        return 'Email ou senha incorretos.';
+      case 'email_not_confirmed':
+        return 'Confirme seu email antes de entrar.';
+      case 'user_already_exists':
+      case 'email_exists':
+        return 'Já existe uma conta com este email.';
+      case 'weak_password':
+        return 'Senha muito fraca. Tente uma mais longa.';
+      case 'email_address_invalid':
+        return 'Email inválido.';
+      case 'over_request_rate_limit':
+      case 'over_email_send_rate_limit':
+        return 'Muitas tentativas. Aguarde um pouco e tente de novo.';
+      case 'signup_disabled':
+        return 'O cadastro está desativado.';
+      default:
+        return e.message;
     }
   }
 
@@ -129,7 +157,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final user = SupabaseService.currentUser!;
     final displayName = _profile?['display_name'] ??
         user.email?.split('@').first ??
-        'User';
+        'Usuário';
     final email = user.email ?? '';
 
     return Column(
@@ -164,10 +192,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _buildProfileCard(Icons.email_outlined, 'Email', email),
         _buildProfileCard(
           Icons.calendar_today,
-          'Member since',
+          'Membro desde',
           user.createdAt.isNotEmpty
               ? _formatDate(DateTime.parse(user.createdAt))
-              : 'Unknown',
+              : 'Desconhecido',
         ),
         _buildProfileCard(
           Icons.straighten,
@@ -181,7 +209,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: OutlinedButton.icon(
             onPressed: _handleSignOut,
             icon: const Icon(Icons.logout),
-            label: const Text('Sign Out'),
+            label: const Text('Sair'),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppTheme.primaryOrange,
               side: BorderSide(color: AppTheme.borderOrange),
@@ -278,10 +306,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   String _formatDate(DateTime date) {
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'jan', 'fev', 'mar', 'abr', 'mai', 'jun',
+      'jul', 'ago', 'set', 'out', 'nov', 'dez',
     ];
-    return '${months[date.month - 1]} ${date.day}, ${date.year}';
+    return '${date.day} de ${months[date.month - 1]} de ${date.year}';
   }
 
   Widget _buildAuthForm() {
@@ -304,7 +332,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const SizedBox(height: 32),
         Center(
           child: Text(
-            _isSignUp ? 'Create Account' : 'Welcome Back',
+            _isSignUp ? 'Criar conta' : 'Boas-vindas de volta',
             style: AppTheme.headingLarge,
           ),
         ),
@@ -312,8 +340,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Center(
           child: Text(
             _isSignUp
-                ? 'Sign up to save your tasks'
-                : 'Sign in to your account',
+                ? 'Cadastre-se para salvar suas tarefas'
+                : 'Entre na sua conta',
             style:
                 AppTheme.bodyText.copyWith(color: AppTheme.mediumBrown),
           ),
@@ -322,12 +350,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         if (_error != null) _buildErrorBanner(),
         if (_isSignUp)
           _buildTextField(
-              _nameController, 'Display Name', Icons.person_outline),
+              _nameController, 'Nome de exibição', Icons.person_outline),
         _buildTextField(
             _emailController, 'Email', Icons.email_outlined,
             isEmail: true),
         _buildTextField(
-            _passwordController, 'Password', Icons.lock_outline,
+            _passwordController, 'Senha', Icons.lock_outline,
             isPassword: true),
         const SizedBox(height: 24),
         SizedBox(
@@ -353,7 +381,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         color: Colors.white, strokeWidth: 2),
                   )
                 : Text(
-                    _isSignUp ? 'Sign Up' : 'Sign In',
+                    _isSignUp ? 'Criar conta' : 'Entrar',
                     style: const TextStyle(
                         fontWeight: FontWeight.bold, fontSize: 16),
                   ),
@@ -368,8 +396,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             }),
             child: Text(
               _isSignUp
-                  ? 'Already have an account? Sign In'
-                  : "Don't have an account? Sign Up",
+                  ? 'Já tem uma conta? Entrar'
+                  : 'Não tem uma conta? Cadastre-se',
               style: const TextStyle(
                   color: AppTheme.primaryOrange,
                   fontWeight: FontWeight.w600),

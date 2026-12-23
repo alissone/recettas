@@ -1077,12 +1077,12 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                   size: 48, color: AppTheme.primaryOrange),
             ),
             const SizedBox(height: 24),
-            Text('Sign in to manage purchases',
+            Text('Entre para gerenciar seus gastos',
                 style: AppTheme.headingMedium,
                 textAlign: TextAlign.center),
             const SizedBox(height: 8),
             Text(
-              'Go to the Profile tab to sign in or create an account',
+              'Vá para a aba Perfil para fazer login ou criar uma conta',
               style: AppTheme.bodyText
                   .copyWith(color: AppTheme.mediumBrown),
               textAlign: TextAlign.center,

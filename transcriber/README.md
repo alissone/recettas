@@ -115,6 +115,8 @@ and open it again.
 | `CLAUDE_MODEL` | `claude-opus-5-5` | model used for the Claude tasks |
 | `FULL_REVIEW_MODEL` | (app's pick if Qwen4 or Claude, else `qwen4-35b-a3b`) | model for "Análise completa" in the chat (`full_review.py`) |
 | `FULL_REVIEW_EFFORT` | `low` | how hard it thinks: `low`/`medium`/`high` |
+| `FULL_REVIEW_MAX_TOKENS` | `32000` | limit for thinking + answer (~41 min worst case on the local Qwen4; the request times out at 60) |
+| `FULL_REVIEW_THINK_TOKENS` | `12000` | how much of that the local model may spend thinking |
 | `FULL_REVIEW_CTX` | `131072` | context when the worker starts the model itself; the llmq queue uses `ctx` in `llmq.json` |
 | `POLL_SECONDS` | `60` | fallback poll interval |
 | `AGENT_ENABLED` | `1` | `0` turns the local assistant off |

@@ -12,6 +12,7 @@ import '../services/cloud_file_repository.dart';
 import '../utils/dates.dart';
 import '../utils/file_types.dart';
 import '../widgets/app_banner.dart';
+import '../widgets/preparing_photos.dart';
 
 /// "Arquivos": a mini drive for moving small files between devices.
 /// Upload here, download on another device later. Files are grouped by
@@ -128,7 +129,12 @@ class _FilesScreenState extends State<FilesScreen> {
     try {
       // No resizing: this is a drive, so photos go up at full size.
       // Skipping the full metadata avoids iOS's library permission prompt.
-      photos = await ImagePicker().pickMultiImage(requestFullMetadata: false);
+      final picked = await whilePreparingPhotos(
+        context,
+        () => ImagePicker().pickMultiImage(requestFullMetadata: false),
+      );
+      if (picked == null) return;
+      photos = picked;
     } catch (e) {
       if (mounted) _toast('Não foi possível abrir a galeria: $e');
       return;

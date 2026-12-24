@@ -29,7 +29,11 @@ DEFAULT_MODEL = "qwen4-35b-a3b"
 CTX = int(os.environ.get("FULL_REVIEW_CTX") or 131072)
 EFFORT = os.environ.get("FULL_REVIEW_EFFORT") or "low"
 TIMEOUT = 3600            # seconds; a long prompt takes minutes locally
-MAX_TOKENS = 16000        # thinking included; ~13 min at Qwen4's ~20 tok/s
+# Thinking + answer. At Qwen4's ~13 tok/s, 32000 is ~41 min: keep it under TIMEOUT.
+MAX_TOKENS = int(os.environ.get("FULL_REVIEW_MAX_TOKENS") or 32000)
+# Thinking alone (local models): without a cap it can eat nearly all of MAX_TOKENS.
+THINK_TOKENS = int(os.environ.get("FULL_REVIEW_THINK_TOKENS") or 12000)
+CLAUDE_MAX_TOKENS = 21000  # the SDK refuses more than ~21300 without streaming
 PAGE = 1000               # Supabase returns at most this many rows per request
 MEETING_DAYS_BACK = 3     # no meeting yesterday (weekend): look back this far
 
@@ -164,9 +168,14 @@ async def review_data(sb, user_id: str) -> tuple[str, str]:
 
 def write(llm, data: str, covered: str) -> str:
     """The analysis (blocking), with a last line saying what it read."""
+    if llm.name == "claude":
+        limits = {"max_tokens": min(MAX_TOKENS, CLAUDE_MAX_TOKENS)}
+    else:  # thinking_budget_tokens: llama-server's per-request thinking cap
+        limits = {"max_tokens": MAX_TOKENS,
+                  "thinking_budget_tokens": min(THINK_TOKENS, MAX_TOKENS // 2)}
     reply = llm.complete([{"role": "system", "content": PROMPT},
                           {"role": "user", "content": data}],
-                         think=EFFORT, max_tokens=MAX_TOKENS)
+                         think=EFFORT, **limits)
     text = (reply.content or "").strip()
     if not text:
         raise RuntimeError("o modelo respondeu vazio")

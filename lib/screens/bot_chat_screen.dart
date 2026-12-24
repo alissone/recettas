@@ -12,6 +12,7 @@ import '../utils/dates.dart';
 import '../widgets/bot_voice.dart';
 import '../widgets/bot_rich_text.dart';
 import '../widgets/forward_sheet.dart';
+import '../widgets/preparing_photos.dart';
 import 'chat_list_screen.dart' show formatChatTime;
 import '../widgets/app_banner.dart';
 
@@ -344,12 +345,17 @@ class _BotChatScreenState extends State<BotChatScreen> {
     final List<XFile> files;
     try {
       if (kind == 'gallery') {
-        files = await picker.pickMultiImage(
-          maxWidth: 1600,
-          maxHeight: 1600,
-          imageQuality: 85,
-          limit: 4,
+        final picked = await whilePreparingPhotos(
+          context,
+          () => picker.pickMultiImage(
+            maxWidth: 1600,
+            maxHeight: 1600,
+            imageQuality: 85,
+            limit: 4,
+          ),
         );
+        if (picked == null) return false;
+        files = picked;
       } else {
         final file = await picker.pickImage(
           source: ImageSource.camera,
@@ -364,8 +370,21 @@ class _BotChatScreenState extends State<BotChatScreen> {
       return false;
     }
     if (files.isEmpty || !mounted) return false;
-    final photos = [for (final f in files.take(4)) await f.readAsBytes()];
+    final photos = <Uint8List>[];
+    Object? readError;
+    // One unreadable photo doesn't stop the rest, and is reported.
+    for (final f in files.take(4)) {
+      try {
+        photos.add(await f.readAsBytes());
+      } catch (e) {
+        readError = e;
+      }
+    }
     if (!mounted) return false;
+    if (readError != null) {
+      _snack('Não foi possível ler todas as fotos: $readError');
+    }
+    if (photos.isEmpty) return false;
     final caption = await showDialog<String>(
       context: context,
       builder: (context) => _PhotoSendDialog(

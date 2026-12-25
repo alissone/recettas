@@ -38,7 +38,7 @@ class LocalDb {
       kIsWeb
           ? inMemoryDatabasePath
           : p.join(await getDatabasesPath(), 'recettas_cache.db'),
-      version: 8,
+      version: 9,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE todos (
@@ -78,6 +78,7 @@ class LocalDb {
         await db.execute(_createVoiceUploadsSql);
         await db.execute(_createContactsSql);
         await _createListTables(db);
+        await db.execute(_createHomeItemsSql);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -107,6 +108,13 @@ class LocalDb {
         }
         if (oldVersion < 8) {
           await _createListTables(db);
+        }
+        if (oldVersion < 9) {
+          await db.execute(_createHomeItemsSql);
+          // Older than 5 just got the table, with the column, above.
+          if (oldVersion >= 5) {
+            await db.execute('ALTER TABLE voice_uploads ADD COLUMN target TEXT');
+          }
         }
       },
     );
@@ -204,7 +212,20 @@ class LocalDb {
       file_path TEXT NOT NULL,
       duration_seconds INTEGER NOT NULL,
       recorded_at TEXT NOT NULL,
-      language TEXT NOT NULL DEFAULT 'pt'
+      language TEXT NOT NULL DEFAULT 'pt',
+      target TEXT
+    )
+  ''';
+
+  /// "Casa" (HomeItemsRepository): each row is the item as JSON; dirty = 1
+  /// still has to be sent.
+  static const _createHomeItemsSql = '''
+    CREATE TABLE home_items (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      data TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      dirty INTEGER NOT NULL DEFAULT 0
     )
   ''';
 

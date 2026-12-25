@@ -20,7 +20,9 @@ WhisperX. Right after transcribing, the local assistant (agent.py, a small
 LLM from C:\\dev\\locallama) may act on the note by itself: Gastos, Compras,
 Afazeres, events, Sono. agent_status: 'requested' runs it, 'apply' carries
 out what the app confirmed or asked to undo. If the local model is down the
-note just keeps its transcript (agent_status = 'error').
+note just keeps its transcript (agent_status = 'error'). Notes recorded on
+the Casa list (target = 'home', migration 065) go to home_agent.py instead:
+what was said becomes home_items, minus what is already there.
 
 Model: every LLM task here (chat, the voice-note assistant, the note
 buttons, recruiter replies) uses the model picked in the app's assistant
@@ -68,6 +70,12 @@ except Exception as _e:  # noqa: BLE001 - the worker still transcribes without i
     print(f"Assistente local indisponível: {_e}", flush=True)
     agent = None
     AGENT_ENABLED = False
+
+try:
+    import home_agent  # recordings made on the Casa list (migration 065)
+except Exception as _e:  # noqa: BLE001 - those notes report the error instead
+    print(f"Lista da casa indisponível: {_e}", flush=True)
+    home_agent = None
 
 try:
     import bot_chat
@@ -566,12 +574,18 @@ async def run_agent(sb: AsyncClient, note: dict, llm, model: str | None = None) 
                 raise RuntimeError(f"Modelo do assistente não subiu: {model}")
             log(f"Assistente lendo {note_id} ({model})...")
             try:
-                result = await asyncio.to_thread(
-                    agent.plan, llm, note.get("transcript") or "", recorded,
-                    note.get("language") or WHISPER_LANGUAGE, [c["name"] for c in cats.data])
+                if note.get("target") == "home":
+                    # Recorded on the Casa list: only home items, never todos.
+                    if home_agent is None:
+                        raise RuntimeError("Lista da casa indisponível no PC")
+                    actions = await home_agent.run(sb, note, llm)
+                else:
+                    result = await asyncio.to_thread(
+                        agent.plan, llm, note.get("transcript") or "", recorded,
+                        note.get("language") or WHISPER_LANGUAGE, [c["name"] for c in cats.data])
+                    actions = result.actions
             except LocalLLMError as e:
                 raise RuntimeError(f"Modelo ({model}) não respondeu: {e}") from e
-            actions = result.actions
         for a in actions:
             if a.get("status") == "confirmed":
                 try:
@@ -1951,8 +1965,8 @@ async def process_pending(sb: AsyncClient, client: anthropic.Anthropic) -> None:
 
     if AGENT_ENABLED:
         pending = await (
-            sb.table(TABLE)
-            .select("id, user_id, transcript, recorded_at, language, agent_status, agent_actions")
+            # "*": target only exists after migration 065.
+            sb.table(TABLE).select("*")
             .in_("agent_status", ["requested", "apply"]).order("updated_at").execute()
         )
         if pending.data:

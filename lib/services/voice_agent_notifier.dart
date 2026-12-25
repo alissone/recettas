@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/voice_note.dart';
 import '../widgets/agent_confirm_dialog.dart';
+import 'home_items_repository.dart';
 import 'lists_repository.dart';
 import 'share_intake.dart';
 import 'todo_repository.dart';
@@ -113,6 +114,9 @@ class VoiceAgentNotifier {
     if (done.any(
         (a) => a.tool == 'add_shopping_items' || a.tool == 'add_expenses')) {
       unawaited(ListsRepository.instance.sync());
+    }
+    if (done.any((a) => a.tool == 'add_home_items')) {
+      unawaited(HomeItemsRepository.instance.sync());
     }
     if (done.isNotEmpty || failed.isNotEmpty) _snack(note, done, failed);
     if (pending.isNotEmpty) await _confirm(note, pending);

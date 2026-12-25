@@ -18,9 +18,16 @@ import '../services/voice_note_repository.dart';
 /// Can't be swiped or backed out of - losing a long recording to a stray
 /// gesture would be worse than one extra tap on "Descartar".
 class VoiceRecorderSheet extends StatefulWidget {
-  const VoiceRecorderSheet({super.key});
+  /// Where the note goes: null for the regular assistant, 'home' for the
+  /// Casa list (voice_notes.target).
+  final String? target;
+  final String title;
 
-  static Future<bool?> show(BuildContext context) {
+  const VoiceRecorderSheet(
+      {super.key, this.target, this.title = 'Nota de voz'});
+
+  static Future<bool?> show(BuildContext context,
+      {String? target, String title = 'Nota de voz'}) {
     return showModalBottomSheet<bool>(
       context: context,
       isDismissible: false,
@@ -30,7 +37,7 @@ class VoiceRecorderSheet extends StatefulWidget {
         borderRadius:
             BorderRadius.vertical(top: Radius.circular(AppTheme.radiusLarge)),
       ),
-      builder: (_) => const VoiceRecorderSheet(),
+      builder: (_) => VoiceRecorderSheet(target: target, title: title),
     );
   }
 
@@ -140,6 +147,7 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet> {
         filePath: path,
         durationSeconds: _stopwatch.elapsed.inSeconds,
         language: _language,
+        target: widget.target,
       );
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
@@ -182,7 +190,7 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Nota de voz', style: AppTheme.sectionTitle),
+              Text(widget.title, style: AppTheme.sectionTitle),
               const SizedBox(height: 20),
               if (_error != null)
                 Padding(

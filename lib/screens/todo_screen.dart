@@ -32,6 +32,7 @@ import '../widgets/voice_recorder_sheet.dart';
 import 'clipboard_screen.dart';
 import 'edit_categories_screen.dart';
 import 'gym_screen.dart';
+import 'home_items_screen.dart';
 import 'home_shell.dart';
 import 'quiz_list_screen.dart';
 import 'til_screen.dart';
@@ -124,6 +125,8 @@ class _TodoScreenState extends State<TodoScreen> {
   List<String> _groupOrder = [];
   final Set<String> _collapsedGroups = {};
   bool _searchVisible = false;
+  // The header switch: regular todos or the Casa list.
+  bool _showHome = false;
   final _searchController = TextEditingController();
   final _searchFocusNode = FocusNode();
   String _surpriseDescription = _surpriseDescriptions[
@@ -214,6 +217,7 @@ class _TodoScreenState extends State<TodoScreen> {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     if (event.logicalKey == LogicalKeyboardKey.space &&
         _isAuthenticated &&
+        !_showHome &&
         !_isAdding &&
         _categorizingTodo == null) {
       _startAdding();
@@ -717,6 +721,12 @@ class _TodoScreenState extends State<TodoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_showHome && _isAuthenticated) {
+      return HomeItemsScreen(
+        onShowTodos: () => setState(() => _showHome = false),
+        onOpenVoiceNotes: _openVoiceNotes,
+      );
+    }
     return Scaffold(
       backgroundColor: AppTheme.creamBackground,
       body: Focus(
@@ -797,6 +807,15 @@ class _TodoScreenState extends State<TodoScreen> {
             ),
           ),
           if (_isAuthenticated) ...[
+            IconButton(
+              tooltip: 'Coisas da casa',
+              icon: Icon(Icons.home_outlined, color: AppTheme.darkBrown),
+              onPressed: () => setState(() {
+                _isAdding = false;
+                _categorizingTodo = null;
+                _showHome = true;
+              }),
+            ),
             IconButton(
               tooltip: 'Buscar',
               icon: Icon(

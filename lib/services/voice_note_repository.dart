@@ -77,7 +77,8 @@ class VoiceNoteRepository {
       {required String id,
       required String filePath,
       required int durationSeconds,
-      VoiceLanguage language = VoiceLanguage.pt}) async {
+      VoiceLanguage language = VoiceLanguage.pt,
+      String? target}) async {
     final uid = _userId;
     if (uid == null) return;
     final db = await LocalDb.instance;
@@ -88,6 +89,7 @@ class VoiceNoteRepository {
       'duration_seconds': durationSeconds,
       'recorded_at': DateTime.now().toUtc().toIso8601String(),
       'language': language.name,
+      'target': target,
     });
     await _refreshPendingCount();
     uploadPending();
@@ -174,7 +176,12 @@ class VoiceNoteRepository {
     try {
       await _client
           .from(_table)
-          .upsert({...row, 'language': upload.language.name});
+          .upsert({
+        ...row,
+        'language': upload.language.name,
+        // Only sent when set, so regular notes don't need migration 065.
+        'target': ?upload.target,
+      });
     } on PostgrestException catch (e) {
       // Server without migration 046 (no language column): send it the
       // old way rather than leaving the note stuck on the phone.

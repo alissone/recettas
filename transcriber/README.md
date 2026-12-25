@@ -76,6 +76,15 @@ phone ──upload .m4a──▶ Supabase Storage (voice-notes)  ◀──downlo
    "comprei pão por 8 reais e preciso comprar leite"` (`--lang en`,
    `--at 2026-11-17T08:00`).
 
+**Casa list.** Recordings made on the Casa screen (Afazeres → house
+button) have `voice_notes.target = 'home'` (migration 065) and go to
+`home_agent.py` instead of `agent.py`: everything said becomes
+`home_items` with kind (fazer/achar/guardar), rooms and category. The model
+gets the open items and skips what is already there. Rules are in
+`home_prompt.md`; the result is one `add_home_items` action, so the notice
+and **Desfazer** work the same. Dry run: `.venv\Scripts\python.exe
+home_agent.py "na cozinha tem que trocar a torneira" --lista "Pintar a sala"`.
+
 The recorder has a PT/EN switch; it's saved in `voice_notes.language`
 (migration 046) and passed to WhisperX and to the assistant.
 

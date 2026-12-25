@@ -265,12 +265,16 @@ class PendingVoiceUpload {
   final DateTime recordedAt;
   final VoiceLanguage language;
 
+  /// voice_notes.target: 'home' when recorded on the Casa list.
+  final String? target;
+
   PendingVoiceUpload({
     required this.id,
     required this.filePath,
     required this.durationSeconds,
     required this.recordedAt,
     this.language = VoiceLanguage.pt,
+    this.target,
   });
 
   factory PendingVoiceUpload.fromDb(Map<String, dynamic> row) {
@@ -280,6 +284,7 @@ class PendingVoiceUpload {
       durationSeconds: row['duration_seconds'] as int,
       recordedAt: DateTime.parse(row['recorded_at'] as String),
       language: VoiceLanguage.fromKey(row['language']),
+      target: row['target'] as String?,
     );
   }
 }

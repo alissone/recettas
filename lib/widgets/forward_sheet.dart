@@ -42,6 +42,12 @@ Future<void> showMessageActions(
             ),
           if (hasText)
             ListTile(
+              leading: const Icon(Icons.text_fields_rounded),
+              title: const Text('Selecionar texto'),
+              onTap: () => Navigator.pop(context, 'select'),
+            ),
+          if (hasText)
+            ListTile(
               leading: const Icon(Icons.sticky_note_2_outlined),
               title: const Text('Salvar em nota'),
               onTap: () => Navigator.pop(context, 'note'),
@@ -73,6 +79,10 @@ Future<void> showMessageActions(
   if (action == 'copy') {
     await Clipboard.setData(ClipboardData(text: text));
     if (context.mounted) _snack(context, 'Copiado');
+    return;
+  }
+  if (action == 'select') {
+    await showSelectableText(context, text);
     return;
   }
   if (action == 'note') {
@@ -111,6 +121,45 @@ Future<void> showMessageActions(
     text: text,
     fileMessage: fileMessage,
     excludeRoomId: excludeRoomId,
+  );
+}
+
+/// Full-screen view of a message where any part of the text can be selected
+/// (the bubbles themselves use long-press for the actions menu).
+Future<void> showSelectableText(BuildContext context, String text) {
+  return Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (context) => Scaffold(
+        backgroundColor: AppTheme.creamBackground,
+        appBar: AppBar(
+          title: const Text('Selecionar texto'),
+          actions: [
+            IconButton(
+              tooltip: 'Copiar tudo',
+              icon: const Icon(Icons.copy_rounded),
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: text));
+                if (context.mounted) _snack(context, 'Copiado');
+              },
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: SelectableText(
+              text,
+              style: TextStyle(
+                fontSize: 16,
+                height: 1.4,
+                color: AppTheme.darkBrown,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
   );
 }
 

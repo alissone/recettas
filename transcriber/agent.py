@@ -411,6 +411,11 @@ LAUNCH: dict[str, dict] = {
     "qwen4-35b-a3b-q8": {"load_seconds": QWEN4_LOAD_SECONDS},
     "qwen4-35b-a3b-umtp": {"load_seconds": QWEN4_LOAD_SECONDS},
     "qwen4-35b-a3b-q8-umtp": {"load_seconds": QWEN4_LOAD_SECONDS},
+    # Same new-llama.cpp download on first start; NemoChonk maps ~55-60 GB.
+    "muse-glimmer": {"load_seconds": QWEN4_LOAD_SECONDS},
+    "muse-glimmer-unc": {"load_seconds": QWEN4_LOAD_SECONDS},
+    "nemochonk-nano": {"load_seconds": QWEN4_LOAD_SECONDS},
+    "nemochonk-nano-unc": {"load_seconds": QWEN4_LOAD_SECONDS},
     "qwen3.8-flash-next": {"script": "start-qwen3.8-flash-next-strata.ps1",
                            "strata": True, "load_seconds": STRATA_LOAD_SECONDS},
 }

@@ -122,6 +122,10 @@ and open it again.
 | `WHISPER_MODEL` | `large-v2` | any WhisperX model name |
 | `WHISPER_LANGUAGE` | `pt` | passed to `--language` |
 | `CLAUDE_MODEL` | `claude-opus-5-5` | model used for the Claude tasks |
+| `BOT_THINK_MUSE` | `xhigh` | chat thinking for Muse Glimmer (it under-thinks; `low`/`medium`/`high`/`xhigh`) |
+| `BOT_THINK_NEMO` | `low` | chat thinking for NemoChonk Nano (`low`/`high`/`max`) |
+| `BOT_THINK_CTX` | `49152` | context for models that always think (Muse, NemoChonk) when the worker starts them |
+| `MUSE_DOUBLE_CHECK` | `1` | `0` drops the "check your reasoning before answering" line from Muse's system prompt |
 | `FULL_REVIEW_MODEL` | (app's pick if Qwen4 or Claude, else `qwen4-35b-a3b`) | model for "Análise completa" in the chat (`full_review.py`) |
 | `FULL_REVIEW_EFFORT` | `low` | how hard it thinks: `low`/`medium`/`high` |
 | `FULL_REVIEW_MAX_TOKENS` | `32000` | limit for thinking + answer (~41 min worst case on the local Qwen4; the request times out at 60) |

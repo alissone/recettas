@@ -317,6 +317,26 @@ class BotModel {
       'Igual ao Q8, com a cabeça MTP original do modelo sem censura',
     ),
     BotModel(
+      'muse-glimmer',
+      'Muse Glimmer 1.5 30B',
+      'Denso, da Meta · escreve melhor, pensa no máximo; vê fotos',
+    ),
+    BotModel(
+      'muse-glimmer-unc',
+      'Muse Glimmer 1.5 30B (sem censura)',
+      'Igual ao Muse, sem recusas',
+    ),
+    BotModel(
+      'nemochonk-nano',
+      'NemoChonk Nano 95B-A7B',
+      'MoE da Mistral · o mais esperto local, mais lento; usa ~60 GB de RAM',
+    ),
+    BotModel(
+      'nemochonk-nano-unc',
+      'NemoChonk Nano 95B-A7B (sem censura)',
+      'Igual ao NemoChonk, sem recusas',
+    ),
+    BotModel(
       'claude',
       'Claude',
       'Na nuvem (API da Anthropic) · o mais esperto, sem usar a GPU; '

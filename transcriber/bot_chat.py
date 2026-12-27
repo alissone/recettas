@@ -29,7 +29,7 @@ from typing import Callable
 
 import agent
 import bot_tools
-from locallm import LocalLLM
+from locallm import LocalLLM, always_thinks, family
 
 # Default model, and the fallback when the chat's own choice won't start.
 BOT_MODEL = os.environ.get("BOT_MODEL") or agent.AGENT_MODEL
@@ -40,13 +40,20 @@ BOT_MODEL = os.environ.get("BOT_MODEL") or agent.AGENT_MODEL
 CLAUDE = "claude"
 BOT_MODELS = ["qwen3.5-9b", "gemma4-12b", "qwen3.6-35b-a3b", "qwen3.8-27b",
               "qwen3.8-flash-next", "qwen4-35b-a3b", "qwen4-35b-a3b-q8",
-              "qwen4-35b-a3b-umtp", "qwen4-35b-a3b-q8-umtp", CLAUDE]
+              "qwen4-35b-a3b-umtp", "qwen4-35b-a3b-q8-umtp",
+              "muse-glimmer", "muse-glimmer-unc", "nemochonk-nano", "nemochonk-nano-unc",
+              CLAUDE]
 # When a model won't start (e.g. Q8 doesn't fit in RAM and llama-server
 # crashes), try a lighter build of it first; BOT_MODEL is the last resort.
 FALLBACK = {
     "qwen4-35b-a3b-q8": "qwen4-35b-a3b",
     "qwen4-35b-a3b-q8-umtp": "qwen4-35b-a3b-umtp",
     "qwen4-35b-a3b-umtp": "qwen4-35b-a3b",
+    # Their files may not be on the PC yet: the Qwen4 Q4 is always there.
+    "muse-glimmer": "qwen4-35b-a3b",
+    "muse-glimmer-unc": "qwen4-35b-a3b",
+    "nemochonk-nano": "qwen4-35b-a3b",
+    "nemochonk-nano-unc": "qwen4-35b-a3b",
 }
 # A model that failed to start is skipped for this long (straight to its
 # fallback), so each message doesn't wait for another crash or timeout.
@@ -62,6 +69,21 @@ MAX_PHOTOS = 4
 PHOTO_CHARS = 6000
 # "", "low", "medium", "high": thinking answers better but takes longer.
 BOT_THINK = os.environ.get("BOT_THINK") or ""
+# Models that always think get their own level when BOT_THINK is empty: Muse Glimmer
+# under-thinks (xhigh), NemoChonk over-thinks (low scored best).
+FAMILY_THINK = {
+    "muse-glimmer": os.environ.get("BOT_THINK_MUSE") or "xhigh",
+    "nemochonk-nano": os.environ.get("BOT_THINK_NEMO") or "low",
+}
+# Their thinking shares the context with the answer (locallm adds up to 16k tokens of room).
+THINK_CTX = int(os.environ.get("BOT_THINK_CTX") or 49152)
+# Muse Glimmer cuts corners: a system-prompt line asking it to check its work. "0" turns it off.
+MUSE_DOUBLE_CHECK = (os.environ.get("MUSE_DOUBLE_CHECK") or "1") != "0"
+DOUBLE_CHECK = """
+
+Antes de responder, revise o seu raciocínio: confira fatos, números, datas e nomes \
+com o que as ferramentas trouxeram e com a mensagem do usuário. Se não tiver certeza \
+de algo, diga isso em vez de chutar."""
 BOT_IDLE_SECONDS = int(os.environ.get("BOT_IDLE_SECONDS") or 300)
 BOT_MAX_TOKENS = int(os.environ.get("BOT_MAX_TOKENS") or 2048)
 # Rough budget for the history, in characters (~3.5 chars per token),
@@ -69,8 +91,13 @@ BOT_MAX_TOKENS = int(os.environ.get("BOT_MAX_TOKENS") or 2048)
 HISTORY_CHARS = int((BOT_CTX - BOT_MAX_TOKENS - 1024) * 3.5)
 
 def has_vision(name: str | None) -> bool:
-    """Claude and the Qwen4 servers (started with their mmproj) see images."""
-    return name == CLAUDE or (name or "").startswith("qwen4")
+    """Claude, the Qwen4 and Muse Glimmer servers (started with their mmproj) see images."""
+    return name == CLAUDE or (name or "").startswith(("qwen4", "muse-glimmer"))
+
+
+def think_for(name: str | None) -> str | bool:
+    """Thinking level for a chat answer from this model."""
+    return BOT_THINK or FAMILY_THINK.get(family(name or "")) or False
 
 
 def photo_paths(history: list[dict]) -> list[str]:
@@ -242,7 +269,8 @@ def _size(content: str | list[dict]) -> int:
                for p in content)
 
 
-def build_messages(history: list[dict], now: datetime, spoken: bool = False) -> list[dict]:
+def build_messages(history: list[dict], now: datetime, spoken: bool = False,
+                   model: str | None = None) -> list[dict]:
     """history: the chat's messages, oldest first, ending with the one to
     answer. Older turns are dropped (and their attached data first) to fit
     the context."""
@@ -279,6 +307,8 @@ def build_messages(history: list[dict], now: datetime, spoken: bool = False) -> 
     while kept and kept[0]["role"] != "user":
         kept.pop(0)
     system = system_prompt(now) + (VOICE_NOTE if spoken else "")
+    if MUSE_DOUBLE_CHECK and family(model or "") == "muse-glimmer":
+        system += DOUBLE_CHECK
     return [{"role": "system", "content": system}, *kept]
 
 
@@ -291,7 +321,8 @@ def answer(llm: LocalLLM, history: list[dict], now: datetime | None = None,
     """Answer the last message, letting the model call bot_tools first.
     llm: a LocalLLM or a claude_llm.ClaudeLLM. ctx is supplied by the worker
     (todos from Supabase, actions); without it only meetings work."""
-    messages = build_messages(history, now or datetime.now().astimezone(), spoken)
+    model = getattr(llm, "name", None)
+    messages = build_messages(history, now or datetime.now().astimezone(), spoken, model)
     ctx = ctx or bot_tools.ToolContext()
     tools = ctx.tools()
     available = {t["function"]["name"] for t in tools}
@@ -303,7 +334,7 @@ def answer(llm: LocalLLM, history: list[dict], now: datetime | None = None,
             messages,
             # Last round: no tools, so it has to answer with what it has.
             tools=None if last else tools,
-            think=BOT_THINK or False,
+            think=think_for(model),
             max_tokens=BOT_MAX_TOKENS,
         )
         if not reply.tool_calls and not used_tool and not nudged and not last:
@@ -382,7 +413,8 @@ def pick_model(name: str | None) -> str:
 def server(name: str | None = None) -> agent.ModelServer:
     """A local model's server (CLAUDE gets the default local one)."""
     name = pick_model(name)
-    return agent.ModelServer(BOT_MODEL if name == CLAUDE else name, ctx=BOT_CTX, timeout=600)
+    name = BOT_MODEL if name == CLAUDE else name
+    return agent.ModelServer(name, ctx=THINK_CTX if always_thinks(name) else BOT_CTX, timeout=600)
 
 
 def main() -> None:

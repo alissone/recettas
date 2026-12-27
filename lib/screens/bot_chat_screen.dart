@@ -1717,10 +1717,11 @@ class _BotBubble extends StatelessWidget {
     final textColor = mine ? Colors.white : AppTheme.darkBrown;
     final style = TextStyle(fontSize: 15, height: 1.35, color: textColor);
 
-    final canCopy = !mine && message.content.trim().isNotEmpty;
+    final canCopy =
+        message.content.trim().isNotEmpty && !message.isTranscribing;
     final bubble = Container(
       margin: const EdgeInsets.only(bottom: 4),
-      // Replies keep room on the right for the copy button.
+      // Keep room on the right for the copy button.
       padding: EdgeInsets.fromLTRB(14, 10, canCopy ? 34 : 14, 8),
       constraints: BoxConstraints(
         maxWidth: MediaQuery.of(context).size.width * (mine ? 0.75 : 0.85),
@@ -1864,7 +1865,12 @@ class _BotBubble extends StatelessWidget {
                       Positioned(
                         top: 4,
                         right: 4,
-                        child: _CopyReplyButton(text: message.content),
+                        child: _CopyReplyButton(
+                          text: message.content,
+                          color: mine
+                              ? Colors.white.withValues(alpha: 0.85)
+                              : AppTheme.mediumBrown,
+                        ),
                       ),
                     ],
                   )
@@ -1922,11 +1928,12 @@ class _BotBubble extends StatelessWidget {
   }
 }
 
-/// Copy icon in the top-right corner of an assistant reply.
+/// Copy icon in the top-right corner of a message bubble.
 class _CopyReplyButton extends StatefulWidget {
   final String text;
+  final Color color;
 
-  const _CopyReplyButton({required this.text});
+  const _CopyReplyButton({required this.text, required this.color});
 
   @override
   State<_CopyReplyButton> createState() => _CopyReplyButtonState();
@@ -1955,7 +1962,7 @@ class _CopyReplyButtonState extends State<_CopyReplyButton> {
           child: Icon(
             _copied ? Icons.check_rounded : Icons.copy_rounded,
             size: 16,
-            color: _copied ? Colors.green.shade600 : AppTheme.mediumBrown,
+            color: _copied ? Colors.green.shade600 : widget.color,
           ),
         ),
       ),

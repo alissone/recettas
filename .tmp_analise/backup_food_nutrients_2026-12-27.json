@@ -1,0 +1,3082 @@
+[
+{
+"id": "004702d6-bd4c-4766-8751-7af5d0aba05f",
+"food_id": "c235493b-4718-5cb9-8d7d-2e2145bb12fc",
+"nutrient_id": "saturatedFat",
+"amount": 5.9,
+"created_at": "2026-08-21T01:43:48.840191+00:00"
+},
+{
+"id": "007c61c3-2b88-4028-a19f-58b6dc01db4d",
+"food_id": "6a8f2144-a7d3-5657-a738-c605b42b662f",
+"nutrient_id": "transFat",
+"amount": 0.0,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "00812acd-1495-413c-b795-8c53be29569f",
+"food_id": "c235493b-4718-5cb9-8d7d-2e2145bb12fc",
+"nutrient_id": "sugar",
+"amount": 0.0,
+"created_at": "2026-08-21T01:43:48.840191+00:00"
+},
+{
+"id": "019c12f4-dfe3-4a54-b7e3-61ad27022cb7",
+"food_id": "4a5c3d26-691e-5566-ab60-69b57084ec40",
+"nutrient_id": "fiber",
+"amount": 0.5,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "01a81c6b-5671-4751-a5b1-ecaf21de7a4f",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "gammaTocopherol",
+"amount": 0.54,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "01cd5a20-146a-4ada-ac77-a3b1ee7e0b31",
+"food_id": "812e6583-0a08-508c-aff7-9540d501c1d6",
+"nutrient_id": "protein",
+"amount": 6.5,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "02cb52d2-d962-4a2c-bf6c-72cf56e70ae3",
+"food_id": "b339adcc-404c-580d-8473-84e45f5fd948",
+"nutrient_id": "fiber",
+"amount": 2.1,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "032743d9-c7da-4200-a5e3-4c113866024f",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "palmiticAcid",
+"amount": 2.954,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "0374730c-e32e-4381-93fc-addaf22974ec",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "phenylalanine",
+"amount": 1.311,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "0402f241-aff5-4237-b124-5763ba393d54",
+"food_id": "a76a7902-df0f-5d5f-9250-6330643e53bd",
+"nutrient_id": "carbohydrates",
+"amount": 64.0,
+"created_at": "2026-08-22T12:56:22.677059+00:00"
+},
+{
+"id": "043cc7c9-a245-49a4-94d8-ad26495ad95c",
+"food_id": "ed19bd6c-c3ec-53cb-a8d4-0c16af17101b",
+"nutrient_id": "sugar",
+"amount": 2.1,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "047c0439-cf11-423b-8c2b-2581ceb09451",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "zinc",
+"amount": 3.11,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "065409dd-446d-4c6b-864d-916112d639c4",
+"food_id": "e2c0a278-011b-5ca1-bd41-74bcb58e261d",
+"nutrient_id": "saturatedFat",
+"amount": 1.2,
+"created_at": "2026-08-16T14:13:39.18431+00:00"
+},
+{
+"id": "06633418-5ba5-4ded-a56a-056b700b8ad7",
+"food_id": "30f9c41c-fa8c-5ace-92b0-40b98f00ce13",
+"nutrient_id": "sodium",
+"amount": 80.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "06b505f7-158b-42a1-8224-71c2619abc6d",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "caprylicAcid",
+"amount": 0.004,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "0720b59e-bef2-4831-82f8-3f33f24d7754",
+"food_id": "aba23a32-27ed-5a4c-88ec-257ff9d35fcd",
+"nutrient_id": "fiber",
+"amount": 6.0,
+"created_at": "2026-08-13T22:08:33.375904+00:00"
+},
+{
+"id": "072ef37f-a912-4dae-8766-91180a291dad",
+"food_id": "f84086b7-c47c-53cc-a602-afb01ab86318",
+"nutrient_id": "sugar",
+"amount": 60.0,
+"created_at": "2026-08-17T19:05:28.500509+00:00"
+},
+{
+"id": "0882bb5b-5137-484e-a202-3aaf9bc83a35",
+"food_id": "a76a7902-df0f-5d5f-9250-6330643e53bd",
+"nutrient_id": "fat",
+"amount": 17.0,
+"created_at": "2026-08-22T12:56:22.677059+00:00"
+},
+{
+"id": "08afeb85-f010-4285-87f9-5c1989d713df",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "heptadecanoicAcid",
+"amount": 0.023,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "08ea2d7f-9bd2-4a2d-8448-3520a7341109",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "copper",
+"amount": 0.031,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "094eb3d2-5f3e-4457-8479-c6dfa503d7ab",
+"food_id": "15d9a0f2-aaea-50dd-bd5e-e9d20271a33f",
+"nutrient_id": "carbohydrates",
+"amount": 51.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "0b44b828-dd2c-4701-8745-e6c5f352fc8f",
+"food_id": "38a41000-8c47-548b-ac57-220bfc1c7bf4",
+"nutrient_id": "calories",
+"amount": 558.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "0c5bf9cc-10f1-4d63-a36d-ab253f5bc6e6",
+"food_id": "d0bc31cb-510f-5aeb-8be5-7922e4e9413b",
+"nutrient_id": "sodium",
+"amount": 49.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "0c77d5ee-eb70-466c-b3f7-56e93d71399d",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "tryptophan",
+"amount": 0.181,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "0d0e41f0-66e8-497f-a39c-17b411b7aaf7",
+"food_id": "4a5c3d26-691e-5566-ab60-69b57084ec40",
+"nutrient_id": "saturatedFat",
+"amount": 0.5,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "0d4bff5c-7df5-4de8-96d2-e637c6cb3df6",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "iron",
+"amount": 1.89,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "0e8e0a8e-66ea-490c-bb84-34a18e66c89e",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "saturatedFat",
+"amount": 4.323,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "0eca3334-ef16-46df-a3d5-66c3c68e1773",
+"food_id": "86a446af-6155-557f-87f5-9546da40a11a",
+"nutrient_id": "fat",
+"amount": 45.0,
+"created_at": "2026-08-22T22:55:52.817821+00:00"
+},
+{
+"id": "0f30dc74-799d-468f-990c-eb4f42e4f9dc",
+"food_id": "812e6583-0a08-508c-aff7-9540d501c1d6",
+"nutrient_id": "fat",
+"amount": 19.0,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "0fc81f8b-00c9-481a-b5fe-e359b46ff185",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "alphaCarotene",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "1142fee2-0311-47e2-8788-ad0a207337ff",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "copper",
+"amount": 0.078,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "11943b8f-d429-4536-8760-f13ff396fbba",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "valine",
+"amount": 0.93,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "125fb5af-5912-4eac-9c39-51e2e4108209",
+"food_id": "912e5910-2978-50ba-a630-2f9d0ba19c23",
+"nutrient_id": "fiber",
+"amount": 3.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "127de3ee-6277-437e-90e2-6c4e40a5f85e",
+"food_id": "38a41000-8c47-548b-ac57-220bfc1c7bf4",
+"nutrient_id": "sugar",
+"amount": 2.4,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "13970779-74fc-4c26-97e3-28f72335af0d",
+"food_id": "4371eb74-4cd9-5aa4-bfb5-c0d67ae23f1f",
+"nutrient_id": "carbohydrates",
+"amount": 63.0,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "1522a1fb-8d28-4d07-aff7-7089f9a7b86f",
+"food_id": "30f9c41c-fa8c-5ace-92b0-40b98f00ce13",
+"nutrient_id": "protein",
+"amount": 3.1,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "17508856-82cb-4a7f-8c5e-be81964fa2fb",
+"food_id": "15d9a0f2-aaea-50dd-bd5e-e9d20271a33f",
+"nutrient_id": "fiber",
+"amount": 2.5,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "177fd59e-9d2d-4c42-8e9c-f33e229dfae0",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "palmiticAcid",
+"amount": 9.803,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "17cb0212-f46f-476a-8920-ad7bfc95c69a",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "cysteine",
+"amount": 0.294,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "17e8a151-3ff1-4c3d-aaae-ea4e5b963bad",
+"food_id": "90a26f8f-d008-5abf-bcc2-9022e7b73209",
+"nutrient_id": "transFat",
+"amount": 0.3,
+"created_at": "2026-08-21T16:58:06.762485+00:00"
+},
+{
+"id": "19ed5c67-81d5-46fc-b5e3-7be41ed3fecc",
+"food_id": "812e6583-0a08-508c-aff7-9540d501c1d6",
+"nutrient_id": "transFat",
+"amount": 0.3,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "1bbee26c-302a-48e7-945b-ce4a363cb94f",
+"food_id": "f84086b7-c47c-53cc-a602-afb01ab86318",
+"nutrient_id": "addedSugar",
+"amount": 43.0,
+"created_at": "2026-08-17T19:05:28.500509+00:00"
+},
+{
+"id": "1c6b1403-7827-4c09-b52e-1f1f8fa8d017",
+"food_id": "a76a7902-df0f-5d5f-9250-6330643e53bd",
+"nutrient_id": "saturatedFat",
+"amount": 3.2,
+"created_at": "2026-08-22T12:56:22.677059+00:00"
+},
+{
+"id": "1c70887b-4e0a-4de3-acc9-54ae5f8984b6",
+"food_id": "2b7fdea7-7ece-5f09-83e6-5f07d9473887",
+"nutrient_id": "saturatedFat",
+"amount": 3.7,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "1e060625-0d48-4eb0-9c16-0bc3a9218ba5",
+"food_id": "30f9c41c-fa8c-5ace-92b0-40b98f00ce13",
+"nutrient_id": "calories",
+"amount": 166.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "1ed2df2f-b6ad-4a39-a043-4035f3b79d32",
+"food_id": "a76a7902-df0f-5d5f-9250-6330643e53bd",
+"nutrient_id": "sodium",
+"amount": 159.0,
+"created_at": "2026-08-22T12:56:22.677059+00:00"
+},
+{
+"id": "1f6b99a9-024c-4fe7-86ae-5dc0253a79e8",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "dpa",
+"amount": 0.007,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "1f70855d-f778-4c24-80a3-e393545b32ae",
+"food_id": "d0bc31cb-510f-5aeb-8be5-7922e4e9413b",
+"nutrient_id": "sugar",
+"amount": 4.5,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "2111c0e5-923c-46f3-92cc-5c4befcbb86f",
+"food_id": "86a446af-6155-557f-87f5-9546da40a11a",
+"nutrient_id": "addedSugar",
+"amount": 0.0,
+"created_at": "2026-08-22T22:55:52.817821+00:00"
+},
+{
+"id": "21642182-16e1-4ae7-9765-81743cfc3eab",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "lycopene",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "22ebd10e-22d5-4d8b-a684-8b6467b98bfa",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "vitaminD3",
+"amount": 2.2,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "2447b1bb-017b-4848-8fba-791d8143cda1",
+"food_id": "a76a7902-df0f-5d5f-9250-6330643e53bd",
+"nutrient_id": "fiber",
+"amount": 3.1,
+"created_at": "2026-08-22T12:56:22.677059+00:00"
+},
+{
+"id": "25216264-d6b4-490a-b26d-d24f5def87ca",
+"food_id": "ed19bd6c-c3ec-53cb-a8d4-0c16af17101b",
+"nutrient_id": "addedSugar",
+"amount": 2.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "273d5bd7-7008-4b1d-8a93-f510e5de9ff5",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "fluoride",
+"amount": 34.9,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "281c83aa-4c0d-406c-8027-dba05c0b727a",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "luteinZeaxanthin",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "2872344b-5278-4504-a821-985caf2d8a98",
+"food_id": "15d9a0f2-aaea-50dd-bd5e-e9d20271a33f",
+"nutrient_id": "calories",
+"amount": 341.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "28810229-76b1-4b88-92e3-6f37d0fb9785",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "parinaricAcid",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "29d3961c-16dc-4fa3-ac02-7d3ad538f2a1",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "parinaricAcid",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "2a0de13a-dc50-4a02-a8a3-7424424f8b82",
+"food_id": "c235493b-4718-5cb9-8d7d-2e2145bb12fc",
+"nutrient_id": "transFat",
+"amount": 0.0,
+"created_at": "2026-08-21T01:43:48.840191+00:00"
+},
+{
+"id": "2aeb5f75-70d1-4fa1-81ab-5457d2c8c68b",
+"food_id": "1922c738-5e63-5d1f-9063-93504d011f4d",
+"nutrient_id": "sugar",
+"amount": 29.0,
+"created_at": "2026-08-23T00:27:51.118106+00:00"
+},
+{
+"id": "2b5f3679-2907-4a30-b13a-a56450fa94fb",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "lactose",
+"amount": 0.23,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "2b7141db-c7e1-4418-a670-96ff29b5f2af",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "vitaminD",
+"amount": 0.6,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "2be98c1c-246d-4464-887f-b18426201262",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "vitaminE",
+"amount": 0.29,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "2c7499ea-b16c-4941-acf0-3383af283793",
+"food_id": "c235493b-4718-5cb9-8d7d-2e2145bb12fc",
+"nutrient_id": "fat",
+"amount": 16.0,
+"created_at": "2026-08-21T01:43:48.840191+00:00"
+},
+{
+"id": "2dfafbc0-16b5-40e8-b58a-6fb8cc3ab161",
+"food_id": "e2c0a278-011b-5ca1-bd41-74bcb58e261d",
+"nutrient_id": "sugar",
+"amount": 11.0,
+"created_at": "2026-08-16T14:13:39.18431+00:00"
+},
+{
+"id": "2e247d63-a144-4346-8b76-4ccf214599ab",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "gammaTocopherol",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "2e523c78-0c72-43cc-99bb-459bd2217657",
+"food_id": "485814be-3dbc-50b4-b025-7746b716eafc",
+"nutrient_id": "calories",
+"amount": 259.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "2ec33df2-5603-4bb3-aa7f-60c8d16bd941",
+"food_id": "2b7fdea7-7ece-5f09-83e6-5f07d9473887",
+"nutrient_id": "sodium",
+"amount": 184.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "2f42eec7-ed40-48cf-80b2-2922454edaf2",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "alphaTocotrienol",
+"amount": 0.06,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "2ff59a4d-43b8-4f2b-96d8-56ed18854859",
+"food_id": "f3baae70-01e9-592b-a6e2-f84a1f59bacc",
+"nutrient_id": "addedSugar",
+"amount": 1.4,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "3112885d-88e6-4103-86e0-0b39ecd47e3c",
+"food_id": "4a5c3d26-691e-5566-ab60-69b57084ec40",
+"nutrient_id": "protein",
+"amount": 0.5,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "315122fc-6c7a-4abe-b0bf-a81d2b8cb61e",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "maltose",
+"amount": 0.15,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "31684481-cffe-4124-bceb-548bb4495a99",
+"food_id": "f84086b7-c47c-53cc-a602-afb01ab86318",
+"nutrient_id": "saturatedFat",
+"amount": 18.0,
+"created_at": "2026-08-17T19:05:28.500509+00:00"
+},
+{
+"id": "31aeca56-c369-4a97-b0d7-8e55086f5441",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "glucose",
+"amount": 0.4,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "320d3d18-ff76-442e-b85a-95b6128e8ec2",
+"food_id": "d0bc31cb-510f-5aeb-8be5-7922e4e9413b",
+"nutrient_id": "fiber",
+"amount": 0.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "327b8de4-cc81-42ad-9253-ac773623e6c3",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "polyunsaturatedFat",
+"amount": 3.251,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "33522b06-6731-4f93-8939-86a15e9928e2",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "arginine",
+"amount": 0.887,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "33723c2c-9c3c-4343-859d-906a9043629f",
+"food_id": "1922c738-5e63-5d1f-9063-93504d011f4d",
+"nutrient_id": "calories",
+"amount": 358.0,
+"created_at": "2026-08-23T00:27:51.118106+00:00"
+},
+{
+"id": "3379cd54-de1f-463f-aad0-800f77b2d509",
+"food_id": "ed19bd6c-c3ec-53cb-a8d4-0c16af17101b",
+"nutrient_id": "calories",
+"amount": 629.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "33c9e1b4-427e-42f1-a41a-bc3aa151a827",
+"food_id": "30f9c41c-fa8c-5ace-92b0-40b98f00ce13",
+"nutrient_id": "saturatedFat",
+"amount": 9.3,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "33e89a0a-b270-436b-bd72-0c20281caca7",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "gammaTocotrienol",
+"amount": 0.01,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "34130307-9252-4146-8b2b-a67eb403a8c9",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "caprylicAcid",
+"amount": 0.279,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "34ada28f-79d2-46c3-bf83-379ec6217229",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "isoleucine",
+"amount": 1.546,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "36309d03-9ba5-44ec-ba92-67f6f5dc6489",
+"food_id": "30f9c41c-fa8c-5ace-92b0-40b98f00ce13",
+"nutrient_id": "transFat",
+"amount": 0.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "366ec01d-f268-456f-b673-734774e0576a",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "methionine",
+"amount": 0.411,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "36747679-b1c2-4909-b252-4e915b6ea1fe",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "caffeine",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "36a1d8cd-d177-4a94-8389-4d89c62c4be5",
+"food_id": "15d9a0f2-aaea-50dd-bd5e-e9d20271a33f",
+"nutrient_id": "sugar",
+"amount": 30.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "3761eaee-1b0b-458f-9f66-fee2747ed40c",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "vitaminB2",
+"amount": 0.375,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "37c11761-0dbc-47e8-aca9-7942a87df0af",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "alanine",
+"amount": 0.795,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "387344b4-2ddf-42f6-a97e-9979c009b3db",
+"food_id": "812e6583-0a08-508c-aff7-9540d501c1d6",
+"nutrient_id": "calories",
+"amount": 423.0,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "38cd4286-3f8f-4b6e-91e5-1ee63a6fd369",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "theobromine",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "396d5a30-29a3-4f3e-90e8-15f373cc768f",
+"food_id": "485814be-3dbc-50b4-b025-7746b716eafc",
+"nutrient_id": "sodium",
+"amount": 491.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "39e3d24e-9ddd-48f3-a55b-1a36a4d31314",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "addedVitaminB12",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "3a5095d1-da3b-4bca-bc54-ba86a7314e01",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "maltose",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "3a8f35eb-452c-4da2-a828-b3ffa589ac47",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "linoleicAcid",
+"amount": 2.781,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "3b7d46eb-fb9c-4ce0-b07f-d94997fe81f6",
+"food_id": "f3baae70-01e9-592b-a6e2-f84a1f59bacc",
+"nutrient_id": "carbohydrates",
+"amount": 51.0,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "3c8aab8d-1e0b-409f-8889-e5a61546d75a",
+"food_id": "e2c0a278-011b-5ca1-bd41-74bcb58e261d",
+"nutrient_id": "addedSugar",
+"amount": 3.8,
+"created_at": "2026-08-16T14:13:39.18431+00:00"
+},
+{
+"id": "3e394190-a035-4c43-81d4-fd0067f1e2a9",
+"food_id": "1922c738-5e63-5d1f-9063-93504d011f4d",
+"nutrient_id": "sodium",
+"amount": 67.0,
+"created_at": "2026-08-23T00:27:51.118106+00:00"
+},
+{
+"id": "3f8b70c6-5a3a-4d2c-93d4-d18e6b6d578c",
+"food_id": "38a41000-8c47-548b-ac57-220bfc1c7bf4",
+"nutrient_id": "carbohydrates",
+"amount": 44.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "4040f7eb-6a1b-4e4b-be59-cefaf528e5c3",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "glutamicAcid",
+"amount": 1.817,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "4061b200-82e6-4d19-bac7-f2a2bb533abd",
+"food_id": "812e6583-0a08-508c-aff7-9540d501c1d6",
+"nutrient_id": "fiber",
+"amount": 3.1,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "407817d7-c6c8-41d7-8c08-97cb931a8169",
+"food_id": "485814be-3dbc-50b4-b025-7746b716eafc",
+"nutrient_id": "sugar",
+"amount": 3.3,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "407c4599-6bb1-40a1-82e0-3e1e61e86c43",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "vitaminB12",
+"amount": 0.97,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "40b40edb-286e-4d3e-afc1-e04b2dac36b6",
+"food_id": "485814be-3dbc-50b4-b025-7746b716eafc",
+"nutrient_id": "fat",
+"amount": 24.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "41576730-ac5a-446c-a8cd-0dc59fbd9aaf",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "addedVitaminE",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "41c927e4-b4e1-45b7-a1e3-e9f25c7873ef",
+"food_id": "aba23a32-27ed-5a4c-88ec-257ff9d35fcd",
+"nutrient_id": "transFat",
+"amount": 0.0,
+"created_at": "2026-08-13T22:08:33.375904+00:00"
+},
+{
+"id": "423a3154-ab95-4b31-a761-f0438e73ac38",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "asparticAcid",
+"amount": 1.6,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "42fab20f-d5d0-4a1c-8726-14c2a049629d",
+"food_id": "d0bc31cb-510f-5aeb-8be5-7922e4e9413b",
+"nutrient_id": "protein",
+"amount": 3.2,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "432ab63d-c9a6-4e80-84b5-7f3c45e5fc4c",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "calories",
+"amount": 403.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "44e65693-5266-4b6e-b2b8-24f53d2bea89",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "betaCryptoxanthin",
+"amount": 10.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "4616c74c-c20c-4f14-abaf-cb5a1a14010b",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "capricAcid",
+"amount": 0.6,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "466eee78-0d91-4c36-bb9f-823200c99710",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "oleicAcid",
+"amount": 5.904,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "46dff065-3d19-47a4-83d3-87b40eaecae4",
+"food_id": "912e5910-2978-50ba-a630-2f9d0ba19c23",
+"nutrient_id": "transFat",
+"amount": 0.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "47334794-098b-4b7e-af43-da5e64339e21",
+"food_id": "c235493b-4718-5cb9-8d7d-2e2145bb12fc",
+"nutrient_id": "calories",
+"amount": 207.0,
+"created_at": "2026-08-21T01:43:48.840191+00:00"
+},
+{
+"id": "47679c2f-900e-47b1-b1d1-373014a8ba11",
+"food_id": "30f9c41c-fa8c-5ace-92b0-40b98f00ce13",
+"nutrient_id": "addedSugar",
+"amount": 0.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "4864d643-f919-43b0-b8d5-700aecaf5bc7",
+"food_id": "6a8f2144-a7d3-5657-a738-c605b42b662f",
+"nutrient_id": "saturatedFat",
+"amount": 4.7,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "48bf6f88-7861-4e92-8572-90db03970d58",
+"food_id": "b339adcc-404c-580d-8473-84e45f5fd948",
+"nutrient_id": "fat",
+"amount": 1.6,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "4b858107-be3b-4487-b246-836c7a9f4f8e",
+"food_id": "ed19bd6c-c3ec-53cb-a8d4-0c16af17101b",
+"nutrient_id": "fiber",
+"amount": 0.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "4ba20a7c-2aac-4e82-980a-4500eaf17ff2",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "histidine",
+"amount": 0.335,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "4bcec629-a2d0-46c4-b7d2-49363b464d76",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "arachidonicAcid",
+"amount": 0.203,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "4c3f20f0-fe10-43b0-a6cb-58952f45a392",
+"food_id": "b339adcc-404c-580d-8473-84e45f5fd948",
+"nutrient_id": "sugar",
+"amount": 3.1,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "4ce5a25e-67fb-47d8-8ad2-cfca27a01b3a",
+"food_id": "912e5910-2978-50ba-a630-2f9d0ba19c23",
+"nutrient_id": "fat",
+"amount": 31.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "4d494367-bc55-4100-bc2c-6b46237f4722",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "leucine",
+"amount": 2.385,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "4e5bf8ce-f578-464b-a5f4-a754dd836d8d",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "carbohydrates",
+"amount": 0.83,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "4ed66ab9-5fb0-4f4f-9a24-4e5c14b78502",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "glutamicAcid",
+"amount": 6.092,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "4f29b91d-aa50-467d-afcf-05d9dc9577de",
+"food_id": "aba23a32-27ed-5a4c-88ec-257ff9d35fcd",
+"nutrient_id": "addedSugar",
+"amount": 7.2,
+"created_at": "2026-08-13T22:08:33.375904+00:00"
+},
+{
+"id": "4fdfc791-e556-404e-82f3-b869a6e8660a",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "serine",
+"amount": 1.456,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "5001a24e-0445-4c6c-b96a-5221d57ca518",
+"food_id": "90a26f8f-d008-5abf-bcc2-9022e7b73209",
+"nutrient_id": "fiber",
+"amount": 0.0,
+"created_at": "2026-08-21T16:58:06.762485+00:00"
+},
+{
+"id": "50762560-745c-4f8a-acc0-d8727d73a0c3",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "gadoleicAcid",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "50afda45-b838-46e4-9ac6-b7a55565856c",
+"food_id": "86a446af-6155-557f-87f5-9546da40a11a",
+"nutrient_id": "protein",
+"amount": 4.9,
+"created_at": "2026-08-22T22:55:52.817821+00:00"
+},
+{
+"id": "514abbd3-9fe2-4d87-8d5f-e8aed63600b0",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "vitaminB9",
+"amount": 51.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "51e816cd-7164-4208-b462-a8d7a740f76f",
+"food_id": "3ebd32af-12ce-5f1d-b3d4-d74c132ecc6a",
+"nutrient_id": "sugar",
+"amount": 6.8,
+"created_at": "2026-08-16T17:06:12.596507+00:00"
+},
+{
+"id": "5262be14-52ab-4ec5-b511-568dbdc6f38e",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "arginine",
+"amount": 0.941,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "53ad124c-7189-491f-9fb4-8bc809530092",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "alcohol",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "544c7e3a-478f-4397-b589-a65f4ab5862c",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "vitaminK",
+"amount": 5.6,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "5453d610-309b-4c74-8085-bf9bb668666e",
+"food_id": "d0bc31cb-510f-5aeb-8be5-7922e4e9413b",
+"nutrient_id": "vitaminD",
+"amount": 1.4,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "553ee29c-5813-48d8-9267-ffa19d6901ab",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "butyricAcid",
+"amount": 1.046,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "55c14a15-8f04-409e-91cb-bc8640d6ccbb",
+"food_id": "1922c738-5e63-5d1f-9063-93504d011f4d",
+"nutrient_id": "carbohydrates",
+"amount": 33.0,
+"created_at": "2026-08-23T00:27:51.118106+00:00"
+},
+{
+"id": "55d3b260-023b-4fde-81f1-b4f58e6279f8",
+"food_id": "d0bc31cb-510f-5aeb-8be5-7922e4e9413b",
+"nutrient_id": "zinc",
+"amount": 1.1,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "56394813-1b4b-4ddf-90e2-c46b2dea2b69",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "water",
+"amount": 69.47,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "56a11c37-1cbd-418b-b8e3-effd01629781",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "transFat",
+"amount": 0.041,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "56e1d421-d76e-4f4d-9c97-2fbff0a8e55e",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "vitaminB3",
+"amount": 0.08,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "578c4f19-9ba8-4dc9-8737-5834e53265c4",
+"food_id": "aba23a32-27ed-5a4c-88ec-257ff9d35fcd",
+"nutrient_id": "sodium",
+"amount": 529.0,
+"created_at": "2026-08-13T22:08:33.375904+00:00"
+},
+{
+"id": "58958b1c-b967-4302-882e-e69fbbbb4755",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "sodium",
+"amount": 621.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "5944f024-0420-456d-972b-bb4616de62c8",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "vitaminB1",
+"amount": 0.027,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "5a44ab11-c184-4f2d-a2a8-13d1bde3bc77",
+"food_id": "6a8f2144-a7d3-5657-a738-c605b42b662f",
+"nutrient_id": "carbohydrates",
+"amount": 42.0,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "5b3a1e1e-23fa-4c61-aea9-0b42bdf96fbd",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "vitaminC",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "5b61aba3-9c4b-4072-bd52-2f6e13e3ed51",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "vitaminA",
+"amount": 265.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "5bb7521f-12eb-420c-81c1-901f1a9089e3",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "luteinZeaxanthin",
+"amount": 543.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "5c1699ed-b91e-46e9-91ea-48170b166bcc",
+"food_id": "6a8f2144-a7d3-5657-a738-c605b42b662f",
+"nutrient_id": "sodium",
+"amount": 562.0,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "5caa601e-8dce-44da-9987-3c147907b2c7",
+"food_id": "1922c738-5e63-5d1f-9063-93504d011f4d",
+"nutrient_id": "fat",
+"amount": 23.0,
+"created_at": "2026-08-23T00:27:51.118106+00:00"
+},
+{
+"id": "62252138-2b38-45db-b7e0-bae79a5f55c2",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "betaCarotene",
+"amount": 85.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "6226b06c-456b-4e63-88a3-2f39bd51204a",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "epa",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "62ca14fe-6289-42c4-8912-b7c2f40febaa",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "manganese",
+"amount": 0.01,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "62ccff72-c865-4486-9c39-2d148dd185d1",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "protein",
+"amount": 24.9,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "630f741c-aca7-4580-9fb0-f079adbe4229",
+"food_id": "4371eb74-4cd9-5aa4-bfb5-c0d67ae23f1f",
+"nutrient_id": "fat",
+"amount": 18.0,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "63c83854-8aaf-4bb4-a2dd-12ac72c76868",
+"food_id": "86a446af-6155-557f-87f5-9546da40a11a",
+"nutrient_id": "calories",
+"amount": 585.0,
+"created_at": "2026-08-22T22:55:52.817821+00:00"
+},
+{
+"id": "63db1d9a-a00e-440e-af07-9c33000adc1a",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "histidine",
+"amount": 0.874,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "63eaec13-fcc7-42b9-ae27-c446bb4adea4",
+"food_id": "b339adcc-404c-580d-8473-84e45f5fd948",
+"nutrient_id": "calories",
+"amount": 354.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "67671b18-c01f-4b96-8df1-819165ba98ed",
+"food_id": "4371eb74-4cd9-5aa4-bfb5-c0d67ae23f1f",
+"nutrient_id": "saturatedFat",
+"amount": 4.1,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "67b755ef-e633-4d01-b44a-b23b36906672",
+"food_id": "485814be-3dbc-50b4-b025-7746b716eafc",
+"nutrient_id": "saturatedFat",
+"amount": 16.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "67ee8562-58a1-4d2e-98e1-936677a6c366",
+"food_id": "1922c738-5e63-5d1f-9063-93504d011f4d",
+"nutrient_id": "saturatedFat",
+"amount": 13.0,
+"created_at": "2026-08-23T00:27:51.118106+00:00"
+},
+{
+"id": "67f5c579-2be4-41b4-aa74-07c10c33d975",
+"food_id": "38a41000-8c47-548b-ac57-220bfc1c7bf4",
+"nutrient_id": "fiber",
+"amount": 3.6,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "68cd106a-457a-4d1e-9535-c42e5cef28f7",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "vitaminC",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "697219b3-f672-4e8b-b7ef-1fa1fdf262ff",
+"food_id": "90a26f8f-d008-5abf-bcc2-9022e7b73209",
+"nutrient_id": "saturatedFat",
+"amount": 18.0,
+"created_at": "2026-08-21T16:58:06.762485+00:00"
+},
+{
+"id": "69abebeb-9bb5-4b7b-84f6-3a7f9b2327af",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "addedVitaminB12",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "6a93607b-f746-487a-8046-78c105cf53c5",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "lauricAcid",
+"amount": 0.541,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "6b378c6e-8219-4339-bf21-2bf2f8f5af26",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "lactose",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "6b3a03f8-5cf0-44f8-b5b3-aec5dab974d0",
+"food_id": "15d9a0f2-aaea-50dd-bd5e-e9d20271a33f",
+"nutrient_id": "fat",
+"amount": 12.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "6c04c5be-5297-44a1-965e-a8e171bdac69",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "zinc",
+"amount": 1.39,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "6c68c15c-f533-43e2-92ad-fff42ac8bf27",
+"food_id": "aba23a32-27ed-5a4c-88ec-257ff9d35fcd",
+"nutrient_id": "saturatedFat",
+"amount": 4.0,
+"created_at": "2026-08-13T22:08:33.375904+00:00"
+},
+{
+"id": "6ca94c94-b4f3-467e-8521-bda04be5954f",
+"food_id": "4a5c3d26-691e-5566-ab60-69b57084ec40",
+"nutrient_id": "fat",
+"amount": 0.5,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "6d38c3a7-728f-4d0a-bda5-ff6beccaedc2",
+"food_id": "15d9a0f2-aaea-50dd-bd5e-e9d20271a33f",
+"nutrient_id": "protein",
+"amount": 7.2,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "6e69e9a7-f867-4772-bdc4-fcaaf78a2838",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "calcium",
+"amount": 721.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "6f5eef51-37e5-4361-915b-33b0762d075c",
+"food_id": "d0bc31cb-510f-5aeb-8be5-7922e4e9413b",
+"nutrient_id": "calories",
+"amount": 63.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "6f7f30c1-ca3f-46bd-8e70-db4e40c469b2",
+"food_id": "d0bc31cb-510f-5aeb-8be5-7922e4e9413b",
+"nutrient_id": "transFat",
+"amount": 0.1,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "6f8f3fee-a642-4d37-94d7-eb7e82b685e3",
+"food_id": "6a8f2144-a7d3-5657-a738-c605b42b662f",
+"nutrient_id": "sugar",
+"amount": 8.8,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "6fb42805-9b3b-41bc-8305-ce02ace3b17c",
+"food_id": "90a26f8f-d008-5abf-bcc2-9022e7b73209",
+"nutrient_id": "addedSugar",
+"amount": 43.0,
+"created_at": "2026-08-21T16:58:06.762485+00:00"
+},
+{
+"id": "7002cc8c-b965-4b29-b299-73822b8972df",
+"food_id": "38a41000-8c47-548b-ac57-220bfc1c7bf4",
+"nutrient_id": "saturatedFat",
+"amount": 17.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "705ec9d8-70b0-431a-b852-7134c65e91f0",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "vitaminB2",
+"amount": 0.495,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "70a1027d-b138-47e7-93ce-7ba77d030fea",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "vitaminAIu",
+"amount": 787.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "70daa18f-24f6-4f6a-b2b5-b7215018fcc9",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "cholesterol",
+"amount": 105.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "71cc50d8-facb-4fa9-8fd0-57fe3986208d",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "fat",
+"amount": 33.14,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "71f8bf8b-87f4-4757-8bc5-7e92f81d2dea",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "vitaminB12",
+"amount": 0.83,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "7302092e-aa45-430f-aae9-5fd74b30ce83",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "stearicAcid",
+"amount": 1.268,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "7391359e-99c2-417e-99e5-2f2c2e18e0b4",
+"food_id": "d0bc31cb-510f-5aeb-8be5-7922e4e9413b",
+"nutrient_id": "saturatedFat",
+"amount": 2.2,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "73b64f4f-c9c7-41c2-a570-1f813c694b24",
+"food_id": "86a446af-6155-557f-87f5-9546da40a11a",
+"nutrient_id": "sodium",
+"amount": 215.0,
+"created_at": "2026-08-22T22:55:52.817821+00:00"
+},
+{
+"id": "75260171-36d0-4a65-a8d1-2e5b50121bfb",
+"food_id": "90a26f8f-d008-5abf-bcc2-9022e7b73209",
+"nutrient_id": "sugar",
+"amount": 60.0,
+"created_at": "2026-08-21T16:58:06.762485+00:00"
+},
+{
+"id": "7541fa14-8179-4355-9895-4aaf0ee005d2",
+"food_id": "3c741ad6-d762-575c-bd30-bf43c724afce",
+"nutrient_id": "sodium",
+"amount": 700.0,
+"created_at": "2026-08-21T01:43:48.840191+00:00"
+},
+{
+"id": "75b86059-7f64-4207-b7d4-1b5053dab1b1",
+"food_id": "3c741ad6-d762-575c-bd30-bf43c724afce",
+"nutrient_id": "fat",
+"amount": 8.8,
+"created_at": "2026-08-21T01:43:48.840191+00:00"
+},
+{
+"id": "76417629-2eb6-4fb3-9e79-fb22a82c0d4f",
+"food_id": "3c741ad6-d762-575c-bd30-bf43c724afce",
+"nutrient_id": "saturatedFat",
+"amount": 2.9,
+"created_at": "2026-08-21T01:43:48.840191+00:00"
+},
+{
+"id": "769caed1-160e-4307-a11a-c0bcd1597185",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "saturatedFat",
+"amount": 21.092,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "76aabd37-0e71-4815-adcf-d7c571f2d4e8",
+"food_id": "90a26f8f-d008-5abf-bcc2-9022e7b73209",
+"nutrient_id": "sodium",
+"amount": 144.0,
+"created_at": "2026-08-21T16:58:06.762485+00:00"
+},
+{
+"id": "76c0de8b-e6ce-48ea-88c0-8ddc828f41a5",
+"food_id": "c235493b-4718-5cb9-8d7d-2e2145bb12fc",
+"nutrient_id": "sodium",
+"amount": 976.0,
+"created_at": "2026-08-21T01:43:48.840191+00:00"
+},
+{
+"id": "76f414d7-9931-4978-ad38-5778c3c2c303",
+"food_id": "2b7fdea7-7ece-5f09-83e6-5f07d9473887",
+"nutrient_id": "carbohydrates",
+"amount": 73.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "776055d0-61af-4871-9528-fec3d7adc94c",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "folateDfe",
+"amount": 18.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "7884ef54-5a9e-42d4-a480-e70198b1f1e9",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "vitaminB1",
+"amount": 0.044,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "79133e96-ac0b-455a-a296-10dd81052c07",
+"food_id": "e2c0a278-011b-5ca1-bd41-74bcb58e261d",
+"nutrient_id": "protein",
+"amount": 9.0,
+"created_at": "2026-08-16T14:13:39.18431+00:00"
+},
+{
+"id": "79f16ae1-1470-446f-9567-06519277ff17",
+"food_id": "6a8f2144-a7d3-5657-a738-c605b42b662f",
+"nutrient_id": "fiber",
+"amount": 5.9,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "7a0891dc-12f4-4d5a-be1b-bd27f2514ff4",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "lysine",
+"amount": 2.072,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "7a63eb75-5a28-44da-950e-e2ddca6beb8a",
+"food_id": "912e5910-2978-50ba-a630-2f9d0ba19c23",
+"nutrient_id": "saturatedFat",
+"amount": 10.5,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "7a75a659-d7fd-442e-80f8-226923c6de4c",
+"food_id": "a76a7902-df0f-5d5f-9250-6330643e53bd",
+"nutrient_id": "protein",
+"amount": 6.9,
+"created_at": "2026-08-22T12:56:22.677059+00:00"
+},
+{
+"id": "7a94cbff-8195-4dce-96af-9902977e0eb5",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "betaine",
+"amount": 0.3,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "7b429adf-37e1-4c59-9495-800a378df070",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "magnesium",
+"amount": 28.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "7c191900-2b8f-48e9-bb8b-5005c0cce57e",
+"food_id": "3ebd32af-12ce-5f1d-b3d4-d74c132ecc6a",
+"nutrient_id": "carbohydrates",
+"amount": 11.0,
+"created_at": "2026-08-16T17:06:12.596507+00:00"
+},
+{
+"id": "7d0b0674-4bfc-4c0b-8091-f3f770ad6795",
+"food_id": "4371eb74-4cd9-5aa4-bfb5-c0d67ae23f1f",
+"nutrient_id": "fiber",
+"amount": 2.2,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "7d6fab0a-bc2b-48c2-a1e2-577e8a117615",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "vitaminD",
+"amount": 2.2,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "7fb2c1de-18c1-45bc-aed9-ba749120daf6",
+"food_id": "2b7fdea7-7ece-5f09-83e6-5f07d9473887",
+"nutrient_id": "calories",
+"amount": 377.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "8148e389-a9cb-4ea3-8f91-67e3cc8119c2",
+"food_id": "38a41000-8c47-548b-ac57-220bfc1c7bf4",
+"nutrient_id": "transFat",
+"amount": 0.4,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "819c73fc-75cf-47f1-a254-ce8c816d8ed3",
+"food_id": "c235493b-4718-5cb9-8d7d-2e2145bb12fc",
+"nutrient_id": "fiber",
+"amount": 0.0,
+"created_at": "2026-08-21T01:43:48.840191+00:00"
+},
+{
+"id": "827f59c0-dce7-4ae6-a273-388ac68e2af4",
+"food_id": "2b7fdea7-7ece-5f09-83e6-5f07d9473887",
+"nutrient_id": "fiber",
+"amount": 5.1,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "83f1a884-e306-46a9-9f23-9f63b714c93e",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "proline",
+"amount": 0.558,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "85233745-d8a4-4938-adaa-170e33154858",
+"food_id": "3ebd32af-12ce-5f1d-b3d4-d74c132ecc6a",
+"nutrient_id": "calories",
+"amount": 47.0,
+"created_at": "2026-08-16T17:06:12.596507+00:00"
+},
+{
+"id": "86b42f81-daae-4989-b02b-e779293fb3dd",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "vitaminB3",
+"amount": 0.082,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "875ebebb-22d7-498c-89f6-0aed6d20a8fd",
+"food_id": "d0bc31cb-510f-5aeb-8be5-7922e4e9413b",
+"nutrient_id": "carbohydrates",
+"amount": 4.7,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "8883aab4-0db9-4bb5-80e0-f8e6dd6ae5e5",
+"food_id": "912e5910-2978-50ba-a630-2f9d0ba19c23",
+"nutrient_id": "sodium",
+"amount": 42.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "88a24006-cb6d-4342-a9c7-caa7f90cedaf",
+"food_id": "15d9a0f2-aaea-50dd-bd5e-e9d20271a33f",
+"nutrient_id": "saturatedFat",
+"amount": 2.6,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "897aa459-8588-48fa-96ec-88a8bf63ff8d",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "kilojoules",
+"amount": 821.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "8a74690f-6888-4e81-8997-ed88b848a059",
+"food_id": "b339adcc-404c-580d-8473-84e45f5fd948",
+"nutrient_id": "sodium",
+"amount": 0.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "8ad7d374-e299-4a92-84ec-c77b748fa810",
+"food_id": "ed19bd6c-c3ec-53cb-a8d4-0c16af17101b",
+"nutrient_id": "carbohydrates",
+"amount": 2.6,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "8adbe831-0a10-4a67-af8a-9f89b99befa9",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "palmitoleicAcid",
+"amount": 0.228,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "8b130468-af00-4fa0-a69b-5483954de816",
+"food_id": "30f9c41c-fa8c-5ace-92b0-40b98f00ce13",
+"nutrient_id": "fat",
+"amount": 15.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "8be21f9a-4b78-414b-8000-d49fdb6ea4bb",
+"food_id": "d0bc31cb-510f-5aeb-8be5-7922e4e9413b",
+"nutrient_id": "vitaminA",
+"amount": 100.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "8d0859c7-0083-48f0-88bd-da17f07c7333",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "monounsaturatedFat",
+"amount": 6.182,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "8d10a382-2ef6-4385-b677-a10a520d43ca",
+"food_id": "812e6583-0a08-508c-aff7-9540d501c1d6",
+"nutrient_id": "saturatedFat",
+"amount": 3.3,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "8e43ed95-9ad8-4db4-bbda-1b28ee633b9f",
+"food_id": "f84086b7-c47c-53cc-a602-afb01ab86318",
+"nutrient_id": "fat",
+"amount": 31.0,
+"created_at": "2026-08-17T19:05:28.500509+00:00"
+},
+{
+"id": "8e6e972e-b1e4-41e7-b655-6e9c78b2a12c",
+"food_id": "812e6583-0a08-508c-aff7-9540d501c1d6",
+"nutrient_id": "sugar",
+"amount": 0.1,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "8f507cfb-2965-4ad2-adaa-a60e13c15647",
+"food_id": "485814be-3dbc-50b4-b025-7746b716eafc",
+"nutrient_id": "fiber",
+"amount": 0.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "8fd329ea-79ce-42b5-ba54-5ce1358b0c10",
+"food_id": "f84086b7-c47c-53cc-a602-afb01ab86318",
+"nutrient_id": "protein",
+"amount": 5.5,
+"created_at": "2026-08-17T19:05:28.500509+00:00"
+},
+{
+"id": "902ed36d-c1b7-44be-90cb-65821e7cc792",
+"food_id": "1922c738-5e63-5d1f-9063-93504d011f4d",
+"nutrient_id": "transFat",
+"amount": 0.3,
+"created_at": "2026-08-23T00:27:51.118106+00:00"
+},
+{
+"id": "9049da9f-9ef1-4420-87a3-784e6fefc32e",
+"food_id": "3c741ad6-d762-575c-bd30-bf43c724afce",
+"nutrient_id": "sugar",
+"amount": 0.0,
+"created_at": "2026-08-21T01:43:48.840191+00:00"
+},
+{
+"id": "90d3ff4b-3024-4409-9627-8575eb857c5d",
+"food_id": "38a41000-8c47-548b-ac57-220bfc1c7bf4",
+"nutrient_id": "addedSugar",
+"amount": 0.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "90e8b33a-4c0d-4e66-aa46-e8461cd1fb8c",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "dha",
+"amount": 0.063,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "91e78196-bee2-412c-a871-3ba833c76b01",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "phenylalanine",
+"amount": 0.736,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "92599137-e823-441d-a39f-60bb693e7304",
+"food_id": "86a446af-6155-557f-87f5-9546da40a11a",
+"nutrient_id": "transFat",
+"amount": 0.4,
+"created_at": "2026-08-22T22:55:52.817821+00:00"
+},
+{
+"id": "944e8e19-f380-4b2b-a098-09239b10e383",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "vitaminE",
+"amount": 1.31,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "94bf81c5-a0b3-42f1-8b8f-89d543e27ded",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "glycine",
+"amount": 0.467,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "94d104b6-f636-44c2-a8b4-bfb53d87ad45",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "lauricAcid",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "95527c59-7b93-4cbe-bb58-201ba5f4dd29",
+"food_id": "912e5910-2978-50ba-a630-2f9d0ba19c23",
+"nutrient_id": "carbohydrates",
+"amount": 60.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "95ddf983-23b4-43f5-b8e9-c05d24968eef",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "leucine",
+"amount": 1.177,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "963017b2-ee74-4a36-ba4d-71508f4ba16e",
+"food_id": "ed19bd6c-c3ec-53cb-a8d4-0c16af17101b",
+"nutrient_id": "sodium",
+"amount": 590.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "964010f4-598e-41c3-9184-9875c3daea6c",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "proline",
+"amount": 2.806,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "96ee22ee-c622-44be-afd6-4e1ed6adce75",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "deltaTocotrienol",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "9897d116-db93-453a-9ab7-4ba55120bd55",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "valine",
+"amount": 1.663,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "98c87b8d-b620-41bd-8ebb-c6470abf8813",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "myristicAcid",
+"amount": 0.047,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "98f2cc76-3a0e-4906-96ec-510d06534ed2",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "caproicAcid",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "99934ffa-02ad-479a-8c93-01e18f657bad",
+"food_id": "3c741ad6-d762-575c-bd30-bf43c724afce",
+"nutrient_id": "protein",
+"amount": 15.0,
+"created_at": "2026-08-21T01:43:48.840191+00:00"
+},
+{
+"id": "9b4fe26a-fb4d-4f88-a091-3bbcaee96b12",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "foodFolate",
+"amount": 51.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "9c063a2b-7665-46d9-856c-aef1df6da150",
+"food_id": "6a8f2144-a7d3-5657-a738-c605b42b662f",
+"nutrient_id": "calories",
+"amount": 491.0,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "9c091c76-919e-475c-826b-b716fd22f540",
+"food_id": "812e6583-0a08-508c-aff7-9540d501c1d6",
+"nutrient_id": "sodium",
+"amount": 277.0,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "9c23deb0-90f8-46ad-8d9a-c8a108faf563",
+"food_id": "b339adcc-404c-580d-8473-84e45f5fd948",
+"nutrient_id": "transFat",
+"amount": 0.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "9cff786e-fa1f-456e-8e0c-79d2343b3d49",
+"food_id": "86a446af-6155-557f-87f5-9546da40a11a",
+"nutrient_id": "fiber",
+"amount": 3.3,
+"created_at": "2026-08-22T22:55:52.817821+00:00"
+},
+{
+"id": "9d23720d-decb-4ae5-ab68-b833f295c6b7",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "dihydrophylloquinone",
+"amount": 0.1,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "9f4736aa-26b5-4bba-a7d8-557ca7dc6660",
+"food_id": "d0bc31cb-510f-5aeb-8be5-7922e4e9413b",
+"nutrient_id": "vitaminC",
+"amount": 9.5,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "9f9486bb-c046-4f93-92c3-31350a45bf71",
+"food_id": "d0bc31cb-510f-5aeb-8be5-7922e4e9413b",
+"nutrient_id": "calcium",
+"amount": 191.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "9fd72b11-dbf2-4c46-88bb-3fa2f903bcff",
+"food_id": "f3baae70-01e9-592b-a6e2-f84a1f59bacc",
+"nutrient_id": "calories",
+"amount": 567.0,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "a0137959-d23e-4f7d-a6be-057be5d61ec5",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "vitaminB6",
+"amount": 0.184,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "a0147b03-9609-4845-812b-f483e6c5c4db",
+"food_id": "f84086b7-c47c-53cc-a602-afb01ab86318",
+"nutrient_id": "transFat",
+"amount": 0.3,
+"created_at": "2026-08-17T19:05:28.500509+00:00"
+},
+{
+"id": "a05043e8-2fca-40e6-99c7-51e7b2244dda",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "sodium",
+"amount": 207.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "a0755de1-32de-4854-a00b-8bf9f0555e06",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "ash",
+"amount": 1.26,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "a101fdf4-b4c2-411a-b424-84222ff270e2",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "folicAcid",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "a1f9f05f-116e-409e-a9eb-d7398a4376d2",
+"food_id": "ed19bd6c-c3ec-53cb-a8d4-0c16af17101b",
+"nutrient_id": "protein",
+"amount": 1.4,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "a2520552-99e7-4b3f-b337-15b1e1b49530",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "phosphorus",
+"amount": 512.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "a2c2278c-bd6d-41a1-b45a-498acaf1a6ac",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "linoleicAcid",
+"amount": 0.577,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "a2e4f065-364b-43c2-965f-2e20e1ba1f34",
+"food_id": "6a8f2144-a7d3-5657-a738-c605b42b662f",
+"nutrient_id": "fat",
+"amount": 27.0,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "a307c908-0df6-4301-9916-c95b2491038a",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "phosphorus",
+"amount": 215.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "a4940dca-9252-42fb-92d9-23a128d189af",
+"food_id": "ed19bd6c-c3ec-53cb-a8d4-0c16af17101b",
+"nutrient_id": "saturatedFat",
+"amount": 13.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "a4d591ab-9bd7-42d8-92df-7fd642c98a8b",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "choline",
+"amount": 317.1,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "a5b15b02-b4e2-4458-aaa0-519a16ebe08b",
+"food_id": "485814be-3dbc-50b4-b025-7746b716eafc",
+"nutrient_id": "addedSugar",
+"amount": 0.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "a615f550-ad7e-4b2e-8f91-ba1311d0b64b",
+"food_id": "1922c738-5e63-5d1f-9063-93504d011f4d",
+"nutrient_id": "fiber",
+"amount": 1.0,
+"created_at": "2026-08-23T00:27:51.118106+00:00"
+},
+{
+"id": "a6fa9904-1789-471c-ba69-2601253e289d",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "ash",
+"amount": 3.93,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "a782e25f-9260-4535-80a1-d2562eab41fe",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "vitaminD3",
+"amount": 0.6,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "a7b3f1e2-5234-4a4a-b91e-5c4904452524",
+"food_id": "3c741ad6-d762-575c-bd30-bf43c724afce",
+"nutrient_id": "calories",
+"amount": 145.0,
+"created_at": "2026-08-21T01:43:48.840191+00:00"
+},
+{
+"id": "a8b362ff-8ee6-49a1-a01d-944c16824535",
+"food_id": "2b7fdea7-7ece-5f09-83e6-5f07d9473887",
+"nutrient_id": "protein",
+"amount": 1.6,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "a9071f34-92bf-4f54-886c-3cf46f6a42fb",
+"food_id": "d0bc31cb-510f-5aeb-8be5-7922e4e9413b",
+"nutrient_id": "fat",
+"amount": 3.4,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "aa885a87-5d84-4139-a7dc-5f4a7a2219ad",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "foodFolate",
+"amount": 18.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "ab97e96b-3a34-448c-bc78-db01452e898f",
+"food_id": "3ebd32af-12ce-5f1d-b3d4-d74c132ecc6a",
+"nutrient_id": "protein",
+"amount": 0.7,
+"created_at": "2026-08-16T17:06:12.596507+00:00"
+},
+{
+"id": "ac193f1b-24f1-4aee-9111-f18f001ad1a7",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "myristicAcid",
+"amount": 3.33,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "ac85b69a-f33a-464c-997a-5ab24c04c115",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "selenium",
+"amount": 33.1,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "ad4d1584-03c2-4065-a91a-22e8a68933f7",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "tyrosine",
+"amount": 0.541,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "ad674c6c-504d-4312-93ea-06c4cb1aaedb",
+"food_id": "15d9a0f2-aaea-50dd-bd5e-e9d20271a33f",
+"nutrient_id": "transFat",
+"amount": 1.6,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "ad7147aa-5c7e-4f7a-b290-387fdc6cc85b",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "vitaminB9",
+"amount": 18.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "ad858eff-40d5-4c23-bebf-2eecd995902e",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "palmitoleicAcid",
+"amount": 1.004,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "ad8ea3c9-490d-4f80-a80a-45ef9f4e4d89",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "monosaccharides",
+"amount": 0.52,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "adcdfcbc-2598-4628-b086-f70e5cca08b6",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "sucrose",
+"amount": 0.24,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "adee050a-e587-4a62-904a-d7e0a369fde6",
+"food_id": "6a8f2144-a7d3-5657-a738-c605b42b662f",
+"nutrient_id": "protein",
+"amount": 20.0,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "ae314e30-6b1d-41d5-8fc4-3f773db824b3",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "cholesterol",
+"amount": 401.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "ae5993ee-2a76-4605-8b70-3778118a09ee",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "betaTocotrienol",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "ae72ab95-24dc-48a2-8627-883e5edbe102",
+"food_id": "e2c0a278-011b-5ca1-bd41-74bcb58e261d",
+"nutrient_id": "fiber",
+"amount": 2.5,
+"created_at": "2026-08-16T14:13:39.18431+00:00"
+},
+{
+"id": "af3c8f10-0fdb-40c3-a3ea-840c5221e5a9",
+"food_id": "d0bc31cb-510f-5aeb-8be5-7922e4e9413b",
+"nutrient_id": "iron",
+"amount": 1.4,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "afa8cad0-fba7-476b-b8c8-48c2c331045b",
+"food_id": "3ebd32af-12ce-5f1d-b3d4-d74c132ecc6a",
+"nutrient_id": "sodium",
+"amount": 2633.0,
+"created_at": "2026-08-16T17:06:12.596507+00:00"
+},
+{
+"id": "b0211fa4-36f6-46f4-90fc-fd15ef48fe96",
+"food_id": "4371eb74-4cd9-5aa4-bfb5-c0d67ae23f1f",
+"nutrient_id": "sodium",
+"amount": 759.0,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "b05354df-fb2c-419b-8207-fe3dac33611c",
+"food_id": "1922c738-5e63-5d1f-9063-93504d011f4d",
+"nutrient_id": "protein",
+"amount": 4.3,
+"created_at": "2026-08-23T00:27:51.118106+00:00"
+},
+{
+"id": "b063b3be-b8d4-45f3-bed4-0f5399ee2fcf",
+"food_id": "3c741ad6-d762-575c-bd30-bf43c724afce",
+"nutrient_id": "addedSugar",
+"amount": 0.0,
+"created_at": "2026-08-21T01:43:48.840191+00:00"
+},
+{
+"id": "b0ff4b1d-9a29-4046-8302-89e9bd3650d8",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "protein",
+"amount": 13.61,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "b129493c-7c63-4e29-8fb2-3c1d9d771be1",
+"food_id": "1922c738-5e63-5d1f-9063-93504d011f4d",
+"nutrient_id": "addedSugar",
+"amount": 25.0,
+"created_at": "2026-08-23T00:27:51.118106+00:00"
+},
+{
+"id": "b1382f7b-8e79-4e9c-8563-1eb4da1da17b",
+"food_id": "f84086b7-c47c-53cc-a602-afb01ab86318",
+"nutrient_id": "calories",
+"amount": 541.0,
+"created_at": "2026-08-17T19:05:28.500509+00:00"
+},
+{
+"id": "b16804dd-65b4-4fb9-ad32-1007177ba63b",
+"food_id": "f84086b7-c47c-53cc-a602-afb01ab86318",
+"nutrient_id": "sodium",
+"amount": 144.0,
+"created_at": "2026-08-17T19:05:28.500509+00:00"
+},
+{
+"id": "b18f8e34-6360-4361-b7fb-06980a878d27",
+"food_id": "e2c0a278-011b-5ca1-bd41-74bcb58e261d",
+"nutrient_id": "transFat",
+"amount": 0.0,
+"created_at": "2026-08-16T14:13:39.18431+00:00"
+},
+{
+"id": "b27a7f19-a8bd-4b1e-b9c9-711364b7b676",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "water",
+"amount": 36.75,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "b2d9550f-1252-45e4-9fe2-f9b06dbc7263",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "polyunsaturatedFat",
+"amount": 0.942,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "b34309e5-4729-49fe-8f7b-fa2006ec7c3a",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "vitaminDIu",
+"amount": 24.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "b42a6bae-4ccd-43a9-8a7f-61b08704708a",
+"food_id": "e2c0a278-011b-5ca1-bd41-74bcb58e261d",
+"nutrient_id": "polyunsaturatedFat",
+"amount": 0.5,
+"created_at": "2026-08-16T14:13:39.18431+00:00"
+},
+{
+"id": "b473a217-7394-4809-9f9d-662ecfb41683",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "deltaTocopherol",
+"amount": 0.06,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "b49257f8-6e8f-4ea1-89a2-09fdf55d601d",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "arachidonicAcid",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "b520a226-6bef-4587-8cec-0ae2264b7345",
+"food_id": "3c741ad6-d762-575c-bd30-bf43c724afce",
+"nutrient_id": "carbohydrates",
+"amount": 1.4,
+"created_at": "2026-08-21T01:43:48.840191+00:00"
+},
+{
+"id": "b5613a7b-5057-48e9-ba7a-dac575f12ca1",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "folateDfe",
+"amount": 51.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "b5abd73a-0293-493b-8866-3515dcb8093e",
+"food_id": "e2c0a278-011b-5ca1-bd41-74bcb58e261d",
+"nutrient_id": "monounsaturatedFat",
+"amount": 0.5,
+"created_at": "2026-08-16T14:13:39.18431+00:00"
+},
+{
+"id": "b5bb689d-bd6a-4bb3-a808-9550e025e34d",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "serine",
+"amount": 1.051,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "b6138bed-b67a-4887-be7a-14b0647a129a",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "arachidicAcid",
+"amount": 0.003,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "b63f9ca3-686b-4072-b6d6-bf90a9086886",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "oleicAcid",
+"amount": 7.905,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "b68dfdff-2edb-47aa-af3e-bb2f4d8dd427",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "cysteine",
+"amount": 0.125,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "b725e218-7b69-404c-bf83-936461ff7dc5",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "vitaminB5",
+"amount": 0.413,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "b815fe1f-e5e2-4ae7-b6a5-d4e003632942",
+"food_id": "3c741ad6-d762-575c-bd30-bf43c724afce",
+"nutrient_id": "transFat",
+"amount": 0.0,
+"created_at": "2026-08-21T01:43:48.840191+00:00"
+},
+{
+"id": "b8413a95-5883-4552-90f8-00cfc84fcb44",
+"food_id": "90a26f8f-d008-5abf-bcc2-9022e7b73209",
+"nutrient_id": "calories",
+"amount": 541.0,
+"created_at": "2026-08-21T16:58:06.762485+00:00"
+},
+{
+"id": "b8517639-4ce3-4508-8b25-5455fcf362e7",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "methionine",
+"amount": 0.652,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "b8fbfa4b-85df-48c2-a4a5-c0ea4b7578d5",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "threonine",
+"amount": 0.602,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "ba1fb147-de5c-4bdd-b395-2b515acda245",
+"food_id": "c235493b-4718-5cb9-8d7d-2e2145bb12fc",
+"nutrient_id": "addedSugar",
+"amount": 0.0,
+"created_at": "2026-08-21T01:43:48.840191+00:00"
+},
+{
+"id": "bb95d45b-2c95-4b1e-8c4c-8e64e6e36e4c",
+"food_id": "4a5c3d26-691e-5566-ab60-69b57084ec40",
+"nutrient_id": "sodium",
+"amount": 190.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "bc41df97-d5f5-4a1e-bfeb-488764d6c49b",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "asparticAcid",
+"amount": 1.438,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "bc7dc68d-637a-474f-a873-fef5978d7831",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "vitaminB6",
+"amount": 0.074,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "bd69d3d2-9548-4503-aad8-d3af866ad0ab",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "carbohydrates",
+"amount": 1.28,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "bd9f6b21-1bb7-4445-a8c7-bb05617ee115",
+"food_id": "aba23a32-27ed-5a4c-88ec-257ff9d35fcd",
+"nutrient_id": "calories",
+"amount": 507.0,
+"created_at": "2026-08-13T22:08:33.375904+00:00"
+},
+{
+"id": "be051460-a4a9-440c-b8fe-a3190d556872",
+"food_id": "4a5c3d26-691e-5566-ab60-69b57084ec40",
+"nutrient_id": "carbohydrates",
+"amount": 52.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "bf258b90-0320-4fa3-86f3-18865a1965a6",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "calories",
+"amount": 196.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "bf74a891-6ef4-4bf7-978a-1482074bd435",
+"food_id": "d0bc31cb-510f-5aeb-8be5-7922e4e9413b",
+"nutrient_id": "addedSugar",
+"amount": 0.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "bffc07b3-e3b7-4202-b2be-e92d54865b93",
+"food_id": "e2c0a278-011b-5ca1-bd41-74bcb58e261d",
+"nutrient_id": "carbohydrates",
+"amount": 50.0,
+"created_at": "2026-08-16T14:13:39.18431+00:00"
+},
+{
+"id": "c0a45cf7-860d-4921-aebe-6ec5f64ba542",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "theobromine",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "c10f58c3-aaeb-4878-b5d5-86757f8b96df",
+"food_id": "38a41000-8c47-548b-ac57-220bfc1c7bf4",
+"nutrient_id": "fat",
+"amount": 40.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "c1c394c8-1519-44ab-bbdb-85e82dba310a",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "sucrose",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "c2e54646-9b9c-4803-805c-48b45a93c7b0",
+"food_id": "f3baae70-01e9-592b-a6e2-f84a1f59bacc",
+"nutrient_id": "protein",
+"amount": 9.5,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "c33c0908-5fe5-4dfc-9b94-5230ea4682ed",
+"food_id": "f3baae70-01e9-592b-a6e2-f84a1f59bacc",
+"nutrient_id": "fiber",
+"amount": 1.7,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "c408dedd-7c0a-47f2-8295-1c0e6c1a319f",
+"food_id": "3ebd32af-12ce-5f1d-b3d4-d74c132ecc6a",
+"nutrient_id": "addedSugar",
+"amount": 6.8,
+"created_at": "2026-08-16T17:06:12.596507+00:00"
+},
+{
+"id": "c5637fd9-2e65-4e28-aa2f-fd2c7b571ef4",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "fructose",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "c5ecaf2b-fd36-4c33-af6c-468dec3f26ec",
+"food_id": "38a41000-8c47-548b-ac57-220bfc1c7bf4",
+"nutrient_id": "sodium",
+"amount": 215.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "c65859fb-7ab5-45a8-a17d-829df2ad2f1a",
+"food_id": "aba23a32-27ed-5a4c-88ec-257ff9d35fcd",
+"nutrient_id": "sugar",
+"amount": 9.7,
+"created_at": "2026-08-13T22:08:33.375904+00:00"
+},
+{
+"id": "c6caf607-4872-4e0b-bac7-7750378c437d",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "selenium",
+"amount": 13.9,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "c8331bdc-c346-4c86-a235-33c035a7604a",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "iron",
+"amount": 0.68,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "c863ff0e-1591-4ec5-8787-4cf62bf97015",
+"food_id": "b339adcc-404c-580d-8473-84e45f5fd948",
+"nutrient_id": "saturatedFat",
+"amount": 0.4,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "c8a5cb61-817a-4561-b6c6-eefaca6f102c",
+"food_id": "c235493b-4718-5cb9-8d7d-2e2145bb12fc",
+"nutrient_id": "protein",
+"amount": 13.0,
+"created_at": "2026-08-21T01:43:48.840191+00:00"
+},
+{
+"id": "c9c89118-3a34-42a3-8de7-5d2b9dcef853",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "threonine",
+"amount": 0.886,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "c9f9ef64-3cc4-4299-a5c6-0c094b9c7fd8",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "potassium",
+"amount": 98.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "ca09dcc3-506a-40de-bd33-098057ad71bb",
+"food_id": "4371eb74-4cd9-5aa4-bfb5-c0d67ae23f1f",
+"nutrient_id": "calories",
+"amount": 451.0,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "ca0c7d48-27c7-4bff-9961-0de714df9ca1",
+"food_id": "6a8f2144-a7d3-5657-a738-c605b42b662f",
+"nutrient_id": "addedSugar",
+"amount": 7.3,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "ca3cbf37-f526-4354-9392-a72b01ecd649",
+"food_id": "485814be-3dbc-50b4-b025-7746b716eafc",
+"nutrient_id": "carbohydrates",
+"amount": 3.3,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "ca8b8bea-e6e7-40f4-9870-843a8fe706b7",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "butyricAcid",
+"amount": 0.004,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "ca8c0b98-8100-4161-afbf-0a3bc0bcdfaf",
+"food_id": "a76a7902-df0f-5d5f-9250-6330643e53bd",
+"nutrient_id": "addedSugar",
+"amount": 47.0,
+"created_at": "2026-08-22T12:56:22.677059+00:00"
+},
+{
+"id": "ca9fd905-292d-4989-8a96-0b9f1e118589",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "monounsaturatedFat",
+"amount": 9.391,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "caffc28a-a63a-495c-beec-86a84926f252",
+"food_id": "812e6583-0a08-508c-aff7-9540d501c1d6",
+"nutrient_id": "carbohydrates",
+"amount": 56.0,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "cbf1bba2-3f52-4f90-93a8-5576a2b102d5",
+"food_id": "15d9a0f2-aaea-50dd-bd5e-e9d20271a33f",
+"nutrient_id": "addedSugar",
+"amount": 30.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "cc2eaa70-706a-426c-a17c-2b691bd245a2",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "manganese",
+"amount": 0.03,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "cd823541-8f70-4538-8d90-61a74a4944cb",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "vitaminA",
+"amount": 219.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "d02389d0-bcd5-4480-9f46-46a6c8b83e4b",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "betaTocopherol",
+"amount": 0.02,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "d035b9a5-b8a1-4e4b-8f22-5e3a569ad401",
+"food_id": "812e6583-0a08-508c-aff7-9540d501c1d6",
+"nutrient_id": "addedSugar",
+"amount": 0.0,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "d0bd21a9-b402-4d5a-a19a-b3ea6ff19dc1",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "epa",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "d13d1377-b71e-4c85-a09c-6f39880b4910",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "alanine",
+"amount": 0.703,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "d25f1cbf-ad2c-4852-931d-5e7e2e1f6125",
+"food_id": "e2c0a278-011b-5ca1-bd41-74bcb58e261d",
+"nutrient_id": "sodium",
+"amount": 474.0,
+"created_at": "2026-08-16T14:13:39.18431+00:00"
+},
+{
+"id": "d2afc135-4366-4f43-b5c7-cc2687dd7568",
+"food_id": "ed19bd6c-c3ec-53cb-a8d4-0c16af17101b",
+"nutrient_id": "transFat",
+"amount": 1.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "d2fe9fa9-53af-4a9a-94b2-2bbba1744b1f",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "vitaminAIu",
+"amount": 1002.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "d32a750b-efa6-4599-9b07-f86a3969f500",
+"food_id": "4371eb74-4cd9-5aa4-bfb5-c0d67ae23f1f",
+"nutrient_id": "protein",
+"amount": 8.1,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "d50165fc-1c36-4812-a67d-d5a1577e7bc6",
+"food_id": "f84086b7-c47c-53cc-a602-afb01ab86318",
+"nutrient_id": "carbohydrates",
+"amount": 60.0,
+"created_at": "2026-08-17T19:05:28.500509+00:00"
+},
+{
+"id": "d5cc9f49-aa9a-40e4-b276-fc59b5d4972d",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "addedVitaminE",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "d5dd40fb-e460-49dc-bd3c-d0ae16ce6153",
+"food_id": "4371eb74-4cd9-5aa4-bfb5-c0d67ae23f1f",
+"nutrient_id": "addedSugar",
+"amount": 7.5,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "d5e19004-159a-4f8b-a395-c126162b9b84",
+"food_id": "30f9c41c-fa8c-5ace-92b0-40b98f00ce13",
+"nutrient_id": "carbohydrates",
+"amount": 4.6,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "d679be5b-1a1e-4fee-8c39-2931e5b1ce95",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "fluoride",
+"amount": 1.2,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "d718a33a-b878-4c39-a041-f9f64fd7e901",
+"food_id": "e2c0a278-011b-5ca1-bd41-74bcb58e261d",
+"nutrient_id": "cholesterol",
+"amount": 0.0,
+"created_at": "2026-08-16T14:13:39.18431+00:00"
+},
+{
+"id": "d7864f84-5bde-4bfb-9caf-c3c6958bd8df",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "betaCarotene",
+"amount": 35.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "d7c4bf94-ea3d-4777-9b43-16b64b5cecdf",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "retinol",
+"amount": 216.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "d8a88000-7c65-4de4-81cf-5513102bdbf4",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "vitaminK",
+"amount": 2.8,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "d92ece77-9125-4baf-9033-d1ca6019e92d",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "alphaCarotene",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "d94d102e-36de-4b0d-b449-6d1aee31ec4e",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "ala",
+"amount": 0.365,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "d96f829c-dd52-4af3-8b67-43f00ae3a3d8",
+"food_id": "4a5c3d26-691e-5566-ab60-69b57084ec40",
+"nutrient_id": "transFat",
+"amount": 0.5,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "d98b5e27-cef8-44ae-9669-90bd12a34a46",
+"food_id": "912e5910-2978-50ba-a630-2f9d0ba19c23",
+"nutrient_id": "protein",
+"amount": 6.5,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "dac1bf79-b76c-4b58-a3ad-9cdb5362bbd3",
+"food_id": "2b7fdea7-7ece-5f09-83e6-5f07d9473887",
+"nutrient_id": "fat",
+"amount": 3.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "dad4a8e7-f85b-429e-bf54-05e06dda53df",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "betaCryptoxanthin",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "daf98452-12e5-4680-91f3-73caea36d8e2",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "glycine",
+"amount": 0.429,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "db22f4da-3d80-4c4e-92b0-be59c9424b85",
+"food_id": "86a446af-6155-557f-87f5-9546da40a11a",
+"nutrient_id": "carbohydrates",
+"amount": 40.0,
+"created_at": "2026-08-22T22:55:52.817821+00:00"
+},
+{
+"id": "db48a023-d9fb-4fb3-83e7-a88e3a52f336",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "alcohol",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "db7df036-3514-4495-a9dc-2fcce7c51609",
+"food_id": "86a446af-6155-557f-87f5-9546da40a11a",
+"nutrient_id": "sugar",
+"amount": 2.2,
+"created_at": "2026-08-22T22:55:52.817821+00:00"
+},
+{
+"id": "dc72db2a-f4b5-4ce8-9396-23ce4e4649da",
+"food_id": "b339adcc-404c-580d-8473-84e45f5fd948",
+"nutrient_id": "protein",
+"amount": 12.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "dcddcf84-057a-41d1-8a51-72764dcd994a",
+"food_id": "90a26f8f-d008-5abf-bcc2-9022e7b73209",
+"nutrient_id": "fat",
+"amount": 31.0,
+"created_at": "2026-08-21T16:58:06.762485+00:00"
+},
+{
+"id": "dd0ab440-98e9-440e-995b-dea8869038d0",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "tryptophan",
+"amount": 0.32,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "dd5eca21-4901-4c27-8121-2a814c01d26e",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "monosaccharides",
+"amount": 0.4,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "dd65cb98-0619-46f5-83aa-c759faf40eb0",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "stearicAcid",
+"amount": 4.007,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "ddd87fa2-39ce-4099-abc3-3482bbc40739",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "folicAcid",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "de860d48-ba34-4f19-8d1d-cb13ce2c2d8b",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "erucicAcid",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "dfca94e3-36df-4043-874b-5a91e10aa6f9",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "isoleucine",
+"amount": 0.728,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "e00268c6-8cef-43a3-ada4-cf2e880aa2f8",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "gadoleicAcid",
+"amount": 0.029,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "e0647885-5efc-4475-8f8b-a6b3d7694cfb",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "vitaminDIu",
+"amount": 88.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "e090c587-2a86-400d-9f3f-10826530bbde",
+"food_id": "4a5c3d26-691e-5566-ab60-69b57084ec40",
+"nutrient_id": "calories",
+"amount": 227.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "e0a38e40-6a50-41d6-9138-3f8232b12139",
+"food_id": "d0bc31cb-510f-5aeb-8be5-7922e4e9413b",
+"nutrient_id": "vitaminE",
+"amount": 1.9,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "e0c11bf5-f830-479b-a54e-4cca0b8202bc",
+"food_id": "ed19bd6c-c3ec-53cb-a8d4-0c16af17101b",
+"nutrient_id": "fat",
+"amount": 68.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "e14015cb-4048-42c5-a206-07c99a134b58",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "erucicAcid",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "e19061dc-0c9d-4dc5-97ea-129b4a94bf2c",
+"food_id": "e2c0a278-011b-5ca1-bd41-74bcb58e261d",
+"nutrient_id": "calories",
+"amount": 275.0,
+"created_at": "2026-08-16T14:13:39.18431+00:00"
+},
+{
+"id": "e4054cd5-d724-452c-8176-f2aaa6cb280f",
+"food_id": "c235493b-4718-5cb9-8d7d-2e2145bb12fc",
+"nutrient_id": "carbohydrates",
+"amount": 2.8,
+"created_at": "2026-08-21T01:43:48.840191+00:00"
+},
+{
+"id": "e434f0b1-ed17-4175-ae3d-2d42fc71486a",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "dpa",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "e59e063e-f033-4a1d-b119-40ee336faf16",
+"food_id": "b339adcc-404c-580d-8473-84e45f5fd948",
+"nutrient_id": "carbohydrates",
+"amount": 73.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "e5a70585-2ca1-4f99-bd84-da717b2f7245",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "betaine",
+"amount": 0.7,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "e5fbe58e-3cf1-4cf4-81ed-572071e2e4e7",
+"food_id": "485814be-3dbc-50b4-b025-7746b716eafc",
+"nutrient_id": "transFat",
+"amount": 0.6,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "e62c3ffb-51e3-4a4e-b8cc-2230508eef99",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "magnesium",
+"amount": 13.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "e68014f3-b9ec-4bf2-9bc9-786d34370411",
+"food_id": "4371eb74-4cd9-5aa4-bfb5-c0d67ae23f1f",
+"nutrient_id": "transFat",
+"amount": 0.2,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "e785ac3e-14f1-4e07-bda0-cfb38b322950",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "calcium",
+"amount": 62.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "e8719a4d-be4b-4f46-a372-1cad7a0309f8",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "fiber",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "eac8e478-453b-413e-8ef0-1379c8251d11",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "kilojoules",
+"amount": 1684.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "eb725be1-a114-4e58-ab2f-79f5f4bad9fb",
+"food_id": "3c741ad6-d762-575c-bd30-bf43c724afce",
+"nutrient_id": "fiber",
+"amount": 1.0,
+"created_at": "2026-08-21T01:43:48.840191+00:00"
+},
+{
+"id": "eb76d2ad-be66-4f42-a50a-e8b019d2a2c4",
+"food_id": "aba23a32-27ed-5a4c-88ec-257ff9d35fcd",
+"nutrient_id": "fat",
+"amount": 31.0,
+"created_at": "2026-08-13T22:08:33.375904+00:00"
+},
+{
+"id": "eb7de0ff-b151-4679-a300-9ea3f2954d41",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "dha",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "ec0af488-507d-4194-bac8-126a7e62d4f4",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "lycopene",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "ec170238-1f21-4929-959a-662c1746d0e3",
+"food_id": "aba23a32-27ed-5a4c-88ec-257ff9d35fcd",
+"nutrient_id": "carbohydrates",
+"amount": 39.0,
+"created_at": "2026-08-13T22:08:33.375904+00:00"
+},
+{
+"id": "ec20c6ad-5da6-45ae-8012-9a45e48080d6",
+"food_id": "30f9c41c-fa8c-5ace-92b0-40b98f00ce13",
+"nutrient_id": "fiber",
+"amount": 0.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "ed750e30-625e-499e-9534-72b2c3ba76a7",
+"food_id": "b339adcc-404c-580d-8473-84e45f5fd948",
+"nutrient_id": "addedSugar",
+"amount": 0.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "ef270a2f-5ddd-43c7-9489-7abdb063745f",
+"food_id": "912e5910-2978-50ba-a630-2f9d0ba19c23",
+"nutrient_id": "calories",
+"amount": 535.0,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "efd276b7-ccce-4a96-8fc1-fe8dfbfd3f64",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "potassium",
+"amount": 152.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "f104ffaa-32e7-4501-8ae0-9a188200c56a",
+"food_id": "90a26f8f-d008-5abf-bcc2-9022e7b73209",
+"nutrient_id": "carbohydrates",
+"amount": 60.0,
+"created_at": "2026-08-21T16:58:06.762485+00:00"
+},
+{
+"id": "f118a4f4-c600-4098-83b1-b4e0d2b61f39",
+"food_id": "f84086b7-c47c-53cc-a602-afb01ab86318",
+"nutrient_id": "fiber",
+"amount": 0.0,
+"created_at": "2026-08-17T19:05:28.500509+00:00"
+},
+{
+"id": "f11a61aa-33b0-4958-aea7-31bd712dafb2",
+"food_id": "38a41000-8c47-548b-ac57-220bfc1c7bf4",
+"nutrient_id": "protein",
+"amount": 5.4,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "f13c5ff2-f72e-426c-9107-816732f54139",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "galactose",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "f1e2e589-6258-4bfa-8114-7524012d81ed",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "deltaTocopherol",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "f2817b18-cfc9-4faf-8afa-0f33922a0d4f",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "tyrosine",
+"amount": 1.202,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "f2aa6c82-37e9-444f-8e33-293bb772f02a",
+"food_id": "15d9a0f2-aaea-50dd-bd5e-e9d20271a33f",
+"nutrient_id": "sodium",
+"amount": 365.0,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "f3628599-7b52-4063-9a1e-d08c0bda650b",
+"food_id": "a76a7902-df0f-5d5f-9250-6330643e53bd",
+"nutrient_id": "sugar",
+"amount": 47.0,
+"created_at": "2026-08-22T12:56:22.677059+00:00"
+},
+{
+"id": "f409e72e-4884-4c07-9efe-ac622ddc8c05",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "choline",
+"amount": 16.5,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "f4ed41bf-5753-47b9-a503-273b7cc63e7b",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "ala",
+"amount": 0.137,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "f55a3260-99d4-4250-92f1-04d06577d4cc",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "vitaminB5",
+"amount": 1.66,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "f5676b15-a08b-41c7-bc83-24c4b5fd3c7c",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "caffeine",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "f6012e05-55dc-42b6-98b9-f4b36cc8e334",
+"food_id": "485814be-3dbc-50b4-b025-7746b716eafc",
+"nutrient_id": "protein",
+"amount": 7.5,
+"created_at": "2026-08-13T22:12:02.814225+00:00"
+},
+{
+"id": "f7de5de6-3451-42d2-9f15-5e87ebdcd6da",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "caproicAcid",
+"amount": 0.529,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "f804536b-a714-4977-9fad-fd51a68883d7",
+"food_id": "90a26f8f-d008-5abf-bcc2-9022e7b73209",
+"nutrient_id": "protein",
+"amount": 5.5,
+"created_at": "2026-08-21T16:58:06.762485+00:00"
+},
+{
+"id": "f82253f3-be75-4e5e-9523-514d78bc1500",
+"food_id": "86a446af-6155-557f-87f5-9546da40a11a",
+"nutrient_id": "saturatedFat",
+"amount": 19.0,
+"created_at": "2026-08-22T22:55:52.817821+00:00"
+},
+{
+"id": "f8f1cdff-536d-4432-8b9e-1cfd91acb3af",
+"food_id": "4371eb74-4cd9-5aa4-bfb5-c0d67ae23f1f",
+"nutrient_id": "sugar",
+"amount": 8.0,
+"created_at": "2026-08-21T00:02:00.058105+00:00"
+},
+{
+"id": "f8f5cc54-f5fd-4097-bf5a-d26f293b372e",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "fiber",
+"amount": 0.0,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "f93acf93-2897-40a0-a918-6cf7f7f6c947",
+"food_id": "e2c0a278-011b-5ca1-bd41-74bcb58e261d",
+"nutrient_id": "fat",
+"amount": 4.3,
+"created_at": "2026-08-16T14:13:39.18431+00:00"
+},
+{
+"id": "f9777f00-a7a7-40a5-b8c9-cf3d3fa26be3",
+"food_id": "30f9c41c-fa8c-5ace-92b0-40b98f00ce13",
+"nutrient_id": "sugar",
+"amount": 4.6,
+"created_at": "2026-08-13T22:10:54.371344+00:00"
+},
+{
+"id": "f9f4a18f-300b-4e7f-9342-2c0ce2d21d16",
+"food_id": "a76a7902-df0f-5d5f-9250-6330643e53bd",
+"nutrient_id": "transFat",
+"amount": 4.3,
+"created_at": "2026-08-22T12:56:22.677059+00:00"
+},
+{
+"id": "faa3c7c7-2590-4460-bee2-9d7688f7597e",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "capricAcid",
+"amount": 0.006,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "fbb70df3-74bd-4e99-a582-c4bb63a5a182",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "lysine",
+"amount": 0.989,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "fc86f736-222e-4b38-a88e-67a030766527",
+"food_id": "15cc7547-662d-55bf-803c-bf16bd4455aa",
+"nutrient_id": "fat",
+"amount": 14.84,
+"created_at": "2026-08-20T15:29:51.86848+00:00"
+},
+{
+"id": "fd9fb73a-095b-49e6-ab65-bcff026fca23",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "dihydrophylloquinone",
+"amount": 0.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "fea9345c-f12f-4fba-aca3-459a482c9a47",
+"food_id": "0fabc870-8b1c-5120-842a-f58572a3d871",
+"nutrient_id": "retinol",
+"amount": 258.0,
+"created_at": "2026-07-29T19:36:51.69775+00:00"
+},
+{
+"id": "feb0d07d-626d-4511-8cff-7167ce57931d",
+"food_id": "aba23a32-27ed-5a4c-88ec-257ff9d35fcd",
+"nutrient_id": "protein",
+"amount": 18.0,
+"created_at": "2026-08-13T22:08:33.375904+00:00"
+}
+]

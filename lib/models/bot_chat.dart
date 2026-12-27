@@ -329,7 +329,7 @@ class BotModel {
     BotModel(
       'nemochonk-nano',
       'NemoChonk Nano 95B-A7B',
-      'MoE da Mistral · o mais esperto local, mais lento; usa ~60 GB de RAM',
+      'MoE da Mistral · o mais esperto local e ~2x mais rápido que o Qwen 4; vê fotos',
     ),
     BotModel(
       'nemochonk-nano-unc',

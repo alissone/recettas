@@ -25,6 +25,7 @@ import os
 import re
 import sys
 from datetime import datetime
+from pathlib import Path
 from typing import Callable
 
 import agent
@@ -90,9 +91,25 @@ BOT_MAX_TOKENS = int(os.environ.get("BOT_MAX_TOKENS") or 2048)
 # leaving room for the system prompt and the answer.
 HISTORY_CHARS = int((BOT_CTX - BOT_MAX_TOKENS - 1024) * 3.5)
 
+# Models that see images only when their vision projector (mmproj-*.gguf) has been downloaded
+# into this folder of C:\dev\locallama\models (the start script loads it if it's there).
+MMPROJ_DIRS = {
+    "muse-glimmer": "Muse-Glimmer-1.5-30B",
+    "muse-glimmer-unc": "Muse-Glimmer-1.5-30B-Uncensored",
+    "nemochonk-nano": "NemoChonk-Nano-95B-A7B",
+    "nemochonk-nano-unc": "NemoChonk-Nano-95B-A7B-Uncensored",
+}
+
+
 def has_vision(name: str | None) -> bool:
-    """Claude, the Qwen4 and Muse Glimmer servers (started with their mmproj) see images."""
-    return name == CLAUDE or (name or "").startswith(("qwen4", "muse-glimmer"))
+    """Claude and the Qwen4 servers see images; Muse / NemoChonk when their mmproj is on disk."""
+    name = name or ""
+    if name == CLAUDE or name.startswith("qwen4"):
+        return True
+    folder = MMPROJ_DIRS.get(name)
+    if not folder:
+        return False
+    return any((Path(agent.LOCALLAMA_DIR) / "models" / folder).glob("mmproj*.gguf"))
 
 
 def think_for(name: str | None) -> str | bool:

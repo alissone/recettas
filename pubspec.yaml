@@ -60,6 +60,8 @@ dependencies:
   app_links: ^7.2.1
   pasteboard: ^0.6.0
   camera: ^0.12.1
+  # QR labels of the Farmácia (qr_dose_scanner_screen.dart).
+  mobile_scanner: ^7.0.0
   gal: ^2.3.3
   printing: ^5.14.2
   pdf: ^3.11.3

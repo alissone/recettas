@@ -12,6 +12,7 @@ import 'chat_list_screen.dart';
 import 'chat_room_screen.dart';
 import 'files_screen.dart';
 import 'habits_screen.dart';
+import 'pharmacy_screen.dart';
 import 'purchases_screen.dart';
 import 'shopping_screen.dart';
 import 'todo_screen.dart';
@@ -130,6 +131,16 @@ class HomeShellState extends State<HomeShell> {
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => BotChatScreen(chat: chat)))
         .then((_) => BotChatRepository.instance.refreshChats());
+  }
+
+  /// Eu tab + Farmácia with the dose sheet for a QR label's packages (a
+  /// link - see DeepLinkService).
+  void openPharmacy(List<String> packageIds) {
+    dismissBanner();
+    setState(() => _currentIndex = HabitsScreen.tabIndex);
+    homeTabIndex.value = HabitsScreen.tabIndex;
+    Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => PharmacyScreen(doseFor: packageIds)));
   }
 
   /// Thin wrapper over the app-wide balloon (see AppBanner).

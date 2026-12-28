@@ -85,6 +85,16 @@ gets the open items and skips what is already there. Rules are in
 and **Desfazer** work the same. Dry run: `.venv\Scripts\python.exe
 home_agent.py "na cozinha tem que trocar a torneira" --lista "Pintar a sala"`.
 
+**Farmácia.** Eu → Farmácia (migrations 067 and 068): medicines, their
+packages (each with its own stock, place and QR label) and doses, shared by
+the accounts in `pharmacy_members`; symptoms / illnesses / side effects stay
+private to each account. The assistant chat uses it
+through `bot_health.py`: `get_pharmacy` and `read_leaflet` (the leaflet text
+pasted on the medicine) to read, `log_dose`, `log_health_event`,
+`end_health_event` and `save_medication` to write, all with **Desfazer**.
+Stock is never stored: it is a package's stock moves minus its doses, same rules as
+`lib/models/pharmacy.dart`.
+
 The recorder has a PT/EN switch; it's saved in `voice_notes.language`
 (migration 046) and passed to WhisperX and to the assistant.
 

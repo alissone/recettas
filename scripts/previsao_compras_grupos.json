@@ -1,10 +1,98 @@
 {
+ "1 bandeja de morangos (bombom de morango)": {
+  "produto": "Morango",
+  "estoque": true
+ },
+ "1 cabeça de alho": {
+  "produto": "Alho",
+  "estoque": true
+ },
+ "1 caixa de leite condensado (bombom de morango)": {
+  "produto": "Leite condensado",
+  "estoque": true
+ },
+ "1 copo de requeijão (fricassê)": {
+  "produto": "Requeijão",
+  "estoque": true
+ },
  "1 kg de coxa de frango": {
   "produto": "Coxa de frango",
   "estoque": true
  },
+ "1 lata de milho (fricassê)": {
+  "produto": "Milho",
+  "estoque": true
+ },
+ "1 lata pequena de ervilha": {
+  "produto": "Ervilha",
+  "estoque": true
+ },
+ "1 limão (bombom de morango)": {
+  "produto": "Limão",
+  "estoque": true
+ },
+ "1 pacote de arroz": {
+  "produto": "Arroz",
+  "estoque": true
+ },
+ "1 pacote pequeno de batata palha (fricassê)": {
+  "produto": "Batata palha",
+  "estoque": true
+ },
+ "1 pacote pequeno de morangos (bombom de morango)": {
+  "produto": "Morango",
+  "estoque": true
+ },
+ "1 pacote pequeno de uvas-passas": {
+  "produto": "Uva-passa",
+  "estoque": true
+ },
+ "1 sachê de molho de tomate, opcional (fricassê)": {
+  "produto": "Molho de tomate",
+  "estoque": true
+ },
+ "1 sachê pequeno de maionese (salada de maionese)": {
+  "produto": "Maionese",
+  "estoque": true
+ },
+ "150 g de chocolate ao leite ou meio amargo (bombom de morango)": {
+  "produto": "Chocolate",
+  "estoque": true
+ },
+ "150 g de queijo mussarela (batata gratinada)": {
+  "produto": "Queijo",
+  "estoque": true
+ },
  "1l": {
   "produto": "Leite líquido",
+  "estoque": true
+ },
+ "2 cebolas": {
+  "produto": "Cebola",
+  "estoque": true
+ },
+ "2 cenouras": {
+  "produto": "Cenoura",
+  "estoque": true
+ },
+ "2 ovos (salada de maionese)": {
+  "produto": "Ovos",
+  "estoque": true
+ },
+ "400 g de peito de frango (fricassê)": {
+  "produto": "Peito de frango",
+  "estoque": true
+ },
+ "5 batatas médias": {
+  "produto": "Batata inglesa",
+  "estoque": true
+ },
+ "50 g de queijo parmesão (batata gratinada)": {
+  "produto": "Queijo parmesão",
+  "estoque": true
+ },
+ "700 g de frango para assar, coxas e sobrecoxas": {
+  "produto": "Coxa de frango",
   "estoque": true
  },
  "abacaxi": {
@@ -47,6 +135,10 @@
   "produto": "Aliança",
   "estoque": false
  },
+ "alicate": {
+  "produto": "Alicate",
+  "estoque": false
+ },
  "alicate elétrico": {
   "produto": "Alicate elétrico",
   "estoque": false
@@ -82,6 +174,14 @@
  "amendoim confeitado": {
   "produto": "Amendoim confeitado",
   "estoque": true
+ },
+ "amigo da onça alisson": {
+  "produto": "Amigo da onça",
+  "estoque": false
+ },
+ "amigo da onça carol": {
+  "produto": "Amigo da onça",
+  "estoque": false
  },
  "antitranspirante": {
   "produto": "Desodorante",
@@ -148,6 +248,10 @@
   "estoque": true
  },
  "bala": {
+  "produto": "Bala",
+  "estoque": true
+ },
+ "bala finni": {
   "produto": "Bala",
   "estoque": true
  },
@@ -224,6 +328,10 @@
   "estoque": true
  },
  "biscoito recheado": {
+  "produto": "Biscoito recheado",
+  "estoque": true
+ },
+ "biscoito recheado x2": {
   "produto": "Biscoito recheado",
   "estoque": true
  },
@@ -399,9 +507,17 @@
   "produto": "Chave soquete",
   "estoque": false
  },
+ "chaveiro": {
+  "produto": "Chaveiro",
+  "estoque": false
+ },
  "chaveiro alice": {
   "produto": "Chaveiro",
   "estoque": false
+ },
+ "chia": {
+  "produto": "Chia",
+  "estoque": true
  },
  "chocolate granulado": {
   "produto": "Chocolate granulado",
@@ -482,6 +598,10 @@
  "colher medida": {
   "produto": "Colher medida",
   "estoque": false
+ },
+ "colorau": {
+  "produto": "Colorau",
+  "estoque": true
  },
  "comida cachoeira": {
   "produto": "Refeição fora",
@@ -599,6 +719,10 @@
   "produto": "Creme de leite",
   "estoque": true
  },
+ "creme de leite x8": {
+  "produto": "Creme de leite",
+  "estoque": true
+ },
  "creme dental": {
   "produto": "Creme dental",
   "estoque": true
@@ -619,6 +743,10 @@
   "produto": "Cuscuz de arroz",
   "estoque": true
  },
+ "cuscuz x2": {
+  "produto": "Cuscuz",
+  "estoque": true
+ },
  "cuscuz x4": {
   "produto": "Cuscuz",
   "estoque": true
@@ -627,12 +755,20 @@
   "produto": "Remédio",
   "estoque": true
  },
+ "cúrcuma": {
+  "produto": "Cúrcuma",
+  "estoque": true
+ },
  "danone zero lactose": {
   "produto": "Iogurte",
   "estoque": true
  },
  "delineador carol": {
   "produto": "Delineador",
+  "estoque": false
+ },
+ "depakene": {
+  "produto": "Remédio",
   "estoque": false
  },
  "depakene carol": {
@@ -646,6 +782,14 @@
  },
  "desinfetante": {
   "produto": "Desinfetante",
+  "estoque": true
+ },
+ "desodor": {
+  "produto": "Desodorante",
+  "estoque": true
+ },
+ "desodorante": {
+  "produto": "Desodorante",
   "estoque": true
  },
  "desodorante (alisson)": {
@@ -710,6 +854,10 @@
  },
  "enfeites natal": {
   "produto": "Enfeites de Natal",
+  "estoque": false
+ },
+ "envelope": {
+  "produto": "Envelope",
   "estoque": false
  },
  "escola ravi novembro": {
@@ -836,7 +984,19 @@
   "produto": "Gasolina",
   "estoque": false
  },
+ "gasolina moto mãe carol": {
+  "produto": "Gasolina",
+  "estoque": false
+ },
  "gelatina": {
+  "produto": "Gelatina",
+  "estoque": true
+ },
+ "gelatina x3": {
+  "produto": "Gelatina",
+  "estoque": true
+ },
+ "gelatina x5": {
   "produto": "Gelatina",
   "estoque": true
  },
@@ -847,6 +1007,14 @@
  "gengibre": {
   "produto": "Gengibre",
   "estoque": true
+ },
+ "gergelim": {
+  "produto": "Gergelim",
+  "estoque": true
+ },
+ "glicina": {
+  "produto": "Glicina",
+  "estoque": false
  },
  "google one alisson": {
   "produto": "Google One",
@@ -964,6 +1132,10 @@
   "produto": "Ketchup",
   "estoque": true
  },
+ "kicaldo": {
+  "produto": "Kicaldo",
+  "estoque": true
+ },
  "kit barba alisson": {
   "produto": "Kit barba",
   "estoque": false
@@ -971,6 +1143,10 @@
  "kit sutura": {
   "produto": "Kit sutura",
   "estoque": false
+ },
+ "kiwi": {
+  "produto": "Kiwi",
+  "estoque": true
  },
  "laranja": {
   "produto": "Laranja",
@@ -982,6 +1158,10 @@
  },
  "lasanha sadia de calabresa": {
   "produto": "Lasanha",
+  "estoque": true
+ },
+ "latinha refrigerante": {
+  "produto": "Refrigerante",
   "estoque": true
  },
  "leite": {
@@ -1128,6 +1308,10 @@
   "produto": "Mel",
   "estoque": true
  },
+ "melancia": {
+  "produto": "Melancia",
+  "estoque": true
+ },
  "melatonina": {
   "produto": "Melatonina",
   "estoque": false
@@ -1142,6 +1326,10 @@
  },
  "milho": {
   "produto": "Milho",
+  "estoque": true
+ },
+ "milho de pipoca": {
+  "produto": "Milho de pipoca",
   "estoque": true
  },
  "milho verde": {
@@ -1300,6 +1488,10 @@
   "produto": "Pão",
   "estoque": true
  },
+ "papel 500 folhas": {
+  "produto": "Papel ofício",
+  "estoque": false
+ },
  "papel alumínio": {
   "produto": "Papel alumínio",
   "estoque": true
@@ -1358,6 +1550,10 @@
  },
  "passagem carol codó": {
   "produto": "Passagem",
+  "estoque": false
+ },
+ "pasta perfurada nas americanas com perfurador": {
+  "produto": "Pasta perfurada",
   "estoque": false
  },
  "pastel torcida churrasco 35g": {
@@ -1420,6 +1616,10 @@
   "produto": "Picolé",
   "estoque": true
  },
+ "picolé x2": {
+  "produto": "Picolé",
+  "estoque": true
+ },
  "pilha controle": {
   "produto": "Pilha",
   "estoque": true
@@ -1448,6 +1648,10 @@
   "produto": "Pix",
   "estoque": false
  },
+ "pix para carlos magno gomes costa": {
+  "produto": "Pix",
+  "estoque": false
+ },
  "pix pulmão": {
   "produto": "Pix",
   "estoque": false
@@ -1472,12 +1676,24 @@
   "produto": "Pneu de moto",
   "estoque": false
  },
+ "polpa acerola": {
+  "produto": "Polpa de acerola",
+  "estoque": true
+ },
  "polpa de fruta": {
   "produto": "Polpa de fruta",
   "estoque": true
  },
  "polpa de suco fruta x3": {
   "produto": "Polpa de fruta",
+  "estoque": true
+ },
+ "polpa goiaba": {
+  "produto": "Polpa de goiaba",
+  "estoque": true
+ },
+ "polpa tamarindo": {
+  "produto": "Polpa de tamarindo",
   "estoque": true
  },
  "pontas parafusadeira": {
@@ -1508,12 +1724,24 @@
   "produto": "Presunto",
   "estoque": true
  },
+ "probiocare remédio": {
+  "produto": "Remédio",
+  "estoque": false
+ },
  "puxadores academia 8/8": {
   "produto": "Puxadores de academia",
   "estoque": false
  },
+ "páprica doce": {
+  "produto": "Páprica doce",
+  "estoque": true
+ },
  "páprica doce tempero": {
   "produto": "Páprica doce",
+  "estoque": true
+ },
+ "pães": {
+  "produto": "Pão",
   "estoque": true
  },
  "pão": {
@@ -1580,6 +1808,10 @@
   "produto": "Ração de gato",
   "estoque": true
  },
+ "ração gato cachorro": {
+  "produto": "Ração",
+  "estoque": true
+ },
  "ração pinto": {
   "produto": "Ração de pinto",
   "estoque": true
@@ -1595,6 +1827,10 @@
  "recarga de celular (alisson)": {
   "produto": "Recarga de celular",
   "estoque": false
+ },
+ "red bull": {
+  "produto": "Energético",
+  "estoque": true
  },
  "rede": {
   "produto": "Rede",
@@ -1621,6 +1857,10 @@
   "estoque": true
  },
  "refrigerante guaraná antártica": {
+  "produto": "Refrigerante",
+  "estoque": true
+ },
+ "refrigerante pitchula": {
   "produto": "Refrigerante",
   "estoque": true
  },
@@ -1680,6 +1920,10 @@
   "produto": "Rolo de pintura",
   "estoque": false
  },
+ "roupa": {
+  "produto": "Roupa",
+  "estoque": false
+ },
  "roupa carol": {
   "produto": "Roupa",
   "estoque": false
@@ -1717,6 +1961,10 @@
   "estoque": true
  },
  "sabão em pó": {
+  "produto": "Sabão em pó",
+  "estoque": true
+ },
+ "sabão em pó x2": {
   "produto": "Sabão em pó",
   "estoque": true
  },
@@ -1792,6 +2040,10 @@
   "produto": "Tempero",
   "estoque": true
  },
+ "semente de abóbora": {
+  "produto": "Semente de abóbora",
+  "estoque": true
+ },
  "semente tomate": {
   "produto": "Semente de tomate",
   "estoque": false
@@ -1818,6 +2070,10 @@
  },
  "shampoo gato cachorro": {
   "produto": "Shampoo pet",
+  "estoque": true
+ },
+ "shampoo seda pretos luminosos 325ml": {
+  "produto": "Shampoo",
   "estoque": true
  },
  "short carol": {
@@ -1900,6 +2156,10 @@
   "produto": "Suco de uva",
   "estoque": true
  },
+ "suco em pó x3": {
+  "produto": "Suco em pó",
+  "estoque": true
+ },
  "suco pacote": {
   "produto": "Suco em pó",
   "estoque": true
@@ -1910,6 +2170,10 @@
  },
  "suco tang": {
   "produto": "Suco em pó",
+  "estoque": true
+ },
+ "suco uva": {
+  "produto": "Suco de uva",
   "estoque": true
  },
  "suco uva puro": {
@@ -1964,6 +2228,10 @@
   "produto": "Tempero",
   "estoque": true
  },
+ "tempero x3": {
+  "produto": "Tempero",
+  "estoque": true
+ },
  "terapia ravi": {
   "produto": "Terapia",
   "estoque": false
@@ -1971,6 +2239,10 @@
  "tinta branco neve casa": {
   "produto": "Tinta de parede",
   "estoque": false
+ },
+ "tinta cabelo carol": {
+  "produto": "Tinta de cabelo",
+  "estoque": true
  },
  "tinta casa": {
   "produto": "Tinta de parede",
@@ -2064,6 +2336,10 @@
   "produto": "Película do carro",
   "estoque": false
  },
+ "vinho": {
+  "produto": "Vinho",
+  "estoque": true
+ },
  "viseira capacete": {
   "produto": "Viseira de capacete",
   "estoque": false
@@ -2127,5 +2403,9 @@
  "óleo moto 1l": {
   "produto": "Óleo de moto",
   "estoque": false
+ },
+ "óleo ou azeite": {
+  "produto": "Óleo de cozinha",
+  "estoque": true
  }
 }

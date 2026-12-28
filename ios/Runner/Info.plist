@@ -58,7 +58,7 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Tirar foto de cupons fiscais para registrar compras</string>
+	<string>Tirar foto de cupons fiscais para registrar compras e ler etiquetas QR da farmácia</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Gravar notas de voz para transcrever e virar afazeres</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

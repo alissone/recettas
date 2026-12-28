@@ -454,7 +454,8 @@ def todos_text(rows: list[dict], categories: dict[str, str], now: datetime | Non
 ACTIONS = {"add_todos", "create_event", "add_shopping_items", "add_expenses", "log_sleep",
            "save_pantry", "log_habit", "log_weight", "log_meter",
            "complete_todo", "pin_todo", "move_todo", "archive_todo",
-           "save_note", "append_note"}
+           "save_note", "append_note",
+           "log_dose", "log_health_event", "end_health_event", "save_medication"}
 
 # Questions that need live data. If the model answers one of these without
 # calling any tool (the 9B sometimes invents news or numbers), bot_chat
@@ -469,6 +470,8 @@ NEEDS_TOOL = [
                 r"|what can you do", re.I), "list_capabilities"),
     (re.compile(r"not[íi]cia|news|manchete", re.I), "get_news"),
     (re.compile(r"cozinha|despensa|geladeira|cozinho|cozinhar|receita", re.I), "get_pantry"),
+    (re.compile(r"rem[ée]dio|medicamento|comprimido|farm[áa]cia|\bbula\b|sintoma|"
+                r"efeitos? colatera|dor(es)? de cabe[çc]a", re.I), "get_pharmacy"),
     (re.compile(r"h[áa]bito", re.I), "get_habits"),
     (re.compile(r"reuni[ãa]o|reuni[õo]es|meeting", re.I), "list_meetings"),
     (re.compile(r"(nas|minhas|segundo as|pelas) notas|o que (eu )?anotei", re.I), "search_notes"),
@@ -525,6 +528,8 @@ AREAS = [
     ("Afazeres", ["get_todos", "add_todos", "create_event", "complete_todo", "pin_todo",
                   "move_todo", "archive_todo"]),
     ("Hábitos e saúde", ["get_habits", "log_habit", "log_sleep", "log_weight", "get_trends"]),
+    ("Farmácia e sintomas", ["get_pharmacy", "read_leaflet", "log_dose", "log_health_event",
+                             "end_health_event", "save_medication"]),
     ("Compras, gastos e casa", ["add_shopping_items", "add_expenses", "save_receipt",
                                 "log_meter"]),
     ("Cozinha", ["get_pantry", "get_recipes", "save_pantry"]),
@@ -593,10 +598,29 @@ NOTE_ACTIONS = [
           "content": {"type": "string"}}),
 ]
 
-# Read tools answered by worker.py through ToolContext.read (bot_data.py).
-READS = {"get_pantry", "get_recipes", "get_trends", "get_news"}
+# Read tools answered by worker.py through ToolContext.read (bot_data.py,
+# bot_health.py).
+READS = {"get_pantry", "get_recipes", "get_trends", "get_news", "get_pharmacy", "read_leaflet"}
 
 READ_TOOLS = [
+    tool("get_pharmacy",
+         "A farmácia da casa: remédios e quanto resta, validade, quem tomou o quê e quando, e "
+         "os sintomas, doenças e efeitos colaterais de cada pessoa. Use para qualquer pergunta "
+         "sobre remédios, dores, doenças ou padrões de saúde.",
+         {"days": {"type": "integer",
+                   "description": "Doses e sintomas dos últimos N dias (padrão 30; use 90 ou "
+                                  "mais para procurar padrões)"},
+          "person": {"type": "string",
+                     "description": "Só uma pessoa ('Eu' = o usuário); vazio = todas"}},
+         required=[]),
+    tool("read_leaflet",
+         "Lê a bula do fabricante salva num remédio da farmácia. Use para dose, intervalo, "
+         "interações, contraindicações e efeitos colaterais, em vez de responder de memória.",
+         {"medication": {"type": "string", "description": "Nome do remédio"},
+          "query": {"type": "string",
+                    "description": "O assunto, em palavras da bula ('reações adversas', "
+                                   "'interações álcool', 'posologia')"}},
+         required=["medication"]),
     tool("get_pantry",
          "O que tem na cozinha/despensa dele (salvo pelo app). Cada envio soma ao anterior, "
          "com data e hora; decida pela data o que ainda deve ter. Use para 'o que tem na "
@@ -622,7 +646,58 @@ READ_TOOLS = [
          required=[]),
 ]
 
+_PERSON = {"type": "string",
+           "description": "Nome da pessoa; omita se foi o próprio usuário"}
+_DATE = {"type": "string",
+         "description": "OBRIGATÓRIO quando não foi hoje: 'yesterday', '-2', 'friday' (a "
+                        "última) ou YYYY-MM-DD"}
+_TIME = {"type": "string", "description": "HH:MM (24h), se ele disse; omita se foi agora"}
+
 EDIT_TOOLS = [
+    tool("log_dose",
+         "Registra que alguém da casa tomou um remédio da farmácia e desconta do estoque. "
+         "'Tomei uma dipirona', 'a Ana tomou 20 gotas às 8h'.",
+         {"medication": {"type": "string", "description": "Nome do remédio"},
+          "amount": {"type": "number",
+                     "description": "Comprimidos, ml ou gotas; omita se ele não disse"},
+          "person": _PERSON, "date": _DATE, "time": _TIME,
+          "place": {"type": "string",
+                    "description": "De qual caixa, só se ele disse: o lugar ('bolsa') ou "
+                                   "'Caixa 2'"},
+          "reason": {"type": "string", "description": "Para quê, se ele disse"}},
+         required=["medication"]),
+    tool("log_health_event",
+         "Registra um sintoma, uma doença ou um efeito colateral de alguém da casa. 'Estou com "
+         "dor de cabeça', 'a Ana gripou ontem', 'o remédio me deu enjoo'.",
+         {"title": {"type": "string", "description": "Curto: 'Dor de cabeça', 'Gripe'"},
+          "kind": {"type": "string", "enum": ["sintoma", "doenca", "efeito"],
+                   "description": "'efeito' = efeito colateral de um remédio"},
+          "severity": {"type": "string", "enum": ["leve", "média", "forte"],
+                       "description": "Só se ele disse"},
+          "person": _PERSON, "date": _DATE, "time": _TIME,
+          "medication": {"type": "string",
+                         "description": "Só para 'efeito': o remédio suspeito"},
+          "notes": {"type": "string"}},
+         required=["title", "kind"]),
+    tool("end_health_event",
+         "Marca que um sintoma ou doença registrado passou ('a dor de cabeça passou').",
+         {"title": {"type": "string"}, "person": _PERSON, "date": _DATE, "time": _TIME},
+         required=["title"]),
+    tool("save_medication",
+         "Cadastra um remédio na farmácia ou, se já existe, acrescenta outra caixa ou frasco "
+         "dele ('comprei mais 20 dipironas'). Serve para fotos da caixa: copie só o que dá "
+         "para ler.",
+         {"name": {"type": "string", "description": "Nome, sem a concentração"},
+          "form": {"type": "string",
+                   "enum": ["comprimido", "capsula", "liquido", "gotas", "outro"]},
+          "strength": {"type": "string", "description": "Concentração: '500 mg'"},
+          "active_ingredient": {"type": "string"},
+          "stock": {"type": "number",
+                    "description": "Quanto tem na caixa: unidades, ou ml para liquido e gotas"},
+          "place": {"type": "string", "description": "Onde a caixa fica, se ele disse"},
+          "expires_on": {"type": "string",
+                         "description": "Validade YYYY-MM-DD; só mês/ano = último dia do mês"}},
+         required=["name"]),
     tool("log_weight", "Registra o peso dele agora (aba Peso). 'Pesei 82,4' -> 82.4.",
          {"weight_kg": {"type": "number"}}),
     tool("log_meter",

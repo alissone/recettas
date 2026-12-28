@@ -12,6 +12,7 @@ import 'gym_screen.dart';
 import 'habit_list_screen.dart';
 import 'home_shell.dart' show homeTabIndex;
 import 'nutrition_screen.dart';
+import 'pharmacy_screen.dart';
 import 'sleep_screen.dart';
 
 /// "Eu" tab: today at a glance across the three trackers. Each card
@@ -260,7 +261,11 @@ class _HabitsScreenState extends State<HabitsScreen> {
                   monthLine: _gymMonthLine,
                 ),
                 const SizedBox(height: 14),
-                _buildSleepTile(),
+                _buildLinkTile(
+                    Icons.bedtime_outlined, 'Sono', const SleepScreen()),
+                const SizedBox(height: 14),
+                _buildLinkTile(Icons.medication_outlined, 'Farmácia',
+                    const PharmacyScreen()),
                 const SizedBox(height: 14),
                 _buildAsyncCard<_HabitsData>(
                   icon: Icons.self_improvement,
@@ -281,8 +286,8 @@ class _HabitsScreenState extends State<HabitsScreen> {
     );
   }
 
-  /// Sleep has no summary to show here, so it is a plain link card.
-  Widget _buildSleepTile() {
+  /// Sono and Farmácia have no summary to show here: plain link cards.
+  Widget _buildLinkTile(IconData icon, String title, Widget screen) {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.white,
@@ -294,7 +299,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
         child: InkWell(
           borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
           onTap: () => Navigator.push(context,
-              MaterialPageRoute(builder: (_) => const SleepScreen())),
+              MaterialPageRoute(builder: (_) => screen)),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
@@ -306,12 +311,12 @@ class _HabitsScreenState extends State<HabitsScreen> {
                     borderRadius:
                         BorderRadius.circular(AppTheme.radiusXSmall),
                   ),
-                  child: const Icon(Icons.bedtime_outlined,
-                      color: AppTheme.primaryOrange, size: 22),
+                  child:
+                      Icon(icon, color: AppTheme.primaryOrange, size: 22),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
-                    child: Text('Sono', style: AppTheme.sectionTitle)),
+                    child: Text(title, style: AppTheme.sectionTitle)),
                 Icon(Icons.chevron_right,
                     color: AppTheme.mediumBrown),
               ],

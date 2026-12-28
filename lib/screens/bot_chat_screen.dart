@@ -96,6 +96,13 @@ const _quickActions = [
     todos: true,
   ),
   _QuickAction(
+    'Analisar remédios e sintomas',
+    Icons.medication_outlined,
+    'Olhe minha farmácia: remédios em casa, doses e sintomas dos últimos 90 '
+        'dias. Tem algum padrão, efeito colateral provável ou algo para eu '
+        'ficar de olho?',
+  ),
+  _QuickAction(
     'Notícias de hoje',
     Icons.newspaper_outlined,
     'Quais as notícias de hoje?',
@@ -1610,6 +1617,10 @@ class _ActionLineState extends State<_ActionLine> {
     'log_habit': Icons.task_alt,
     'log_weight': Icons.monitor_weight_outlined,
     'log_meter': Icons.speed_outlined,
+    'log_dose': Icons.medication_outlined,
+    'log_health_event': Icons.monitor_heart_outlined,
+    'end_health_event': Icons.healing_outlined,
+    'save_medication': Icons.medication_outlined,
     'complete_todo': Icons.check_circle_outline,
     'pin_todo': Icons.push_pin_outlined,
     'move_todo': Icons.swap_vert,

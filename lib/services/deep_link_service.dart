@@ -9,6 +9,7 @@ import '../models/bot_chat.dart';
 import '../models/chat.dart';
 import '../screens/home_shell.dart' show homeShellKey;
 import 'chat_notifier.dart';
+import 'pharmacy_labels.dart';
 import 'supabase_service.dart';
 
 /// Opens a chat from a link, e.g. the "Abrir no Recettas" link in the
@@ -16,6 +17,7 @@ import 'supabase_service.dart';
 ///
 ///   `recettas://chat/ROOM_ID`     person-to-person chat
 ///   `recettas://bot/BOT_CHAT_ID`  assistant chat
+///   `recettas://dose/PACKAGE_ID,...`  a Farmácia QR label (PharmacyLabels)
 ///
 /// The Discord link goes to web/abrir.html, which launches one of these
 /// in the installed app, or else opens the web build as
@@ -72,7 +74,8 @@ class DeepLinkService {
 
   Future<void> _handle(Uri uri) async {
     final target = parse(uri);
-    if (target == null) return;
+    final doseFor = PharmacyLabels.parse(uri.toString());
+    if (target == null && doseFor == null) return;
     // The shell may not be built yet on a cold start.
     for (var i = 0; i < 50 && homeShellKey.currentState == null; i++) {
       await Future.delayed(const Duration(milliseconds: 100));
@@ -85,6 +88,10 @@ class DeepLinkService {
         body: 'Depois de entrar, abra o link de novo.',
         icon: Icons.lock_outline,
       );
+      return;
+    }
+    if (target == null) {
+      shell.openPharmacy(doseFor!);
       return;
     }
     try {

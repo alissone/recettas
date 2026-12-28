@@ -81,6 +81,7 @@ try:
     import bot_chat
     import bot_data
     import bot_files
+    import bot_health
     import bot_notes
     import briefing
     import bot_tools
@@ -1288,8 +1289,19 @@ async def chat_notes(sb: AsyncClient, user_id: str, name: str, args: dict) -> st
         raise
 
 
+NO_PHARMACY = "Farmácia ainda não ativada (falta a migração 068 no Supabase)."
+
+
 async def chat_read(sb: AsyncClient, user_id: str, name: str, args: dict) -> str:
-    """bot_tools.READS: pantry, recipes, trends, news (bot_data.py)."""
+    """bot_tools.READS: pantry, recipes, trends, news (bot_data.py), pharmacy
+    (bot_health.py)."""
+    if name in bot_health.READS:
+        try:
+            return await bot_health.READS[name](sb, user_id, args)
+        except Exception as e:  # noqa: BLE001
+            if table_missing(e):
+                return NO_PHARMACY
+            raise
     if name == "get_pantry":
         return await bot_data.pantry_text(sb, user_id, args.get("days"))
     if name == "get_recipes":
@@ -1405,6 +1417,21 @@ async def chat_action(sb: AsyncClient, user_id: str, owner_id: str, cats: list[d
         return text
     if name == "log_habit":
         return await log_habit(sb, user_id, args, habits[0], habits[1], actions, said)
+    if name in bot_health.ACTIONS:
+        if name in ("log_dose", "log_health_event") and not args.get("date") \
+                and OTHER_DAY.search(said):
+            return (f"Não registrei: a mensagem cita outro dia. Chame {name} de novo com date "
+                    "('yesterday', 'friday', YYYY-MM-DD), ou date='today' se foi hoje.")
+        try:
+            text, action = await bot_health.ACTIONS[name](sb, user_id, args)
+        except Exception as e:  # noqa: BLE001
+            if table_missing(e):
+                return NO_PHARMACY
+            raise
+        if action:
+            actions.append(action)
+            log(f"Chat: {action['summary']}")
+        return text
     if name in ("save_note", "append_note"):
         try:
             fn = bot_notes.save_note if name == "save_note" else bot_notes.append_note

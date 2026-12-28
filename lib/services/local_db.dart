@@ -38,7 +38,7 @@ class LocalDb {
       kIsWeb
           ? inMemoryDatabasePath
           : p.join(await getDatabasesPath(), 'recettas_cache.db'),
-      version: 9,
+      version: 10,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE todos (
@@ -79,6 +79,7 @@ class LocalDb {
         await db.execute(_createContactsSql);
         await _createListTables(db);
         await db.execute(_createHomeItemsSql);
+        await db.execute(_createPharmacyRowsSql);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -115,6 +116,9 @@ class LocalDb {
           if (oldVersion >= 5) {
             await db.execute('ALTER TABLE voice_uploads ADD COLUMN target TEXT');
           }
+        }
+        if (oldVersion < 10) {
+          await db.execute(_createPharmacyRowsSql);
         }
       },
     );
@@ -214,6 +218,19 @@ class LocalDb {
       recorded_at TEXT NOT NULL,
       language TEXT NOT NULL DEFAULT 'pt',
       target TEXT
+    )
+  ''';
+
+  /// "Farmácia" (PharmacyRepository): the rows of its four server tables
+  /// (tbl), as JSON; dirty = 1 still has to be sent.
+  static const _createPharmacyRowsSql = '''
+    CREATE TABLE pharmacy_rows (
+      id TEXT PRIMARY KEY,
+      tbl TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      data TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      dirty INTEGER NOT NULL DEFAULT 0
     )
   ''';
 

@@ -246,7 +246,9 @@ struct TodoProvider: AppIntentTimelineProvider {
 // MARK: - Views
 
 extension Color {
-  static let recettasOrange = Color(red: 1.0, green: 0x8C / 255, blue: 0x42 / 255)
+  // Google Calendar's blue, to sit next to its widget (as does
+  // WidgetBackground).
+  static let widgetAccent = Color("WidgetAccent")
   static let urgentRed = Color(red: 0.86, green: 0.24, blue: 0.2)
 }
 
@@ -265,23 +267,30 @@ struct TodoWidgetView: View {
 
   // MARK: Home Screen
 
-  /// Rows that fit at the small text size, header included.
-  private var homeRows: Int {
-    switch family {
-    case .systemSmall: return 8
-    case .systemMedium: return 8
-    case .systemLarge: return 21
-    case .systemExtraLarge: return 21
-    default: return 8
-    }
+  private static let headerHeight: CGFloat = 16
+  private static let headerGap: CGFloat = 8
+  private static let rowHeight: CGFloat = 16
+  private static let rowGap: CGFloat = 4
+
+  /// Whole rows that fit under the header. Widget heights vary by phone, and
+  /// one row too many pushes the header out past the rounded corners.
+  private static func rowsThatFit(_ height: CGFloat) -> Int {
+    let free = height - headerHeight - headerGap
+    return max(1, Int((free + rowGap) / (rowHeight + rowGap)))
   }
 
   private var home: some View {
-    VStack(alignment: .leading, spacing: 0) {
+    GeometryReader { geo in
+      homeContent(rowLimit: Self.rowsThatFit(geo.size.height))
+    }
+  }
+
+  private func homeContent(rowLimit: Int) -> some View {
+    VStack(alignment: .leading, spacing: Self.headerGap) {
       HStack(spacing: 4) {
         Text("Tarefas")
-          .font(.system(size: 12, weight: .bold, design: .rounded))
-          .foregroundStyle(Color.recettasOrange)
+          .font(.system(size: 13, weight: .bold, design: .rounded))
+          .foregroundStyle(Color.widgetAccent)
         Spacer(minLength: 0)
         if entry.state == .offline {
           Image(systemName: "wifi.slash")
@@ -294,32 +303,25 @@ struct TodoWidgetView: View {
             .foregroundStyle(.secondary)
         }
       }
-      .padding(.bottom, 4)
+      .frame(height: Self.headerHeight)
 
       if let message {
         Text(message)
           .font(.system(size: 11))
           .foregroundStyle(.secondary)
-        Spacer(minLength: 0)
       } else {
-        rows(limit: homeRows, font: 11.5, spacing: 2.5)
-        Spacer(minLength: 0)
+        rows(limit: rowLimit, font: 12.5)
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
   }
 
-  private func rows(limit: Int, font: CGFloat, spacing: CGFloat) -> some View {
-    let shown = Array(entry.items.prefix(limit))
-    let hidden = entry.items.count - shown.count
-    return VStack(alignment: .leading, spacing: spacing) {
-      ForEach(shown, id: \.id) { item in
+  // No "+N" line for the rest: the header already has the total.
+  private func rows(limit: Int, font: CGFloat) -> some View {
+    VStack(alignment: .leading, spacing: Self.rowGap) {
+      ForEach(Array(entry.items.prefix(limit)), id: \.id) { item in
         row(item, font: font)
-      }
-      if hidden > 0 {
-        Text("+\(hidden)")
-          .font(.system(size: font - 1.5, weight: .medium))
-          .foregroundStyle(.secondary)
+          .frame(height: Self.rowHeight)
       }
     }
   }
@@ -327,10 +329,10 @@ struct TodoWidgetView: View {
   private func row(_ item: TodoItem, font: CGFloat) -> some View {
     let text = TodoText.summary(item.title)
     let urgency = TodoText.urgency(text)
-    return HStack(alignment: .firstTextBaseline, spacing: 4) {
+    return HStack(alignment: .firstTextBaseline, spacing: 6) {
       Image(systemName: item.today ? "pin.fill" : "circle")
         .font(.system(size: font - 4, weight: .semibold))
-        .foregroundStyle(item.today ? Color.recettasOrange : .secondary)
+        .foregroundStyle(item.today ? Color.widgetAccent : .secondary)
       Text(text)
         .font(.system(size: font, weight: item.today ? .semibold : .regular))
         .foregroundStyle(urgency >= 2 ? Color.urgentRed : .primary)

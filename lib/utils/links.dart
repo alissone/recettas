@@ -4,8 +4,8 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../widgets/app_banner.dart';
 
-/// Links inside a todo's text: tapping one opens it in the default
-/// browser, long-pressing the card copies it.
+/// Links inside a todo's text: tapping one offers to copy, open or
+/// share it.
 class Links {
   Links._();
 
@@ -112,43 +112,5 @@ class Links {
       case 'share':
         await SharePlus.instance.share(ShareParams(text: url));
     }
-  }
-
-  /// Copies the link in [text]; with several, asks which one first.
-  /// Returns false when there's no link (the caller may do something
-  /// else with the long-press).
-  static Future<bool> copyFrom(BuildContext context, String text) async {
-    final links = extract(text);
-    if (links.isEmpty) return false;
-    final link = links.length == 1
-        ? links.first
-        : await showModalBottomSheet<String>(
-            context: context,
-            builder: (context) => SafeArea(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const ListTile(
-                    title: Text('Copiar qual link?',
-                        style: TextStyle(fontWeight: FontWeight.w700)),
-                  ),
-                  for (final l in links)
-                    ListTile(
-                      leading: const Icon(Icons.link),
-                      title: Text(l,
-                          maxLines: 2, overflow: TextOverflow.ellipsis),
-                      onTap: () => Navigator.pop(context, l),
-                    ),
-                ],
-              ),
-            ),
-          );
-    if (link == null) return true;
-    await Clipboard.setData(ClipboardData(text: link));
-    HapticFeedback.mediumImpact();
-    if (context.mounted) {
-      showToast('Link copiado');
-    }
-    return true;
   }
 }

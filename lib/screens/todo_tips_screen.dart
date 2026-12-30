@@ -58,10 +58,12 @@ class TodoTipsScreen extends StatelessWidget {
                 'palavra inteira: "Printar" não conta como "print".',
               ),
               _Bullets([
-                'Toque no título do cartão para abrir ou fechar a lista.',
+                'Cada cartão fica recolhido num ícone no topo da lista. Toque '
+                    'nele para abrir e no título do cartão para recolher; '
+                    'ao sair da tela, todos se recolhem.',
                 'Toque no círculo para marcar como feito; no texto, para '
                     'editar.',
-                'O número branco mostra quantos faltam.',
+                'O número no ícone mostra quantos faltam.',
                 'A palavra que o cartão já diz some do item ("achar a chave" '
                     'aparece como "A chave"). "Apressar", "avisar", '
                     '"perguntar" e "explicar" ficam no texto.',
@@ -136,8 +138,10 @@ class TodoTipsScreen extends StatelessWidget {
             children: [
               _Bullets([
                 'Círculo à esquerda: concluir.',
-                'Toque no texto: editar. Segurar: copia o link que houver '
-                    'no texto.',
+                'Toque no texto: editar. Num link: copiar, abrir ou '
+                    'compartilhar.',
+                'Segurar: fixa no topo por hoje, como @hoje; segurar de '
+                    'novo solta.',
                 'Arrastar para a direita: escolher a categoria (solte sobre '
                     'ela).',
                 'Arrastar para a esquerda: arquivar.',

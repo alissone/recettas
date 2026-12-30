@@ -337,6 +337,22 @@ class TodoRepository {
     });
   }
 
+  /// Adds or removes the "@today" pin, leaving the text alone.
+  Future<void> setToday(String id, bool pinned) async {
+    final todayOn = pinned ? TodoTags.todayKey() : null;
+    final db = await LocalDb.instance;
+    await db.update(
+      'todos',
+      {'today_on': todayOn},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    await _enqueue('todo_update', {
+      'id': id,
+      'fields': {'today_on': todayOn},
+    });
+  }
+
   Future<void> toggleTodo(String id, bool isCompleted) async {
     // Recorded so completed todos can be dropped from the list (and from
     // future fetches) once the day they were completed on has passed.

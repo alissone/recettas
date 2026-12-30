@@ -27,6 +27,7 @@ import '../widgets/mention_suggestions.dart';
 import '../widgets/swipe_action_card.dart';
 import '../widgets/todo_calendar_view.dart';
 import '../widgets/todo_widget_sheet.dart';
+import '../widgets/unrolling_icons.dart';
 import '../widgets/sync_indicator.dart';
 import '../widgets/voice_recorder_sheet.dart';
 import 'clipboard_screen.dart';
@@ -167,6 +168,7 @@ class _TodoScreenState extends State<TodoScreen> {
     DailyNags.instance.refresh();
     _lifecycle = AppLifecycleListener(
       onResume: DailyNags.instance.refresh,
+      onHide: _collapseErrands,
     );
 
     _authSubscription = SupabaseService.authDataChanges.listen((data) {
@@ -204,6 +206,7 @@ class _TodoScreenState extends State<TodoScreen> {
   }
 
   void _onTabChanged() {
+    if (homeTabIndex.value != 0) _collapseErrands();
     if (homeTabIndex.value == 0) DailyNags.instance.refresh();
     if (homeTabIndex.value == 0 && !_isAdding) {
       _screenFocusNode.requestFocus();
@@ -301,29 +304,51 @@ class _TodoScreenState extends State<TodoScreen> {
       .where((t) => _eventsMode == _EventsMode.full || !_isEvent(t))
       .toList();
 
-  /// One card per errand kind ("achar ...", "levar ...", ...), holding
-  /// every todo of that kind; nothing for a kind with none.
-  List<Widget> _buildErrandCards() {
-    return [
-      for (final kind in _ErrandKind.values)
-        if (_todos.where((t) => _ErrandKind.of(t) == kind).toList()
-            case final items when items.isNotEmpty)
-          _ErrandsCard(
-            kind: kind,
-            todos: items,
-            expanded: _expandedErrands.contains(kind),
-            onToggleExpanded: () => setState(() {
-              if (!_expandedErrands.remove(kind)) _expandedErrands.add(kind);
-            }),
-            onToggle: _toggleTodo,
-            onEdit: _editTodo,
-          ),
-    ];
+  /// One icon per errand kind ("achar ...", "levar ...", ...), in a row;
+  /// tapping it unrolls the card with every todo of that kind. Nothing for
+  /// a kind with none.
+  Widget _buildErrands() {
+    final byKind = <_ErrandKind, List<Todo>>{};
+    for (final todo in _todos) {
+      final kind = _ErrandKind.of(todo);
+      if (kind != null) byKind.putIfAbsent(kind, () => []).add(todo);
+    }
+    return UnrollingIcons(
+      columns: _ErrandKind.values.length,
+      open: _openErrands,
+      onOpen: (kind) =>
+          setState(() => _openErrands.add(kind as _ErrandKind)),
+      items: [
+        for (final kind in _ErrandKind.values)
+          if (byKind[kind] case final todos?)
+            UnrollingIcon(
+              id: kind,
+              icon: kind.icon,
+              label: kind.label,
+              title: kind.title,
+              colors: kind.colors,
+              count: todos.where((t) => !t.isCompleted).length,
+              card: _ErrandsCard(
+                kind: kind,
+                todos: todos,
+                onClose: () => setState(() => _openErrands.remove(kind)),
+                onToggle: _toggleTodo,
+                onEdit: _editTodo,
+                onTogglePin: _togglePin,
+              ),
+            ),
+      ],
+    );
   }
 
-  /// Errand cards opened by tapping their title; all closed at start.
-  final Set<_ErrandKind> _expandedErrands = {};
+  /// Errand cards unrolled from their icons. They all roll back up on
+  /// leaving the screen; editing a todo doesn't count as leaving.
+  final Set<_ErrandKind> _openErrands = {};
 
+  void _collapseErrands() {
+    if (!mounted || _openErrands.isEmpty) return;
+    setState(_openErrands.clear);
+  }
 
   /// The compact card of event bullets; null outside compact mode.
   Widget? _buildCompactEvents() {
@@ -335,6 +360,7 @@ class _TodoScreenState extends State<TodoScreen> {
       child: _CompactEventsCard(
         events: events,
         onTap: _editTodo,
+        onLongPress: _togglePin,
         categoryColor: (t) => _categoryForTodo(t)?.color,
       ),
     );
@@ -347,6 +373,7 @@ class _TodoScreenState extends State<TodoScreen> {
   }
 
   void _openStats() async {
+    _collapseErrands();
     await Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const TodoStatsScreen()),
@@ -355,6 +382,7 @@ class _TodoScreenState extends State<TodoScreen> {
   }
 
   void _openTips() async {
+    _collapseErrands();
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -375,6 +403,7 @@ class _TodoScreenState extends State<TodoScreen> {
   }
 
   void _openQuizzes() async {
+    _collapseErrands();
     await Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const QuizListScreen()),
@@ -384,6 +413,7 @@ class _TodoScreenState extends State<TodoScreen> {
   }
 
   void _openGym() async {
+    _collapseErrands();
     await Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const GymScreen()),
@@ -416,14 +446,15 @@ class _TodoScreenState extends State<TodoScreen> {
     return !searching || _visibleTodos.isNotEmpty;
   }
 
-  /// What scrolls above the todos: the nags, then the compact events.
+  /// What scrolls above the todos: the nags, the errand icons, then the
+  /// compact events.
   Widget _buildListHeader({bool withEvents = true}) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildNags(inList: true),
-        if (withEvents) ..._buildErrandCards(),
+        if (withEvents) _buildErrands(),
         if (withEvents) ?_buildCompactEvents(),
       ],
     );
@@ -518,6 +549,14 @@ class _TodoScreenState extends State<TodoScreen> {
 
   Future<void> _toggleTodo(Todo todo) async {
     await _repo.toggleTodo(todo.id, !todo.isCompleted);
+  }
+
+  /// Holding a todo: adds or removes its "@today" pin.
+  Future<void> _togglePin(Todo todo) async {
+    final pin = !todo.isToday;
+    HapticFeedback.mediumImpact();
+    await _repo.setToday(todo.id, pin);
+    showToast(pin ? 'Fixado no topo por hoje' : 'Não está mais fixado');
   }
 
   /// In-place edits from the card itself (e.g. ticking a checklist item on
@@ -650,6 +689,7 @@ class _TodoScreenState extends State<TodoScreen> {
   }
 
   void _openVoiceNotes() async {
+    _collapseErrands();
     await Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const VoiceNotesScreen()),
@@ -658,6 +698,7 @@ class _TodoScreenState extends State<TodoScreen> {
   }
 
   void _openClipboard() async {
+    _collapseErrands();
     await Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const ClipboardScreen()),
@@ -666,6 +707,7 @@ class _TodoScreenState extends State<TodoScreen> {
   }
 
   void _openEditCategories() async {
+    _collapseErrands();
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -813,6 +855,7 @@ class _TodoScreenState extends State<TodoScreen> {
               onPressed: () => setState(() {
                 _isAdding = false;
                 _categorizingTodo = null;
+                _openErrands.clear();
                 _showHome = true;
               }),
             ),
@@ -1215,6 +1258,7 @@ class _TodoScreenState extends State<TodoScreen> {
           footer: _badgesForTodo(todo),
           onToggle: () => _toggleTodo(todo),
           onEdit: () => _editTodo(todo),
+          onTogglePin: () => _togglePin(todo),
           onTitleChanged: (title) => _updateTitle(todo, title),
           onDelete: () => _deleteTodo(todo),
           onCategorizeStart: () => _startCategorize(todo),
@@ -1446,6 +1490,7 @@ class _TodoScreenState extends State<TodoScreen> {
       canReorder: false,
       onToggle: () => _toggleTodo(todo),
       onEdit: () => _editTodo(todo),
+      onTogglePin: () => _togglePin(todo),
       onTitleChanged: (title) => _updateTitle(todo, title),
       onDelete: () => _deleteTodo(todo),
       onCategorizeStart: () => _startCategorize(todo),
@@ -1485,6 +1530,7 @@ class _SwipeableTodoItem extends StatelessWidget {
   final Widget? footer;
   final VoidCallback onToggle;
   final VoidCallback onEdit;
+  final VoidCallback onTogglePin;
   final ValueChanged<String> onTitleChanged;
   final VoidCallback onDelete;
   final VoidCallback onCategorizeStart;
@@ -1506,6 +1552,7 @@ class _SwipeableTodoItem extends StatelessWidget {
     this.footer,
     required this.onToggle,
     required this.onEdit,
+    required this.onTogglePin,
     required this.onTitleChanged,
     required this.onDelete,
     required this.onCategorizeStart,
@@ -1611,10 +1658,7 @@ class _SwipeableTodoItem extends StatelessWidget {
                               child: GestureDetector(
                                 behavior: HitTestBehavior.opaque,
                                 onTap: onEdit,
-                                // Tapping a link opens it (see
-                                // _TodoCardBody); holding copies it.
-                                onLongPress: () =>
-                                    Links.copyFrom(context, todo.title),
+                                onLongPress: onTogglePin,
                                 child: Column(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.start,
@@ -1697,10 +1741,11 @@ enum _EventsMode {
 /// All events as one slim card of bullets, for "Compactar eventos".
 /// Todos starting with certain words ("achar ...", "levar ...", "mandar
 /// mensagem ...") leave the regular list and are gathered into one card
-/// per kind on top of it, collapsed until its title is tapped.
+/// per kind on top of it, collapsed to an icon until tapped.
 enum _ErrandKind {
   find(
     'Para achar',
+    'Achar',
     'ver se tem pilha AA',
     ['achar', 'ver se tem', 'apressar'],
     Icons.travel_explore_rounded,
@@ -1708,6 +1753,7 @@ enum _ErrandKind {
   ),
   take(
     'Para levar',
+    'Levar',
     'levar o guarda-chuva',
     ['levar'],
     Icons.backpack_rounded,
@@ -1715,12 +1761,14 @@ enum _ErrandKind {
   ),
   choose(
     'Para escolher',
+    'Escolher',
     'escolher o presente da Ana',
     ['escolher'],
     Icons.fact_check_rounded,
     [Color(0xFF8E24AA), Color(0xFFAB47BC)],
   ),
   message(
+    'Mensagens',
     'Mensagens',
     'avisar a Ana do jantar',
     ['mandar mensagem', 'mensagem', 'avisar', 'perguntar', 'explicar'],
@@ -1729,6 +1777,7 @@ enum _ErrandKind {
   ),
   printing(
     'Para imprimir',
+    'Imprimir',
     'imprimir o boleto',
     ['imprimir', 'print'],
     Icons.print_rounded,
@@ -1736,6 +1785,7 @@ enum _ErrandKind {
   ),
   lights(
     'Desligar a luz',
+    'Luz',
     'desligar a luz da garagem',
     ['desligar a luz', 'desligar luz'],
     Icons.lightbulb_rounded,
@@ -1744,6 +1794,9 @@ enum _ErrandKind {
 
   final String title;
 
+  /// Under the collapsed icon.
+  final String label;
+
   /// Shown on the "Como usar" page.
   final String example;
   final List<String> prefixes;
@@ -1751,7 +1804,8 @@ enum _ErrandKind {
   final List<Color> colors;
 
   const _ErrandKind(
-      this.title, this.example, this.prefixes, this.icon, this.colors);
+      this.title, this.label, this.example, this.prefixes, this.icon,
+      this.colors);
 
   /// "achar ...", "Ver se tem ...": the prefix as a whole word, any case.
   static final Map<_ErrandKind, RegExp> _patterns = {
@@ -1794,23 +1848,24 @@ enum _ErrandKind {
 }
 
 /// One errand group, in the style of the gym/quiz nag cards: title, how
-/// many are left and a chevron. Tapping the title opens the list; there,
-/// tap the circle to tick an item off, the text to edit it.
+/// many are left and a chevron, with the list below. Tapping the title rolls
+/// it back into its icon (see UnrollingIcons); tap an item's circle to tick
+/// it off, its text to edit it, hold it to pin it.
 class _ErrandsCard extends StatelessWidget {
   final _ErrandKind kind;
   final List<Todo> todos;
-  final bool expanded;
-  final VoidCallback onToggleExpanded;
+  final VoidCallback onClose;
   final ValueChanged<Todo> onToggle;
   final ValueChanged<Todo> onEdit;
+  final ValueChanged<Todo> onTogglePin;
 
   const _ErrandsCard({
     required this.kind,
     required this.todos,
-    required this.expanded,
-    required this.onToggleExpanded,
+    required this.onClose,
     required this.onToggle,
     required this.onEdit,
+    required this.onTogglePin,
   });
 
   @override
@@ -1821,9 +1876,9 @@ class _ErrandsCard extends StatelessWidget {
       ...todos.where((t) => !t.isCompleted),
       ...todos.where((t) => t.isCompleted),
     ];
-    final radius = BorderRadius.circular(20);
+    final radius = BorderRadius.circular(UnrollingIcons.cardRadius);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: UnrollingIcons.cardGap),
       child: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(colors: kind.colors),
@@ -1843,7 +1898,7 @@ class _ErrandsCard extends StatelessWidget {
               color: Colors.transparent,
               child: InkWell(
                 borderRadius: radius,
-                onTap: onToggleExpanded,
+                onTap: onClose,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                   child: Row(
@@ -1885,30 +1940,19 @@ class _ErrandsCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      AnimatedRotation(
-                        turns: expanded ? 0.5 : 0,
-                        duration: const Duration(milliseconds: 200),
-                        child: const Icon(Icons.expand_more_rounded,
-                            color: Colors.white),
-                      ),
+                      const Icon(Icons.expand_less_rounded,
+                          color: Colors.white),
                     ],
                   ),
                 ),
               ),
             ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOut,
-              alignment: Alignment.topCenter,
-              child: expanded
-                  ? Padding(
-                      padding: const EdgeInsets.fromLTRB(6, 0, 14, 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [for (final t in sorted) _row(t)],
-                      ),
-                    )
-                  : const SizedBox(width: double.infinity),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 0, 14, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [for (final t in sorted) _row(t)],
+              ),
             ),
           ],
         ),
@@ -1938,6 +1982,7 @@ class _ErrandsCard extends StatelessWidget {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => onEdit(todo),
+            onLongPress: () => onTogglePin(todo),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
@@ -1953,6 +1998,8 @@ class _ErrandsCard extends StatelessWidget {
             ),
           ),
         ),
+        if (todo.isToday)
+          const Icon(Icons.push_pin_rounded, color: Colors.white, size: 16),
       ],
     );
   }
@@ -1961,11 +2008,13 @@ class _ErrandsCard extends StatelessWidget {
 class _CompactEventsCard extends StatelessWidget {
   final List<Todo> events;
   final ValueChanged<Todo> onTap;
+  final ValueChanged<Todo> onLongPress;
   final Color? Function(Todo todo)? categoryColor;
 
   const _CompactEventsCard({
     required this.events,
     required this.onTap,
+    required this.onLongPress,
     this.categoryColor,
   });
 
@@ -2024,6 +2073,7 @@ class _CompactEventsCard extends StatelessWidget {
     ].join(' ');
     return InkWell(
       onTap: () => onTap(todo),
+      onLongPress: () => onLongPress(todo),
       borderRadius: BorderRadius.circular(6),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),

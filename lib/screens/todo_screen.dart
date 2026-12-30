@@ -115,14 +115,20 @@ class _TodoScreenState extends State<TodoScreen> {
   static const String _prefGroupByCategory = 'todo_group_by_category';
   static const String _prefGroupOrder = 'todo_group_order';
   static const String _prefEventsMode = 'todo_events_mode';
+  // Values of [_prefEventsMode]; 0 was a since removed "normal" mode and
+  // reads as shown.
+  static const int _eventsModeShown = 1;
+  static const int _eventsModeHidden = 2;
   static const String _prefCalendar = 'todo_calendar_view';
   bool _groupByCategory = false;
   // Calendar view (day / week / month) instead of the list.
   bool _calendarView = false;
   AppLifecycleListener? _lifecycle;
-  // Events (and daily events) tend to pile up at the top: show them as
-  // cards, as one compact card of bullets, or not at all.
-  _EventsMode _eventsMode = _EventsMode.full;
+  // Events (and daily events) tend to pile up at the top: they live in one
+  // card previewing the main ones, which opens into all of them when
+  // tapped (closed at start), or are hidden altogether.
+  bool _eventsHidden = false;
+  bool _eventsExpanded = false;
   List<String> _groupOrder = [];
   final Set<String> _collapsedGroups = {};
   bool _searchVisible = false;
@@ -282,26 +288,24 @@ class _TodoScreenState extends State<TodoScreen> {
           prefs.getBool(_prefGroupByCategory) ?? false;
       _groupOrder = prefs.getStringList(_prefGroupOrder) ?? [];
       _calendarView = prefs.getBool(_prefCalendar) ?? false;
-      final mode = prefs.getInt(_prefEventsMode) ?? 0;
-      _eventsMode =
-          _EventsMode.values[mode.clamp(0, _EventsMode.values.length - 1)];
+      _eventsHidden = prefs.getInt(_prefEventsMode) == _eventsModeHidden;
     });
   }
 
-  Future<void> _cycleEventsMode() async {
-    setState(() => _eventsMode = _eventsMode.next);
+  Future<void> _toggleEventsHidden() async {
+    setState(() => _eventsHidden = !_eventsHidden);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_prefEventsMode, _eventsMode.index);
+    await prefs.setInt(_prefEventsMode,
+        _eventsHidden ? _eventsModeHidden : _eventsModeShown);
   }
 
   bool _isEvent(Todo t) => TodoCard.parse(t.title).kind == TodoKind.event;
 
   /// Todos shown as regular cards: all of them, minus the errands
-  /// ("achar", "levar", ...: they have their own cards) and the events when those are
-  /// compacted or hidden.
+  /// ("achar", "levar", ...) and the events, which have their own cards.
   List<Todo> get _listTodos => _todos
       .where((t) => _ErrandKind.of(t) == null)
-      .where((t) => _eventsMode == _EventsMode.full || !_isEvent(t))
+      .where((t) => !_isEvent(t))
       .toList();
 
   /// One icon per errand kind ("achar ...", "levar ...", ...), in a row;
@@ -350,20 +354,26 @@ class _TodoScreenState extends State<TodoScreen> {
     setState(_openErrands.clear);
   }
 
-  /// The compact card of event bullets; null outside compact mode.
-  Widget? _buildCompactEvents() {
-    if (_eventsMode != _EventsMode.compact) return null;
+  /// The events card, followed by the events themselves when expanded;
+  /// empty when hidden.
+  List<Widget> _buildEvents() {
+    if (_eventsHidden) return const [];
     final events = _todos.where(_isEvent).toList();
-    if (events.isEmpty) return null;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: _CompactEventsCard(
-        events: events,
-        onTap: _editTodo,
-        onLongPress: _togglePin,
-        categoryColor: (t) => _categoryForTodo(t)?.color,
+    if (events.isEmpty) return const [];
+    return [
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: _EventsCard(
+          events: events,
+          expanded: _eventsExpanded,
+          onToggleExpanded: () =>
+              setState(() => _eventsExpanded = !_eventsExpanded),
+          categoryColor: (t) => _categoryForTodo(t)?.color,
+        ),
       ),
-    );
+      if (_eventsExpanded)
+        for (final todo in events) _buildGroupedItem(todo),
+    ];
   }
 
   Future<void> _toggleCalendarView() async {
@@ -446,8 +456,7 @@ class _TodoScreenState extends State<TodoScreen> {
     return !searching || _visibleTodos.isNotEmpty;
   }
 
-  /// What scrolls above the todos: the nags, the errand icons, then the
-  /// compact events.
+  /// What scrolls above the todos: the nags, the errand icons, then the events.
   Widget _buildListHeader({bool withEvents = true}) {
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -455,7 +464,7 @@ class _TodoScreenState extends State<TodoScreen> {
       children: [
         _buildNags(inList: true),
         if (withEvents) _buildErrands(),
-        if (withEvents) ?_buildCompactEvents(),
+        if (withEvents) ..._buildEvents(),
       ],
     );
   }
@@ -898,7 +907,7 @@ class _TodoScreenState extends State<TodoScreen> {
               onSelected: (value) {
                 if (value == 'group') _toggleGroupByCategory();
                 if (value == 'group_order') _openGroupOrderSheet();
-                if (value == 'events') _cycleEventsMode();
+                if (value == 'events') _toggleEventsHidden();
                 if (value == 'categories') _openEditCategories();
                 if (value == 'calendar') _toggleCalendarView();
                 if (value == 'stats') _openStats();
@@ -969,10 +978,17 @@ class _TodoScreenState extends State<TodoScreen> {
                   value: 'events',
                   child: Row(
                     children: [
-                      Icon(_eventsMode.next.icon,
-                          color: AppTheme.primaryOrange, size: 20),
+                      Icon(
+                        _eventsHidden
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        color: AppTheme.primaryOrange,
+                        size: 20,
+                      ),
                       const SizedBox(width: 12),
-                      Text(_eventsMode.next.menuLabel),
+                      Text(_eventsHidden
+                          ? 'Mostrar eventos'
+                          : 'Ocultar eventos'),
                     ],
                   ),
                 ),
@@ -1719,26 +1735,9 @@ class _SwipeableTodoItem extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Events display mode + compact events card
+// Errand cards + events card
 // ---------------------------------------------------------------------------
 
-enum _EventsMode {
-  full(Icons.view_agenda_outlined, 'Eventos normais'),
-  compact(Icons.format_list_bulleted, 'Compactar eventos'),
-  hidden(Icons.visibility_off_outlined, 'Ocultar eventos');
-
-  final IconData icon;
-  final String menuLabel;
-  const _EventsMode(this.icon, this.menuLabel);
-
-  _EventsMode get next => switch (this) {
-        full => compact,
-        compact => hidden,
-        hidden => full,
-      };
-}
-
-/// All events as one slim card of bullets, for "Compactar eventos".
 /// Todos starting with certain words ("achar ...", "levar ...", "mandar
 /// mensagem ...") leave the regular list and are gathered into one card
 /// per kind on top of it, collapsed to an icon until tapped.
@@ -2005,46 +2004,111 @@ class _ErrandsCard extends StatelessWidget {
   }
 }
 
-class _CompactEventsCard extends StatelessWidget {
+/// The events' title bar. Closed, it previews the [_previewCount] main ones,
+/// one line each; tapping anywhere opens or closes it.
+class _EventsCard extends StatelessWidget {
   final List<Todo> events;
-  final ValueChanged<Todo> onTap;
-  final ValueChanged<Todo> onLongPress;
+  final bool expanded;
+  final VoidCallback onToggleExpanded;
   final Color? Function(Todo todo)? categoryColor;
 
-  const _CompactEventsCard({
+  const _EventsCard({
     required this.events,
-    required this.onTap,
-    required this.onLongPress,
+    required this.expanded,
+    required this.onToggleExpanded,
     this.categoryColor,
   });
 
+  static const int _previewCount = 2;
+
+  /// The next events: pending ones from today on, soonest first (undated
+  /// after those), the more urgent first within a day. Done and past ones
+  /// only fill in when there is nothing better.
+  List<Todo> get _mainEvents {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final entries = [
+      for (final (i, todo) in events.indexed)
+        (index: i, todo: todo, card: TodoCard.parse(todo.title)),
+    ];
+    DateTime? day(TodoCard c) => c.date == null
+        ? null
+        : DateTime(c.date!.year, c.date!.month, c.date!.day);
+    int rank(Todo t, TodoCard c) {
+      if (t.isCompleted) return 3;
+      final d = day(c);
+      if (d == null) return 1;
+      return d.isBefore(today) ? 2 : 0;
+    }
+
+    int minutes(TodoCard c) =>
+        c.start == null ? -1 : c.start!.hour * 60 + c.start!.minute;
+
+    entries.sort((a, b) {
+      final ra = rank(a.todo, a.card);
+      var c = ra.compareTo(rank(b.todo, b.card));
+      if (c != 0) return c;
+      final da = day(a.card), db = day(b.card);
+      if (da != null && db != null) {
+        // Past events: the most recent first.
+        c = ra == 2 ? db.compareTo(da) : da.compareTo(db);
+        if (c != 0) return c;
+      }
+      c = b.card.urgency.compareTo(a.card.urgency);
+      if (c != 0) return c;
+      c = minutes(a.card).compareTo(minutes(b.card));
+      return c != 0 ? c : a.index.compareTo(b.index);
+    });
+    return [for (final e in entries.take(_previewCount)) e.todo];
+  }
+
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(AppTheme.radiusMedium);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
       decoration: BoxDecoration(
         color: AppTheme.white,
-        borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
+        borderRadius: radius,
         boxShadow: AppTheme.softShadow,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.event_outlined,
-                  size: 16, color: AppTheme.primaryOrange),
-              const SizedBox(width: 6),
-              Text('Eventos (${events.length})',
-                  style: AppTheme.caption.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.darkBrown)),
-            ],
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onToggleExpanded,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.event_outlined,
+                        size: 16, color: AppTheme.primaryOrange),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text('Eventos (${events.length})',
+                          style: AppTheme.caption.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.darkBrown)),
+                    ),
+                    AnimatedRotation(
+                      turns: expanded ? 0.5 : 0,
+                      duration: const Duration(milliseconds: 200),
+                      child: Icon(Icons.expand_more_rounded,
+                          size: 20, color: AppTheme.mediumBrown),
+                    ),
+                  ],
+                ),
+                if (!expanded) ...[
+                  const SizedBox(height: 4),
+                  for (final todo in _mainEvents) _row(todo),
+                ],
+              ],
+            ),
           ),
-          const SizedBox(height: 4),
-          for (final todo in events) _row(todo),
-        ],
+        ),
       ),
     );
   }
@@ -2071,46 +2135,41 @@ class _CompactEventsCard extends StatelessWidget {
         _eventDateLabel(date),
       if (card.start != null) TodoCard.formatTime(card.start!),
     ].join(' ');
-    return InkWell(
-      onTap: () => onTap(todo),
-      onLongPress: () => onLongPress(todo),
-      borderRadius: BorderRadius.circular(6),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(
-          children: [
-            Container(
-              width: 7,
-              height: 7,
-              decoration:
-                  BoxDecoration(color: dotColor, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 8),
-            if (when.isNotEmpty) ...[
-              Text(when,
-                  style: AppTheme.caption.copyWith(
-                      fontSize: 12,
-                      color: muted
-                          ? AppTheme.mediumBrown.withValues(alpha: 0.6)
-                          : AppTheme.mediumBrown)),
-              const SizedBox(width: 6),
-            ],
-            Expanded(
-              child: Text(
-                card.eventDisplayTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: muted ? AppTheme.mediumBrown : AppTheme.darkBrown,
-                  decoration:
-                      todo.isCompleted ? TextDecoration.lineThrough : null,
-                ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration:
+                BoxDecoration(color: dotColor, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 8),
+          if (when.isNotEmpty) ...[
+            Text(when,
+                style: AppTheme.caption.copyWith(
+                    fontSize: 12,
+                    color: muted
+                        ? AppTheme.mediumBrown.withValues(alpha: 0.6)
+                        : AppTheme.mediumBrown)),
+            const SizedBox(width: 6),
+          ],
+          Expanded(
+            child: Text(
+              card.eventDisplayTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: muted ? AppTheme.mediumBrown : AppTheme.darkBrown,
+                decoration:
+                    todo.isCompleted ? TextDecoration.lineThrough : null,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

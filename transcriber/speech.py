@@ -20,6 +20,7 @@ Try it, no database:
 from __future__ import annotations
 
 import os
+from concurrent.futures import ThreadPoolExecutor
 import re
 import shutil
 import subprocess
@@ -104,9 +105,44 @@ def speakable(text: str) -> str:
     return " ".join(ln if ln[-1] in ".!?:;" else ln + "." for ln in lines)
 
 
+_speech_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="voice")
+
+
+class SentenceAudio:
+    """Speculate locally. Only audio matching the committed answer is used."""
+    def __init__(self, voice):
+        self.voice = voice
+        self.pending = {}
+
+    @staticmethod
+    def parts(text):
+        return re.split(r"(?<=[.!?])\s+", text.strip(), maxsplit=20)
+
+    def preview(self, text):
+        for part in self.parts(text)[:-1]:
+            if part not in self.pending and len(self.pending) < 20 and speakable(part):
+                self.pending[part] = _speech_pool.submit(_render, part, self.voice)
+
+    def finish(self, text, out):
+        import numpy as np
+        clips = []
+        for part in self.parts(text):
+            if not speakable(part):
+                continue
+            job = self.pending.get(part)
+            samples, rate = job.result() if job else _render(part, self.voice)
+            clips.append(samples)
+        if not clips:
+            raise RuntimeError("empty speech")
+        return _encode(np.concatenate(clips), rate, out)
+
+
 def synthesize(text: str, voice: str | None, out: Path) -> float:
-    """Speak text with Kokoro into an AAC .m4a; returns its length in seconds."""
-    import soundfile as sf
+    samples, rate = _render(text, voice)
+    return _encode(samples, rate, out)
+
+
+def _render(text, voice):
     voice = voice or DEFAULT_VOICE
     lang = KOKORO_LANGS.get(voice[:1], "en-us")
     text = speakable(text)
@@ -117,6 +153,11 @@ def synthesize(text: str, voice: str | None, out: Path) -> float:
         if voice not in kokoro.get_voices():
             voice, lang = DEFAULT_VOICE, KOKORO_LANGS.get(DEFAULT_VOICE[:1], "en-us")
         samples, rate = kokoro.create(text, voice=voice, speed=1.0, lang=lang)
+    return samples, rate
+
+
+def _encode(samples, rate, out):
+    import soundfile as sf
     with tempfile.TemporaryDirectory(prefix="kokoro_") as tmp:
         wav = Path(tmp) / "out.wav"
         sf.write(str(wav), samples, rate)

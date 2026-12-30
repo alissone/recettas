@@ -394,7 +394,11 @@ class BotChatRepository {
 
   /// Uploads a recorded question (AAC/m4a) and queues it; the PC
   /// transcribes it, answers and speaks the answer back.
-  Future<void> sendVoice(String chatId, Uint8List bytes, double seconds) async {
+  Future<String> sendVoice(
+    String chatId,
+    Uint8List bytes,
+    double seconds,
+  ) async {
     final uid = _client.auth.currentUser!.id;
     final id = _uuid.v4();
     final path = '$uid/$chatId/$id.m4a';
@@ -419,6 +423,7 @@ class BotChatRepository {
       'status': 'requested',
     });
     _bumpLocal(chatId, '🎤 Mensagem de voz');
+    return id;
   }
 
   /// Uploads photos (JPEG bytes) and queues them with [content] (may be

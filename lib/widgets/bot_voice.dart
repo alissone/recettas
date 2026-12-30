@@ -571,7 +571,10 @@ class VoicePlayer extends StatefulWidget {
   final bool mine;
   final Future<String> Function(String path) resolveUrl;
 
+  final bool autoPlay;
+
   const VoicePlayer({
+    this.autoPlay = false,
     super.key,
     required this.path,
     required this.seconds,
@@ -597,6 +600,21 @@ class _VoicePlayerState extends State<VoicePlayer> {
   Duration get _total =>
       _duration ??
       Duration(milliseconds: ((widget.seconds ?? 0) * 1000).round());
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.autoPlay) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            ModalRoute.of(context)?.isCurrent == true &&
+            WidgetsBinding.instance.lifecycleState ==
+                AppLifecycleState.resumed) {
+          unawaited(_toggle());
+        }
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -658,7 +676,7 @@ class _VoicePlayerState extends State<VoicePlayer> {
           iOS: AudioContextIOS(category: AVAudioSessionCategory.playback),
         ),
       );
-      await player.resume();
+      if (mounted && _current == this) await player.resume();
     } catch (e) {
       debugPrint('Voice playback failed: $e');
       if (mounted) setState(() => _failed = true);

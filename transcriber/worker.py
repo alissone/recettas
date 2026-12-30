@@ -1060,7 +1060,9 @@ def bot_idle_left() -> float | None:
     """Seconds until the chat model should be unloaded; None if not loaded."""
     if _bot_server is None:
         return None
-    return bot_chat.BOT_IDLE_SECONDS - (time.monotonic() - _bot_last_used)
+    limit = (bot_chat.QFN_IDLE_SECONDS if _bot_server.name == "qwen3.8-flash-next"
+             else bot_chat.BOT_IDLE_SECONDS)
+    return limit - (time.monotonic() - _bot_last_used)
 
 
 # Model name -> monotonic time it last failed to start (see bot_llm).
@@ -1227,7 +1229,7 @@ async def transcribe_bot_audio(sb: AsyncClient, msg: dict, chat: dict) -> str:
 
 
 async def speak_reply(sb: AsyncClient, text: str, chat: dict, chat_id: str,
-                      reply_id: str) -> dict:
+                      reply_id: str, sentences=None) -> dict:
     """Kokoro the reply into the bucket; {} if TTS is unavailable or fails
     (the text answer still goes out)."""
     if speech is None:
@@ -1235,8 +1237,10 @@ async def speak_reply(sb: AsyncClient, text: str, chat: dict, chat_id: str,
     try:
         with tempfile.TemporaryDirectory(prefix="bot_tts_") as tmp:
             out = Path(tmp) / "reply.m4a"
-            seconds = await asyncio.to_thread(
-                speech.synthesize, text, chat.get("tts_voice"), out)
+            if sentences:
+                seconds = await asyncio.to_thread(sentences.finish, text, out)
+            else:
+                seconds = await asyncio.to_thread(speech.synthesize, text, chat.get("tts_voice"), out)
             path = f"{chat['user_id']}/{chat_id}/{reply_id}.m4a"
             await sb.storage.from_(BOT_AUDIO_BUCKET).upload(
                 path, out.read_bytes(),
@@ -1572,7 +1576,7 @@ async def bot_history(sb: AsyncClient, chat_id: str, until: str):
     with their photos (059). Each missing migration is noticed once."""
     global HAS_057, HAS_059
     while True:
-        columns = "role, content, context, status" + (", image_paths" if HAS_059 else "")
+        columns = "role, content, context, status, created_at" + (", image_paths" if HAS_059 else "")
         query = sb.table(BOT_TABLE).select(columns).eq("chat_id", chat_id).lte("created_at", until)
         if HAS_057:
             query = query.is_("archived_at", "null")
@@ -1595,6 +1599,53 @@ async def bot_history(sb: AsyncClient, chat_id: str, until: str):
                 raise
 
 
+_audio_tasks = set()
+
+
+async def attach_audio(sb, text, chat, chat_id, reply_id, sentences):
+    # The message and its actions are already committed. TTS errors must
+    # never trigger rollback or turn a completed request into a failure.
+    try:
+        audio = await speak_reply(sb, text, chat, chat_id, reply_id, sentences)
+        if audio:
+            await (sb.table(BOT_TABLE).update(audio).eq("id", reply_id)
+                   .eq("chat_id", chat_id).eq("role", "assistant").execute())
+    except Exception as exc:
+        log(f"Chat audio unavailable: {type(exc).__name__}")
+
+
+class ChatPreview:
+    """Coalesce snapshots without blocking inference on database writes.
+
+    While processing only, error_message is unused. A tagged value there
+    works on existing deployments and is cleared on every terminal state.
+    """
+    def __init__(self, sb, msg_id):
+        self.sb, self.msg_id = sb, msg_id
+        self.latest = ""
+        self.loop = asyncio.get_running_loop()
+        self.ready = asyncio.Event()
+
+    def publish(self, text):
+        self.loop.call_soon_threadsafe(self._set, text)
+
+    def _set(self, text):
+        self.latest = text
+        self.ready.set()
+
+    async def run(self):
+        try:
+            while True:
+                await self.ready.wait()
+                self.ready.clear()
+                value = "preview:" + self.latest if self.latest else None
+                await (self.sb.table(BOT_TABLE).update({"error_message": value})
+                       .eq("id", self.msg_id).eq("status", "processing").execute())
+                await asyncio.sleep(0.35)
+        except Exception as exc:
+            log(f"Chat preview unavailable: {type(exc).__name__}")
+
+
 async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
     global _bot_last_used
     msg_id = msg["id"]
@@ -1602,7 +1653,7 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
     attachments: list[dict] = []
     receipt_jobs: list[str] = []  # queued by save_receipt
     claimed = await (
-        sb.table(BOT_TABLE).update({"status": "processing", "updated_at": now_iso()})
+        sb.table(BOT_TABLE).update({"status": "processing", "error_message": None, "updated_at": now_iso()})
         .eq("id", msg_id).eq("status", "requested").execute()
     )
     if not claimed.data:
@@ -1624,45 +1675,54 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
             await sb.table(BOT_TABLE).update({
                 "content": transcript, "updated_at": now_iso(),
             }).eq("id", msg_id).execute()
-        history = await bot_history(sb, msg["chat_id"], msg["created_at"])
-        # Photos (059): the recent ones go to the model as images, so it has
-        # to be one that sees.
-        photo_bytes = await load_chat_photos(sb, history.data)
-        wanted = await assistant_model(sb, chat["user_id"], chat.get("model"))
+        uid = chat["user_id"]
+
+        async def categories():
+            owner = await target_list(sb, uid)
+            rows = await (sb.table("purchase_categories").select("id, name")
+                          .eq("user_id", owner).execute())
+            return owner, rows.data
+
+        async def prepare_history():
+            history = await bot_history(sb, msg["chat_id"], msg["created_at"])
+            said = (history.data[-1].get("content") or "") if history.data else ""
+
+            async def notes():
+                if said.strip():
+                    try:
+                        return await bot_notes.context_for(sb, uid, said)
+                    except Exception as exc:
+                        if not table_missing(exc):
+                            log(f"Chat: notes unavailable ({type(exc).__name__})")
+                return None
+            photos, found = await asyncio.gather(load_chat_photos(sb, history.data), notes())
+            if found:
+                history.data[-1]["notes"] = found
+            return history, said, photos
+
+        (history, said, photo_bytes), wanted, (owner_id, cats) = await asyncio.gather(
+            prepare_history(), assistant_model(sb, uid, chat.get("model")), categories())
         if photo_bytes and not bot_chat.has_vision(wanted):
-            log(f"Chat: foto anexada, usando {bot_chat.VISION_MODEL} (vê imagens)")
             wanted = bot_chat.VISION_MODEL
         llm, model = await assistant_llm(wanted)
         loop = asyncio.get_running_loop()
-        owner_id = await target_list(sb, chat["user_id"])
-        cats = await (sb.table("purchase_categories").select("id, name")
-                      .eq("user_id", owner_id).execute())
 
         def on_loop(coro, timeout: float = 30):
             # Called from the model's thread; the Supabase client lives on the loop.
             return asyncio.run_coroutine_threadsafe(coro, loop).result(timeout)
 
-        try:
-            habits = await fetch_habits(sb, chat["user_id"])
-        except Exception as e:  # noqa: BLE001 - the chat still works without them
-            log(f"Chat: hábitos indisponíveis ({e})")
-            habits = ([], [])
-        today = datetime.now().astimezone().date()
-        said = (history.data[-1].get("content") or "") if history.data else ""
-        # Starred-note sections that match the question go in as data.
-        if said.strip():
-            try:
-                found = await bot_notes.context_for(sb, chat["user_id"], said)
-                if found:
-                    history.data[-1]["notes"] = found
-                    log(f"Chat: notas anexadas ({found.count('](note:')} trecho(s))")
-            except Exception as e:  # noqa: BLE001 - the chat still works without them
-                if not table_missing(e):
-                    log(f"Chat: notas indisponíveis ({e})")
+        # The model thread requests fresh habit data only if the turn needs it.
+        habits = None
+
+        def habit_data():
+            nonlocal habits
+            if habits is None:
+                habits = on_loop(fetch_habits(sb, uid))
+            return habits
 
         def act(name: str, args: dict) -> str:
-            return on_loop(chat_action(sb, chat["user_id"], owner_id, cats.data, name, args,
-                                       actions, habits, said))
+            data = habit_data() if name == "log_habit" else ([], [])
+            return on_loop(chat_action(sb, uid, owner_id, cats, name, args, actions, data, said))
 
         def on_tool(name: str, args: dict) -> None:
             log(f"Chat: {name}({json.dumps(args, ensure_ascii=False)})")
@@ -1670,9 +1730,8 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
         ctx = bot_tools.ToolContext(
             get_todos=lambda order="app", limit=40: on_loop(
                 fetch_todos_text(sb, chat["user_id"], order, limit)),
-            act=act, categories=[c["name"] for c in cats.data],
-            habits=habits[0],
-            get_habits=lambda: bot_tools.habits_text(habits[0], habits[1], today),
+            act=act, categories=[c["name"] for c in cats],
+            get_habits=lambda: bot_tools.habits_text(*habit_data(), datetime.now().astimezone().date()),
             read=lambda name, args: on_loop(chat_read(sb, chat["user_id"], name, args), 60),
             notes=lambda name, args: on_loop(chat_notes(sb, chat["user_id"], name, args), 60),
             files=lambda name, args: on_loop(chat_files(
@@ -1681,17 +1740,30 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
             receipt=(lambda args: on_loop(chat_receipt(
                 sb, chat["user_id"], msg["chat_id"], history.data, photo_bytes, args,
                 receipt_jobs), 120)) if bot_chat.photo_paths(history.data) else None)
+        preview = ChatPreview(sb, msg_id)
+        sentences = speech.SentenceAudio(chat.get("tts_voice")) if spoken and speech else None
+
+        def publish(text):
+            preview.publish(text)
+            if sentences:
+                try:
+                    sentences.preview(text)
+                except Exception as exc:
+                    log(f"Speech preview unavailable: {type(exc).__name__}")
+
+        writer = asyncio.create_task(preview.run())
         try:
             text = await asyncio.to_thread(
-                bot_chat.answer, llm, history.data, None, spoken or alexa, ctx, on_tool)
+                bot_chat.answer, llm, history.data, None, spoken or alexa, ctx, on_tool,
+                None if alexa else publish)
         except LocalLLMError as e:
             raise RuntimeError(f"Modelo não respondeu: {e}") from e
         finally:
+            writer.cancel()
+            await asyncio.gather(writer, return_exceptions=True)
             _bot_last_used = time.monotonic()
         model = answered_by(llm, model)
         reply_id = str(uuid.uuid4())
-        # A spoken question gets a spoken answer.
-        audio = await speak_reply(sb, text, chat, msg["chat_id"], reply_id) if spoken else {}
         # Cancelled in the app (status moved off 'processing'): drop it.
         still = await (sb.table(BOT_TABLE).select("id").eq("id", msg_id)
                        .eq("status", "processing").execute())
@@ -1708,7 +1780,6 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
             "user_id": chat["user_id"],
             "role": "assistant",
             "content": text,
-            **audio,
         }
         # Newest schema first: actions (050), model (049).
         # Newest schema first: attachments (052), actions (050), model (049).
@@ -1726,8 +1797,11 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
         await sb.table(BOT_TABLE).update({
             "status": "done", "error_message": None, "updated_at": now_iso(),
         }).eq("id", msg_id).execute()
-        log(f"Chat: pronto {msg_id} ({model}, {len(text)} caracteres"
-            + (f", {audio['audio_seconds']}s de áudio)" if audio else ")"))
+        log(f"Chat: pronto {msg_id} ({model}, {len(text)} caracteres)")
+        if sentences:
+            task = asyncio.create_task(attach_audio(sb, text, chat, msg["chat_id"], reply_id, sentences))
+            _audio_tasks.add(task)
+            task.add_done_callback(_audio_tasks.discard)
         if alexa:
             await alexa_announce_late(sb, msg, text)
         await name_new_chat(sb, msg["chat_id"], llm, history.data, text)
@@ -2208,7 +2282,7 @@ async def main() -> None:
             log(f"Erro consultando a fila: {e}")
         # Asked from the app (code_chat.op_restart). Here nothing is running:
         # the queues above are awaited and the code chat's task is done.
-        if code_chat.restart_ready():
+        if code_chat.restart_ready() and not _audio_tasks:
             log("Reiniciando a pedido do app")
             try:
                 await stop_bot_server()

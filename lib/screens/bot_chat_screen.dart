@@ -77,12 +77,7 @@ const _quickActions = [
     Icons.auto_awesome_outlined,
     'O que você sabe fazer? Me mostre organizado por área, com exemplos.',
   ),
-  _QuickAction(
-    'Análise completa',
-    Icons.manage_search,
-    '',
-    op: 'full_review',
-  ),
+  _QuickAction('Análise completa', Icons.manage_search, '', op: 'full_review'),
   _QuickAction(
     'Resumir afazeres de hoje',
     Icons.summarize_outlined,
@@ -162,6 +157,9 @@ class _BotChatScreenState extends State<BotChatScreen> {
   bool _sending = false;
   late String _title = widget.chat.title;
   late SttEngine _stt = widget.chat.stt;
+  String? _voiceRequest;
+  String? _autoPlayReply;
+  DateTime? _voiceSentAt;
   late String _voice = widget.chat.ttsVoice;
   late String _model = BotModel.byId(widget.chat.model).id;
 
@@ -210,6 +208,32 @@ class _BotChatScreenState extends State<BotChatScreen> {
                   m.actions.any((a) => _listTools.contains(a.tool)),
             );
             if (touched) unawaited(BotChatRepository.refreshLists());
+            // Only auto-play the live response to a recording sent here.
+            _autoPlayReply = null;
+            if (_voiceRequest != null && messages.isNotEmpty) {
+              final last = messages.last;
+              final fresh =
+                  DateTime.now().difference(_voiceSentAt!) <
+                  const Duration(minutes: 2);
+              if (!fresh ||
+                  (last.isMine && last.id != _voiceRequest) ||
+                  (last.id == _voiceRequest && last.status == 'error')) {
+                _voiceRequest = null;
+              } else if (!last.isMine &&
+                  last.hasAudio &&
+                  messages.length >= 2 &&
+                  messages[messages.length - 2].id == _voiceRequest) {
+                _voiceRequest = null;
+                if (ModalRoute.of(context)?.isCurrent == true &&
+                    WidgetsBinding.instance.lifecycleState ==
+                        AppLifecycleState.resumed) {
+                  _autoPlayReply = last.id;
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (_autoPlayReply == last.id) _autoPlayReply = null;
+                  });
+                }
+              }
+            }
             setState(() {
               _messages = messages;
               _loading = false;
@@ -306,7 +330,8 @@ class _BotChatScreenState extends State<BotChatScreen> {
   // --- Actions ---
 
   Future<void> _sendVoice(Uint8List bytes, double seconds) async {
-    await _repo.sendVoice(widget.chat.id, bytes, seconds);
+    _voiceRequest = await _repo.sendVoice(widget.chat.id, bytes, seconds);
+    _voiceSentAt = DateTime.now();
     // The recording is already gone from the composer, so just warn.
     await _refreshPc();
     if (!_pcOnline) {
@@ -1219,8 +1244,10 @@ class _BotChatScreenState extends State<BotChatScreen> {
     }
     // The newest question still waiting gets a "typing" bubble.
     final waiting = _messages.where((m) => m.isMine && m.isWaiting);
-    if (waiting.isNotEmpty) {
+    String? preview;
+    if (waiting.isNotEmpty && _messages.last.isMine) {
       final last = waiting.last;
+      preview = last.replyPreview;
       items.add(
         last.isTranscribing && last.status == 'processing'
             ? 'transcribing'
@@ -1236,12 +1263,13 @@ class _BotChatScreenState extends State<BotChatScreen> {
       itemBuilder: (context, i) {
         final item = reversed[i];
         if (item is DateTime) return _DayPill(date: item);
-        if (item is String) return _Typing(status: item);
+        if (item is String) return _Typing(status: item, preview: preview);
         final m = item as BotMessage;
         return _BotBubble(
           key: ValueKey(m.id),
           message: m,
           resolveUrl: _repo.audioUrl,
+          autoPlay: _autoPlayReply == m.id,
           onShowContext: () => _showContext(m),
           onRetry: () => _repo
               .retry(m.id)
@@ -1484,7 +1512,8 @@ class _DayPill extends StatelessWidget {
 class _Typing extends StatelessWidget {
   final String status;
 
-  const _Typing({required this.status});
+  final String? preview;
+  const _Typing({required this.status, this.preview});
 
   @override
   Widget build(BuildContext context) {
@@ -1498,25 +1527,32 @@ class _Typing extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           boxShadow: AppTheme.softShadow,
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppTheme.primaryOrange,
+        child: preview?.isNotEmpty == true
+            ? Text(preview!)
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppTheme.primaryOrange,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    switch (status) {
+                      'transcribing' => 'Transcrevendo seu áudio...',
+                      'processing' => 'Pensando...',
+                      _ => 'Aguardando o PC responder...',
+                    },
+                    style: AppTheme.caption.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(width: 10),
-            Text(switch (status) {
-              'transcribing' => 'Transcrevendo seu áudio...',
-              'processing' => 'Pensando...',
-              _ => 'Aguardando o PC responder...',
-            }, style: AppTheme.caption.copyWith(fontWeight: FontWeight.w500)),
-          ],
-        ),
       ),
     );
   }
@@ -1712,7 +1748,10 @@ class _BotBubble extends StatelessWidget {
   final Future<void> Function() onDelete;
   final Future<String> Function(String path) resolveUrl;
 
+  final bool autoPlay;
+
   const _BotBubble({
+    required this.autoPlay,
     super.key,
     required this.message,
     required this.resolveUrl,
@@ -1789,6 +1828,7 @@ class _BotBubble extends StatelessWidget {
           if (message.hasAudio) ...[
             VoicePlayer(
               path: message.audioPath!,
+              autoPlay: autoPlay,
               seconds: message.audioSeconds,
               mine: mine,
               resolveUrl: resolveUrl,

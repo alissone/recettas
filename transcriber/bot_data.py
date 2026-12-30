@@ -75,13 +75,12 @@ HABIT_LOG_DAYS = 40  # logs fetched: covers this month and a past day
 
 async def fetch_habits(sb, user_id: str) -> tuple[list[dict], list[dict]]:
     """The user's active habits (app order) and their recent logs."""
-    habits = await (sb.table("habits")
-                    .select("id, name, goal_type, goal_target, goal_unit, period")
-                    .eq("user_id", user_id).eq("is_archived", False)
-                    .order("sort_order").execute())
     since = (_now().date() - timedelta(days=HABIT_LOG_DAYS)).isoformat()
-    logs = await (sb.table("habit_logs").select("habit_id, log_date, value")
-                  .eq("user_id", user_id).gte("log_date", since).execute())
+    habits, logs = await asyncio.gather(
+        sb.table("habits").select("id, name, goal_type, goal_target, goal_unit, period")
+        .eq("user_id", user_id).eq("is_archived", False).order("sort_order").execute(),
+        sb.table("habit_logs").select("habit_id, log_date, value")
+        .eq("user_id", user_id).gte("log_date", since).execute())
     return habits.data, logs.data
 
 

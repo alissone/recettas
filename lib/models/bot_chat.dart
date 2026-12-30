@@ -156,6 +156,21 @@ class BotMessage {
   );
 
   bool get isMine => role == 'user';
+
+  /// Live snapshots only exist on the pending question. Completed replies
+  /// arrive as separate assistant rows.
+  String? get replyPreview {
+    const prefix = 'preview:';
+    final value = errorMessage;
+    if (isMine &&
+        status == 'processing' &&
+        value != null &&
+        value.startsWith(prefix)) {
+      return value.substring(prefix.length);
+    }
+    return null;
+  }
+
   bool get isWaiting => status == 'requested' || status == 'processing';
   bool get hasContext => (context ?? '').trim().isNotEmpty && !isCodeOp;
 

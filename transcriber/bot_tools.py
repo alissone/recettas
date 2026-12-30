@@ -732,6 +732,8 @@ def log_habit_tool(habits: list[dict]) -> dict:
     goals = "; ".join(f"{h['name']}: meta {_num(float(h.get('goal_target') or 1))} "
                       f"{habit_unit(h)} {PERIOD_GOAL.get(h.get('period'), 'por dia')}"
                       for h in habits)
+    if not goals:
+        goals = "consulte get_habits para ver os nomes e as metas"
     return tool(
         "log_habit",
         "Marca que o usuário fez um dos hábitos dele (aba Eu > Hábitos). Sem 'amount', "
@@ -860,7 +862,7 @@ class ToolContext:
             out += action_tools(self.categories) + EDIT_TOOLS
             if self.receipt:
                 out.append(SAVE_RECEIPT)
-            if self.habits:
+            if self.habits or self.get_habits:
                 out.append(log_habit_tool(self.habits))
         if self.files:
             out += FILE_TOOLS

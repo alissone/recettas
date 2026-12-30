@@ -86,6 +86,7 @@ Antes de responder, revise o seu raciocínio: confira fatos, números, datas e n
 com o que as ferramentas trouxeram e com a mensagem do usuário. Se não tiver certeza \
 de algo, diga isso em vez de chutar."""
 BOT_IDLE_SECONDS = int(os.environ.get("BOT_IDLE_SECONDS") or 300)
+QFN_IDLE_SECONDS = int(os.environ.get("QFN_IDLE_SECONDS") or 7200)
 BOT_MAX_TOKENS = int(os.environ.get("BOT_MAX_TOKENS") or 2048)
 # Rough budget for the history, in characters (~3.5 chars per token),
 # leaving room for the system prompt and the answer.
@@ -138,7 +139,7 @@ def system_prompt(now: datetime) -> str:
 rodando localmente no PC dele. Converse de forma natural, direta e amigável, \
 como um bom assistente de chat.
 
-Agora: {now:%Y-%m-%d %H:%M} ({WEEKDAYS_PT[now.weekday()]}).
+Use a data e a hora da mensagem mais recente para interpretar pedidos relativos.
 
 - Responda no idioma em que ele escrever (normalmente português do Brasil).
 - Seja breve: a resposta aparece num balão de chat no celular. Use listas \
@@ -297,7 +298,7 @@ def _size(content: str | list[dict]) -> int:
 
 
 def build_messages(history: list[dict], now: datetime, spoken: bool = False,
-                   model: str | None = None) -> list[dict]:
+                   model: str | None = None, available=None) -> list[dict]:
     """history: the chat's messages, oldest first, ending with the one to
     answer. Older turns are dropped (and their attached data first) to fit
     the context."""
@@ -311,6 +312,15 @@ def build_messages(history: list[dict], now: datetime, spoken: bool = False,
         # a row; merge them so the template stays user/assistant alternating.
         latest = i == len(history) - 1
         text = user_text(m) if latest or m.get("status") == "done" else m["content"]
+        # Persisted turn times keep old prompts identical across minute boundaries.
+        stamp = m.get("created_at")
+        when = datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone() if stamp else now
+        if stamp or latest:
+            text = f"[{when:%Y-%m-%d %H:%M}, {WEEKDAYS_PT[when.weekday()]}]\n{text}"
+        if available and not m.get("context"):
+            need = bot_tools.needed_tool(m.get("content") or "", available)
+            if need:
+                text += f"\n(Nota do app) Consulte {need} antes de responder se precisar de dados atuais."
         content = user_content(m, text, numbers)
         if turns and turns[-1]["role"] == "user":
             prev = turns[-1]["content"]
@@ -342,33 +352,65 @@ def build_messages(history: list[dict], now: datetime, spoken: bool = False,
 MAX_TOOL_ROUNDS = 5
 
 
+def quick_shopping(message: dict) -> str | None:
+    """Only explicit, single-product commands. Leave qualifiers to the model."""
+    if message.get("context") or message.get("image_paths"):
+        return None
+    match = re.fullmatch(
+        r"(?:adiciona|adicione|coloca|coloque|inclua) "
+        r"(leite|ovos|arroz|feij[a\u00e3]o|caf[e\u00e9]|a[\u00e7c][u\u00fa]car|sal|banana|p[a\u00e3]o|manteiga)"
+        r" na lista de compras[.!]?", (message.get("content") or "").strip(), re.I)
+    return match[1].capitalize() if match else None
+
+
+def chat_effort(model, asked, spoken):
+    if model == "qwen3.8-flash-next" and not BOT_THINK and not spoken:
+        if re.search(r"\b(planeje|planeja|elabore um plano|analise detalhadamente|"
+                     r"compare em detalhes|passo a passo|think deeply|detailed plan)\b", asked, re.I):
+            return "high"
+    return think_for(model)
+
+
 def answer(llm: LocalLLM, history: list[dict], now: datetime | None = None,
            spoken: bool = False, ctx: bot_tools.ToolContext | None = None,
-           on_tool: Callable[[str, dict], None] | None = None) -> str:
+           on_tool: Callable[[str, dict], None] | None = None,
+           on_text: Callable[[str], None] | None = None) -> str:
     """Answer the last message, letting the model call bot_tools first.
     llm: a LocalLLM or a claude_llm.ClaudeLLM. ctx is supplied by the worker
     (todos from Supabase, actions); without it only meetings work."""
     model = getattr(llm, "name", None)
-    messages = build_messages(history, now or datetime.now().astimezone(), spoken, model)
     ctx = ctx or bot_tools.ToolContext()
     tools = ctx.tools()
     available = {t["function"]["name"] for t in tools}
     asked = (history[-1].get("content") or "") if history else ""
+    item = quick_shopping(history[-1]) if history else None
+    if item and "add_shopping_items" in available and ctx.act:
+        args = {"items": [item], "confidence": 1.0}
+        if on_tool:
+            on_tool("add_shopping_items", args)
+        # Keep validation, action tracking, cancellation and undo in the worker.
+        return ctx.act("add_shopping_items", args)
+
+    need = None if history and history[-1].get("context") else bot_tools.needed_tool(asked, available)
     used_tool = nudged = False
+    messages = build_messages(history, now or datetime.now().astimezone(), spoken, model, available)
+    effort = chat_effort(model, asked, spoken)
     for round_ in range(MAX_TOOL_ROUNDS + 1):
         last = round_ == MAX_TOOL_ROUNDS
+        preview = {}
+        if (on_text and (not need or used_tool or nudged or last)
+                and isinstance(llm, LocalLLM) and model == "qwen3.8-flash-next"):
+            preview["on_text"] = on_text
         reply = llm.complete(
-            messages,
+            messages, **preview,
             # Last round: no tools, so it has to answer with what it has.
             tools=None if last else tools,
-            think=think_for(model),
+            think=effort,
             max_tokens=BOT_MAX_TOKENS,
         )
         if not reply.tool_calls and not used_tool and not nudged and not last:
             # Answered a live-data question from thin air: once, point it at the tool.
             # Skipped when the message already carries the data (quick buttons).
-            need = None if history and history[-1].get("context") else \
-                bot_tools.needed_tool(asked, available)
             if need:
                 nudged = True
                 messages.append({"role": "user", "content":
@@ -378,6 +420,8 @@ def answer(llm: LocalLLM, history: list[dict], now: datetime | None = None,
                 continue
         if not reply.tool_calls or last:
             break
+        if on_text:
+            on_text("")
         used_tool = True
         calls = [(c.id or f"call_{round_}_{i}", c) for i, c in enumerate(reply.tool_calls)]
         messages.append({

@@ -30,7 +30,7 @@ from typing import Callable
 
 import agent
 import bot_tools
-from locallm import LocalLLM, always_thinks, family
+from locallm import LocalLLM, LocalLLMError, always_thinks, family
 
 # Default model, and the fallback when the chat's own choice won't start.
 BOT_MODEL = os.environ.get("BOT_MODEL") or agent.AGENT_MODEL
@@ -179,7 +179,17 @@ cozinha) e log_habit (fez um dos hábitos dele: "meditei", "bebi 3 copos", \
 "fui na academia"; get_habits mostra a lista e o que falta), log_weight \
 (peso) e log_meter (leitura do medidor de luz ou água). E pode mexer nos \
 afazeres que já existem: complete_todo, pin_todo (fixar para hoje), \
-move_todo (topo/fim) e archive_todo (apagar, só se ele pedir).
+move_todo (topo/fim), archive_todo (apagar, só se ele pedir), edit_todos (mudar texto, \
+descrição, data ou urgência, e várias mudanças de uma vez) e merge_todos (juntar vários num só).
+- Pedido com várias coisas (5, 10, 20 numa mensagem): faça TODAS nesta mesma resposta, sem \
+pedir para dividir. (1) Separe o pedido em itens. (2) Ache todos os afazeres citados numa \
+chamada só: get_todos com search (um termo curto por item) ou com numbers, se ele citou \
+números da Análise completa. Não leia a lista inteira à toa. (3) Chame edit_todos uma vez \
+com todas as mudanças, merge_todos uma vez com todos os grupos e add_todos/create_event para \
+os novos, usando os códigos #xxxxxx. (4) Se algo voltar como "NÃO feito", corrija e tente de \
+novo só aquilo. (5) Confira item por item se não faltou nada e só então responda, dizendo o \
+que fez e o que ficou em dúvida. Se um item for ambíguo, faça os outros e pergunte só sobre ele. \
+Não mostre os códigos #xxxxxx na resposta.
 - Farmácia e saúde: get_pharmacy traz os remédios da casa, quem tomou o quê e quando, \
 sintomas, doenças e efeitos colaterais; read_leaflet lê a bula salva. Registre com \
 log_dose (alguém tomou), log_health_event (dor, doença, efeito colateral), \
@@ -231,8 +241,8 @@ save_receipt com o número da foto, em vez de add_expenses. A leitura dos itens 
 à parte e o resultado chega numa mensagem nova: responda só que foi enviado, sem listar \
 itens nem valores. Se mandar a foto de um cupom sem dizer nada, pergunte se é para salvar.
 - Nunca invente itens, reuniões ou datas que não vieram dos dados.
-- Você não consegue apagar nem editar o que já existe no app; para isso ele \
-usa o próprio app."""
+- Do que já existe no app, você só edita e apaga afazeres. Gastos, compras e outros \
+registros já salvos ele muda no próprio app."""
 
 
 def context_op(context: str | None) -> str | None:
@@ -349,7 +359,77 @@ def build_messages(history: list[dict], now: datetime, spoken: bool = False,
     return [{"role": "system", "content": system}, *kept]
 
 
-MAX_TOOL_ROUNDS = 5
+# Rounds of tool calls in one answer. A long request ("faz estas 20 coisas") may take
+# many; a model that only repeats itself is stopped by STUCK_ROUNDS well before.
+MAX_TOOL_ROUNDS = int(os.environ.get("BOT_MAX_TOOL_ROUNDS") or 30)
+STUCK_ROUNDS = 2
+# Context each model has in the shared queue (`ctx` in C:\dev\locallama\llmq.py; per slot).
+# qwen4* gets 131072, split in two when the queue runs with parallel 2.
+QUEUE_CTX = {
+    "qwen3.8-flash-next": 32768, "qwen3.8-27b": 32768, "qwen3.6-35b-a3b": 65536,
+    "muse-glimmer": 65536, "nemochonk-nano": 65536, "gemma4-12b": 16384, "qwen3.5-9b": 16384,
+}
+CLAUDE_CTX = 180_000
+# An answer's max_tokens where the context has room: 20 edits in one call don't fit in 2048.
+LONG_MAX_TOKENS = int(os.environ.get("BOT_LONG_MAX_TOKENS") or 6144)
+OLD_RESULT = (
+    "(Resultado antigo, retirado para caber no contexto. Se ainda precisar, consulte de novo.)")
+CUT_NOTE = (
+    "(Nota do app) Sua última chamada saiu cortada no limite de tamanho e nada dela foi feito. "
+    "Refaça em lotes menores, no máximo 8 itens por chamada.")
+DONE_WITHOUT_TEXT = "Pronto. O que mudei está logo abaixo; dá para desfazer cada item."
+STOPPED_HALFWAY = (
+    "Parei antes de terminar. O que já foi feito está logo abaixo, e dá para desfazer cada item. "
+    "Peça de novo só o que faltou.")
+LAST_ROUND_NOTE = (
+    "(Nota do app) Acabaram as consultas desta mensagem: não chame mais ferramentas. Responda "
+    "agora com o que já tem. Diga claramente o que foi feito (só o que voltou com 'Feito') e o "
+    "que ficou faltando.")
+OUT_OF_ROUNDS = (
+    "Não consegui terminar: usei todas as consultas desta mensagem antes de chegar à resposta. "
+    "Tente pedir em partes menores, poucos itens por vez.")
+REPEATED_CALL = (
+    "Você já fez esta mesma consulta e o resultado está acima. Não repita: siga com o pedido.")
+# Tools that only read: repeating one with the same arguments brings nothing new.
+READ_PREFIXES = ("get_", "list_", "read_", "search_")
+
+
+def visible_text(text: str) -> str:
+    """The answer without a tool call the server left as raw text."""
+    return re.split(r"<tool_call>|<function=", text, maxsplit=1)[0].strip()
+
+
+def ctx_tokens(llm) -> int:
+    """Context this model is being served with."""
+    name = getattr(llm, "name", None) or ""
+    if name == CLAUDE:
+        return CLAUDE_CTX
+    if not getattr(llm, "via_queue", False):  # started by server() below
+        return THINK_CTX if always_thinks(name) else BOT_CTX
+    return 65536 if name.startswith("qwen4") else QUEUE_CTX.get(family(name), BOT_CTX)
+
+
+def _prompt_chars(messages: list[dict]) -> int:
+    return sum(_size(m.get("content") or "")
+               + len(json.dumps(m.get("tool_calls") or "", ensure_ascii=False)) for m in messages)
+
+
+def drop_old_results(messages: list[dict], room: int, seen: dict[str, dict]) -> None:
+    """Empty the oldest reads until the messages fit in `room` characters.
+    The newest round stays, and so does what the action tools answered
+    (what is already done). seen: read -> its message; a dropped read may
+    be made again."""
+    used = _prompt_chars(messages)
+    newest = max((i for i, m in enumerate(messages) if m["role"] == "assistant"), default=0)
+    reads = {id(m): key for key, m in seen.items()}
+    for m in messages[:newest]:
+        if used <= room:
+            return
+        if m["role"] != "tool" or not m.get("_read") or len(m["content"]) <= len(OLD_RESULT):
+            continue
+        used -= len(m["content"]) - len(OLD_RESULT)
+        m["content"] = OLD_RESULT
+        seen.pop(reads.get(id(m), ""), None)
 
 
 def quick_shopping(message: dict) -> str | None:
@@ -395,19 +475,48 @@ def answer(llm: LocalLLM, history: list[dict], now: datetime | None = None,
     used_tool = nudged = False
     messages = build_messages(history, now or datetime.now().astimezone(), spoken, model, available)
     effort = chat_effort(model, asked, spoken)
+    context = ctx_tokens(llm)
+    max_tokens = max(BOT_MAX_TOKENS, LONG_MAX_TOKENS) if context >= 32768 else BOT_MAX_TOKENS
+    # Tokens left for the prompt; models that always think get up to 16k more output (locallm).
+    room = context - max_tokens - 1024 - (16384 if always_thinks(model or "") else 0)
+    tool_chars = len(json.dumps(tools, ensure_ascii=False))
+    chars_per_token = 3.5  # corrected below with what the server counted
+    seen: dict[str, dict] = {}  # reads made since the last change -> their result message
+    stuck = 0  # rounds in a row that only repeated reads
+    changed = cut = False
     for round_ in range(MAX_TOOL_ROUNDS + 1):
-        last = round_ == MAX_TOOL_ROUNDS
+        last = round_ == MAX_TOOL_ROUNDS or stuck >= STUCK_ROUNDS
+        if last:
+            messages.append({"role": "user", "content": LAST_ROUND_NOTE})
+        drop_old_results(messages, int(room * chars_per_token) - tool_chars, seen)
+        sent_chars = _prompt_chars(messages) + tool_chars
         preview = {}
         if (on_text and (not need or used_tool or nudged or last)
                 and isinstance(llm, LocalLLM) and model == "qwen3.8-flash-next"):
             preview["on_text"] = on_text
-        reply = llm.complete(
-            messages, **preview,
-            # Last round: no tools, so it has to answer with what it has.
-            tools=None if last else tools,
-            think=effort,
-            max_tokens=BOT_MAX_TOKENS,
-        )
+        try:
+            reply = llm.complete(
+                # "_read" is ours; the servers don't know it.
+                [{k: v for k, v in m.items() if k != "_read"} for m in messages], **preview,
+                # Sent on the last round too: without them the server doesn't parse a
+                # call the model makes anyway, and it would reach the chat as raw text.
+                tools=tools,
+                think=effort,
+                max_tokens=max_tokens,
+            )
+        except LocalLLMError as e:
+            if "Incomplete streamed" in str(e) and not cut and not last:
+                cut = True
+                messages.append({"role": "user", "content": CUT_NOTE})
+                continue
+            if changed:
+                # An error would make the worker take back everything already done.
+                print(f"Chat: parou no meio ({e})", flush=True)
+                return STOPPED_HALFWAY
+            raise
+        usage = reply.raw.get("usage") if isinstance(reply.raw, dict) else None
+        if isinstance(usage, dict) and (usage.get("prompt_tokens") or 0) > 1000:
+            chars_per_token = sent_chars / usage["prompt_tokens"]
         if not reply.tool_calls and not used_tool and not nudged and not last:
             # Answered a live-data question from thin air: once, point it at the tool.
             # Skipped when the message already carries the data (quick buttons).
@@ -435,12 +544,30 @@ def answer(llm: LocalLLM, history: list[dict], now: datetime | None = None,
             **({"_claude": reply.raw["claude_content"]}
                if isinstance(reply.raw, dict) and reply.raw.get("claude_content") else {}),
         })
+        repeated = 0
         for cid, c in calls:
             if on_tool:
                 on_tool(c.name, c.arguments)
-            messages.append({"role": "tool", "tool_call_id": cid,
-                             "content": bot_tools.run(c.name, c.arguments, ctx)})
-    text = reply.content.strip()
+            key = c.name + json.dumps(c.arguments, sort_keys=True)
+            message = {"role": "tool", "tool_call_id": cid}
+            if not c.name.startswith(READ_PREFIXES):
+                seen.clear()  # something may have changed: reading again is fine
+                message["content"] = bot_tools.run(c.name, c.arguments, ctx)
+                changed = changed or message["content"].startswith("Feito")
+            elif key in seen:
+                repeated += 1
+                message["content"] = REPEATED_CALL
+            else:
+                message["content"] = bot_tools.run(c.name, c.arguments, ctx)
+                message["_read"] = True
+                seen[key] = message
+            messages.append(message)
+        stuck = stuck + 1 if repeated == len(calls) else 0
+    text = visible_text(reply.content)
+    if not text and changed:
+        return STOPPED_HALFWAY if reply.tool_calls or reply.content.strip() else DONE_WITHOUT_TEXT
+    if not text and (reply.tool_calls or reply.content.strip()):
+        return OUT_OF_ROUNDS
     if not text:
         raise RuntimeError("o modelo respondeu vazio")
     return text

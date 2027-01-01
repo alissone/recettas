@@ -28,9 +28,11 @@ from __future__ import annotations
 
 import argparse
 import copy
+import json
 import os
 import re
 import sys
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -61,7 +63,17 @@ TOOLS = [
                                    "do dia); 'oldest' = os que estão esperando há mais tempo "
                                    "(para 'o que está parado', 'o que esqueci')."},
           "limit": {"type": "integer",
-                    "description": f"Quantos itens trazer (padrão 40, máximo {MAX_TODOS})."}},
+                    "description": f"Quantos itens por página (padrão 40, máximo {MAX_TODOS})."},
+          "page": {"type": "integer",
+                   "description": "Página (padrão 1). Para ler a lista inteira: limit="
+                                  f"{MAX_TODOS} e page=1, 2, 3..."},
+          "search": {"type": "array", "items": {"type": "string"},
+                     "description": "Procura na lista INTEIRA, um termo curto por item que você "
+                                    "quer achar (['cachoeira', 'chá de bebê', 'projetor']). Use "
+                                    "antes de editar vários: uma chamada só com todos."},
+          "numbers": {"type": "array", "items": {"type": "integer"},
+                      "description": "Números citados na última 'Análise completa' desta "
+                                     "conversa ('o 37', 'os 66/67'): traz esses itens."}},
          required=[]),
     tool("list_meetings",
          "Lista as reuniões gravadas do usuário (resumos), mais recentes primeiro, com data, "
@@ -393,12 +405,93 @@ def _neg(s: str) -> tuple:
     return tuple(-ord(c) for c in s)
 
 
+def _norm(s: str) -> str:
+    """Lower case, no accents or punctuation, for comparing texts."""
+    s = unicodedata.normalize("NFKD", s.casefold())
+    return re.sub(r"[^\w ]+", " ", "".join(c for c in s if not unicodedata.combining(c))).strip()
+
+
+def as_list(value: Any) -> list:
+    """A list argument, also when the model wrote it as a JSON string or
+    gave a single value."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            pass
+    if value in (None, ""):
+        return []
+    return value if isinstance(value, list) else [value]
+
+
+def as_numbers(value: Any) -> list[int]:
+    """[37, "66/67", "72-81"] -> every number, ranges expanded."""
+    out: list[int] = []
+    for part in as_list(value):
+        for a, b in re.findall(r"(\d+)(?:\s*[-–]\s*(\d+))?", str(part)):
+            lo, hi = int(a), int(b or a)
+            out += range(lo, hi + 1) if lo <= hi < lo + 100 else [lo]
+    return list(dict.fromkeys(out))
+
+
+REF_CHARS = 6
+SEARCH_HITS = 8      # items per search term, at most
+LOOKUP_EXTRA = 12    # description lines shown for an item looked up
+
+
+def todo_ref(row: dict) -> str:
+    """Short stable name of a todo ('#a1b2c3'): positions change with every
+    edit, this doesn't."""
+    return "#" + str(row["id"]).replace("-", "")[:REF_CHARS]
+
+
+def search_todos(rows: list[dict], categories: dict[str, str], terms: list, today: date) -> str:
+    """The open items matching each term, in the title or description."""
+    open_ = [r for r in sort_todos(rows, today) if not r.get("is_completed")]
+    texts = [(r, _norm(r.get("title") or "").split()) for r in open_]
+    out, shown = [], set()
+    for term in terms:
+        words = [w for w in _norm(str(term)).split() if len(w) > 2] or _norm(str(term)).split()
+        if not words:
+            continue
+        scored = [(sum(any(t.startswith(w) for t in toks) for w in words), r) for r, toks in texts]
+        best = max((n for n, _ in scored), default=0)
+        # Every word, or else the items with most of them.
+        hits = [r for n, r in scored if n == best and n * 2 >= len(words) and n]
+        out.append(f"\n'{term}': " + (f"{len(hits)} item(ns)" if hits else "nada encontrado"))
+        for r in hits[:SEARCH_HITS]:
+            ref = todo_ref(r)
+            out.append(f"{ref} (já listado acima)" if ref in shown
+                       else f"{ref} {describe_todo(r, categories, today, LOOKUP_EXTRA)}")
+            shown.add(ref)
+        if len(hits) > SEARCH_HITS:
+            out.append(f"... e mais {len(hits) - SEARCH_HITS}; use um termo mais específico.")
+    return "\n".join(out).strip() or "Nenhum termo de busca."
+
+
+def numbered_todos(rows: list[dict], categories: dict[str, str], ids: list[str],
+                   numbers: list[int], today: date) -> str:
+    """Items by their number in the chat's last full review (ids, in order)."""
+    if not ids:
+        return ("Não tenho os números de uma Análise completa desta conversa. Ache os itens "
+                "pelo nome, com search.")
+    by_id = {r["id"]: r for r in rows if not r.get("is_completed")}
+    out = ["Itens pelos números da última Análise completa:"]
+    for n in numbers:
+        row = by_id.get(ids[n - 1]) if 1 <= n <= len(ids) else None
+        if row:
+            out.append(f"{n} = {todo_ref(row)} {describe_todo(row, categories, today, LOOKUP_EXTRA)}")
+        else:
+            out.append(f"{n} = " + ("já concluído ou apagado" if 1 <= n <= len(ids)
+                                    else "não existe na análise"))
+    return "\n".join(out)
 
 
 def todos_text(rows: list[dict], categories: dict[str, str], now: datetime | None = None,
-               limit: int = 40, order: str = "app") -> str:
+               limit: int = 40, order: str = "app", page: int = 1, refs: bool = False) -> str:
     """order: 'app' (as on screen) or 'oldest' (longest-waiting first, for
-    "what's been sitting there"; repeating items left out)."""
+    "what's been sitting there"; repeating items left out). refs: put each
+    item's todo_ref() in front, for the edit tools (rows need their id)."""
     now = now or datetime.now().astimezone()
     today = now.date()
     start_of_day = datetime.combine(today, datetime.min.time()).astimezone()
@@ -414,6 +507,10 @@ def todos_text(rows: list[dict], categories: dict[str, str], now: datetime | Non
         limit = max(1, min(MAX_TODOS, int(limit or 40)))
     except (TypeError, ValueError):
         limit = 40
+    try:
+        page = max(1, int(page or 1))
+    except (TypeError, ValueError):
+        page = 1
     rows = sort_todos(rows, today)
     open_ = [r for r in rows if not r.get("is_completed")]
     done = [r for r in rows if r.get("is_completed") and done_today(r)]
@@ -432,10 +529,17 @@ def todos_text(rows: list[dict], categories: dict[str, str], now: datetime | Non
            f"(hoje é {WEEKDAYS_PT[today.weekday()]} {today:%d/%m/%Y}):"]
     if not open_:
         out.append("(nenhum)")
-    for i, r in enumerate(open_[:limit], 1):
-        out.append(f"{i}. {describe_todo(r, categories, today)}")
-    if len(open_) > limit:
-        out.append(f"... e mais {len(open_) - limit} itens abaixo.")
+    start = (page - 1) * limit
+    for i, r in enumerate(open_[start:start + limit], start + 1):
+        out.append(f"{i}. {todo_ref(r) + ' ' if refs else ''}{describe_todo(r, categories, today)}")
+    left = len(open_) - start - limit
+    if left > 0:
+        out.append(f"... e mais {left} itens abaixo"
+                   + (f" (page={page + 1} com o mesmo limit e order)." if refs else "."))
+    elif open_ and start >= len(open_):
+        out.append("(não há mais itens: a lista acabou na página anterior)")
+    if page > 1:
+        return "\n".join(out)
     if daily:
         out.append("\nRotina diária (eventos que repetem todo dia; menos "
                    "prioritária que os itens acima): "
@@ -454,6 +558,7 @@ def todos_text(rows: list[dict], categories: dict[str, str], now: datetime | Non
 ACTIONS = {"add_todos", "create_event", "add_shopping_items", "add_expenses", "log_sleep",
            "save_pantry", "log_habit", "log_weight", "log_meter",
            "complete_todo", "pin_todo", "move_todo", "archive_todo",
+           "edit_todos", "merge_todos",
            "save_note", "append_note",
            "log_dose", "log_health_event", "end_health_event", "save_medication"}
 
@@ -526,7 +631,7 @@ LIST_CAPABILITIES = tool(
 # For list_capabilities: which area each tool belongs to.
 AREAS = [
     ("Afazeres", ["get_todos", "add_todos", "create_event", "complete_todo", "pin_todo",
-                  "move_todo", "archive_todo"]),
+                  "move_todo", "archive_todo", "edit_todos", "merge_todos"]),
     ("Hábitos e saúde", ["get_habits", "log_habit", "log_sleep", "log_weight", "get_trends"]),
     ("Farmácia e sintomas", ["get_pharmacy", "read_leaflet", "log_dose", "log_health_event",
                              "end_health_event", "save_medication"]),
@@ -718,6 +823,49 @@ EDIT_TOOLS = [
          "Apaga (arquiva) um afazer que não faz mais sentido. Só quando ele pedir para "
          "apagar/remover/tirar da lista.",
          {"todo": {"type": "string", "description": "O texto do afazer, como na lista"}}),
+    tool("edit_todos",
+         "Altera VÁRIOS afazeres de uma vez (ou um só): mudar o texto, a descrição, a data ou a "
+         "urgência, concluir, apagar, fixar, mover. Ponha todas as mudanças do pedido numa "
+         "chamada só, uma por afazer. O que não for citado na mudança fica como está.",
+         {"changes": {"type": "array", "items": {
+             "type": "object",
+             "properties": {
+                 "todo": {"type": "string",
+                          "description": "O código #xxxxxx dado por get_todos (preferível) ou o "
+                                         "texto do afazer"},
+                 "action": {"type": "string",
+                            "enum": ["edit", "complete", "archive", "pin", "unpin", "top",
+                                     "bottom"],
+                            "description": "Padrão 'edit' (só os campos abaixo). 'archive' = "
+                                           "apagar, só se ele pediu"},
+                 "text": {"type": "string",
+                          "description": "Novo título, em uma linha (a descrição continua). Com "
+                                         "várias linhas, troca o texto inteiro"},
+                 "add_notes": {"type": "string",
+                               "description": "Acrescenta isto no fim da descrição"},
+                 "notes": {"type": "string", "description": "Troca a descrição inteira por isto"},
+                 "date": {"type": "string",
+                          "description": "Nova data: YYYY-MM-DD, 'tomorrow', 'friday'... Um "
+                                         "afazer sem data vira evento. 'none' tira a data"},
+                 "start": {"type": "string", "description": "Hora HH:MM; 'none' tira"},
+                 "end": {"type": "string", "description": "Hora final HH:MM; 'none' tira"},
+                 "urgency": {"type": "integer", "description": "0 a 4, só se ele pediu"}},
+             "required": ["todo"]}}}),
+    tool("merge_todos",
+         "Junta afazeres repetidos ou relacionados num só, mantendo o texto e a descrição de "
+         "todos; os outros saem da lista. Vários grupos numa chamada só.",
+         {"groups": {"type": "array", "items": {
+             "type": "object",
+             "properties": {
+                 "todos": {"type": "array", "items": {"type": "string"},
+                           "description": "Dois ou mais: códigos #xxxxxx de get_todos "
+                                          "(preferível) ou textos. O primeiro é o que fica"},
+                 "text": {"type": "string",
+                          "description": "Título do afazer final, em uma linha; omita para manter "
+                                         "o do primeiro"},
+                 "add_notes": {"type": "string",
+                               "description": "Anotação nova para pôr na descrição, se ele pediu"}},
+             "required": ["todos"]}}}),
 ]
 
 
@@ -833,11 +981,11 @@ def action_tools(categories: list[str]) -> list[dict]:
 
 @dataclass
 class ToolContext:
-    """What the worker plugs in. get_todos(order, limit) -> text; act(name,
-    args) -> text for the model (what was done, or why not). Without act the
-    model only gets the read-only tools."""
-    get_todos: Callable[[str, int], str] = (
-        lambda *_: "A lista de afazeres não está disponível agora.")
+    """What the worker plugs in. get_todos(order, limit, page=, search=,
+    numbers=) -> text; act(name, args) -> text for the model (what was done,
+    or why not). Without act the model only gets the read-only tools."""
+    get_todos: Callable[..., str] = (
+        lambda *_, **__: "A lista de afazeres não está disponível agora.")
     act: Callable[[str, dict], str] | None = None
     categories: list[str] = field(default_factory=list)
     # Habit rows (for log_habit's enum and goals) and get_habits() -> text.
@@ -876,6 +1024,9 @@ class ToolContext:
 def run(name: str, args: dict, ctx: ToolContext) -> str:
     """Execute one tool call."""
     args = args if isinstance(args, dict) else {}
+    if "_raw" in args:  # locallm couldn't parse the arguments
+        return (f"Nada feito: os argumentos de {name} vieram cortados ou inválidos. Chame de novo; "
+                "se forem muitos itens, divida em duas chamadas.")
     try:
         if name in ACTIONS:
             if ctx.act is None:
@@ -895,7 +1046,9 @@ def run(name: str, args: dict, ctx: ToolContext) -> str:
             return ctx.get_habits() if ctx.get_habits else "Hábitos indisponíveis agora."
         if name == "get_todos":
             order = "oldest" if args.get("order") == "oldest" else "app"
-            return ctx.get_todos(order, args.get("limit") or 40)
+            return ctx.get_todos(order, args.get("limit") or 40, page=args.get("page") or 1,
+                                 search=as_list(args.get("search")),
+                                 numbers=as_numbers(args.get("numbers")))
         if name == "list_meetings":
             return list_meetings(args.get("date") or "", args.get("days_back") or 0,
                                  args.get("query") or "")

@@ -279,6 +279,10 @@
   "produto": "Batata palha",
   "estoque": true
  },
+ "batata bem brasil mais batata 2kg": {
+  "produto": "Batata inglesa",
+  "estoque": true
+ },
  "batata doce": {
   "produto": "Batata doce",
   "estoque": true
@@ -320,6 +324,14 @@
   "estoque": false
  },
  "biscoito": {
+  "produto": "Biscoito",
+  "estoque": true
+ },
+ "biscoito alisson": {
+  "produto": "Biscoito",
+  "estoque": true
+ },
+ "biscoito carol": {
   "produto": "Biscoito",
   "estoque": true
  },
@@ -376,6 +388,10 @@
   "estoque": true
  },
  "broca 8mm": {
+  "produto": "Broca 8mm",
+  "estoque": false
+ },
+ "broca acho rápido": {
   "produto": "Broca 8mm",
   "estoque": false
  },
@@ -464,6 +480,10 @@
   "estoque": true
  },
  "carne de hambúrguer x2": {
+  "produto": "Carne de hambúrguer",
+  "estoque": true
+ },
+ "carne de hambúrguer x4": {
   "produto": "Carne de hambúrguer",
   "estoque": true
  },
@@ -560,6 +580,10 @@
   "estoque": true
  },
  "coca zero": {
+  "produto": "Refrigerante",
+  "estoque": true
+ },
+ "coca zero 250ml": {
   "produto": "Refrigerante",
   "estoque": true
  },
@@ -687,6 +711,10 @@
   "produto": "Cortador de unha para cachorro",
   "estoque": false
  },
+ "corte de cabelo": {
+  "produto": "Corte de cabelo",
+  "estoque": false
+ },
  "cotonete": {
   "produto": "Cotonete",
   "estoque": true
@@ -698,6 +726,15 @@
  "coxa frango x4": {
   "produto": "Coxa de frango",
   "estoque": true
+ },
+ "coxim carro da melhor marca": {
+  "produto": "Coxim carro da melhor marca",
+  "estoque": true,
+  "auto": true
+ },
+ "coxim carro da melhor marca (categoria: lista de compras)": {
+  "produto": "Coxim",
+  "estoque": false
  },
  "coxim corolla": {
   "produto": "Coxim",
@@ -760,6 +797,10 @@
   "estoque": true
  },
  "danone zero lactose": {
+  "produto": "Iogurte",
+  "estoque": true
+ },
+ "danoninho": {
   "produto": "Iogurte",
   "estoque": true
  },
@@ -904,6 +945,10 @@
   "produto": "Faca",
   "estoque": false
  },
+ "farinha de aveia": {
+  "produto": "Aveia",
+  "estoque": true
+ },
  "farofa": {
   "produto": "Farofa",
   "estoque": true
@@ -922,6 +967,10 @@
  },
  "fatura nubank": {
   "produto": "Fatura de cartão",
+  "estoque": false
+ },
+ "fechadura portão": {
+  "produto": "Fechadura",
   "estoque": false
  },
  "feijão": {
@@ -1056,6 +1105,14 @@
   "produto": "Hambúrguer",
   "estoque": false
  },
+ "hambúrguer alisson": {
+  "produto": "Hambúrguer",
+  "estoque": true
+ },
+ "hambúrguer carol": {
+  "produto": "Hambúrguer",
+  "estoque": true
+ },
  "hub usb": {
   "produto": "Hub USB",
   "estoque": false
@@ -1089,6 +1146,15 @@
   "estoque": false
  },
  "imã geladeira": {
+  "produto": "Ímã de geladeira",
+  "estoque": false
+ },
+ "imã neodímio": {
+  "produto": "Ima neodimio",
+  "estoque": true,
+  "auto": true
+ },
+ "imã neodímio (categoria: lista de compras)": {
   "produto": "Ímã de geladeira",
   "estoque": false
  },
@@ -1284,6 +1350,10 @@
   "produto": "Material de construção",
   "estoque": false
  },
+ "material escritório papelaria": {
+  "produto": "Material de escritório",
+  "estoque": false
+ },
  "material grade (crédito)": {
   "produto": "Material de construção",
   "estoque": false
@@ -1376,12 +1446,20 @@
   "produto": "Mortadela",
   "estoque": true
  },
+ "mortadela defumada": {
+  "produto": "Mortadela",
+  "estoque": true
+ },
  "mototáxi carol": {
   "produto": "Mototáxi",
   "estoque": false
  },
  "muay thai": {
   "produto": "Muay Thai",
+  "estoque": false
+ },
+ "máscara de solda": {
+  "produto": "Máscara de solda",
   "estoque": false
  },
  "naldecon": {
@@ -1410,6 +1488,10 @@
  },
  "nescau": {
   "produto": "Achocolatado",
+  "estoque": true
+ },
+ "nestle moca biscoito reche leite condesado": {
+  "produto": "Biscoito recheado",
   "estoque": true
  },
  "nikito": {
@@ -1446,6 +1528,10 @@
  },
  "ovos cartela": {
   "produto": "Ovos",
+  "estoque": true
+ },
+ "pacoca rolha tubitos": {
+  "produto": "Salgadinho",
   "estoque": true
  },
  "pacote de folhas de ofício": {
@@ -1488,6 +1574,10 @@
   "produto": "Pão",
   "estoque": true
  },
+ "pao hambúrguer": {
+  "produto": "Pão de hambúrguer",
+  "estoque": true
+ },
  "papel 500 folhas": {
   "produto": "Papel ofício",
   "estoque": false
@@ -1509,6 +1599,10 @@
   "estoque": false
  },
  "parafuso moto": {
+  "produto": "Parafusos",
+  "estoque": false
+ },
+ "parafusos portão": {
   "produto": "Parafusos",
   "estoque": false
  },
@@ -1564,6 +1658,19 @@
   "produto": "Pedaleira",
   "estoque": false
  },
+ "pedaço bolo": {
+  "produto": "Bolo",
+  "estoque": true
+ },
+ "pedaço melancia": {
+  "produto": "Pedaco melancia",
+  "estoque": true,
+  "auto": true
+ },
+ "pedaço melancia (categoria: lista de compras)": {
+  "produto": "Melancia",
+  "estoque": true
+ },
  "pedreiro": {
   "produto": "Pedreiro",
   "estoque": false
@@ -1590,6 +1697,19 @@
  },
  "perfume carol": {
   "produto": "Perfume",
+  "estoque": false
+ },
+ "perfurador papel": {
+  "produto": "Perfurador de papel",
+  "estoque": false
+ },
+ "peça do motor do portão": {
+  "produto": "Peca do motor do portao",
+  "estoque": true,
+  "auto": true
+ },
+ "peça do motor do portão (categoria: lista de compras)": {
+  "produto": "Peças do carro",
   "estoque": false
  },
  "peças do carro 1/5": {
@@ -1757,6 +1877,10 @@
   "estoque": true
  },
  "pão de queijo": {
+  "produto": "Pão de queijo",
+  "estoque": true
+ },
+ "pão de queijo x2": {
   "produto": "Pão de queijo",
   "estoque": true
  },
@@ -2012,6 +2136,10 @@
   "produto": "Salgadinho",
   "estoque": true
  },
+ "salgadinho x2": {
+  "produto": "Salgadinho",
+  "estoque": true
+ },
  "salgado": {
   "produto": "Salgados",
   "estoque": true
@@ -2132,6 +2260,10 @@
   "produto": "Tinta spray",
   "estoque": false
  },
+ "sprite": {
+  "produto": "Refrigerante",
+  "estoque": true
+ },
  "steak de frango x2": {
   "produto": "Steak de frango",
   "estoque": true
@@ -2158,6 +2290,10 @@
  },
  "suco em pó x3": {
   "produto": "Suco em pó",
+  "estoque": true
+ },
+ "suco natural uva maçã pera": {
+  "produto": "Suco de uva",
   "estoque": true
  },
  "suco pacote": {
@@ -2236,6 +2372,10 @@
   "produto": "Terapia",
   "estoque": false
  },
+ "teste voltagem 220v": {
+  "produto": "Testador de voltagem",
+  "estoque": false
+ },
  "tinta branco neve casa": {
   "produto": "Tinta de parede",
   "estoque": false
@@ -2268,7 +2408,15 @@
   "produto": "Tinta spray",
   "estoque": false
  },
+ "tomada": {
+  "produto": "Tomada",
+  "estoque": false
+ },
  "tomada interruptor x2": {
+  "produto": "Tomada",
+  "estoque": false
+ },
+ "tomada sala": {
   "produto": "Tomada",
   "estoque": false
  },

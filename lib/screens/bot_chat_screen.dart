@@ -178,6 +178,8 @@ class _BotChatScreenState extends State<BotChatScreen> {
     'pin_todo',
     'move_todo',
     'archive_todo',
+    'edit_todo',
+    'merge_todos',
     'add_shopping_items',
     'add_expenses',
   };
@@ -1661,6 +1663,8 @@ class _ActionLineState extends State<_ActionLine> {
     'pin_todo': Icons.push_pin_outlined,
     'move_todo': Icons.swap_vert,
     'archive_todo': Icons.delete_outline,
+    'edit_todo': Icons.edit_outlined,
+    'merge_todos': Icons.merge,
     'save_note': Icons.sticky_note_2_outlined,
     'append_note': Icons.playlist_add,
   };

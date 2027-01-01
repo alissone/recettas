@@ -135,6 +135,8 @@ and open it again.
 | `BOT_THINK_MUSE` | `xhigh` | chat thinking for Muse Glimmer (it under-thinks; `low`/`medium`/`high`/`xhigh`) |
 | `BOT_THINK_NEMO` | `low` | chat thinking for NemoChonk Nano (`low`/`high`/`max`) |
 | `BOT_THINK_CTX` | `49152` | context for models that always think (Muse, NemoChonk) when the worker starts them |
+| `BOT_MAX_TOOL_ROUNDS` | `30` | rounds of tool calls in one chat answer |
+| `BOT_LONG_MAX_TOKENS` | `6144` | answer limit for models with 32k context or more (many edits in one call) |
 | `MUSE_DOUBLE_CHECK` | `1` | `0` drops the "check your reasoning before answering" line from Muse's system prompt |
 | `FULL_REVIEW_MODEL` | (app's pick if Qwen4 or Claude, else `qwen4-35b-a3b`) | model for "Análise completa" in the chat (`full_review.py`) |
 | `FULL_REVIEW_EFFORT` | `low` | how hard it thinks: `low`/`medium`/`high` |

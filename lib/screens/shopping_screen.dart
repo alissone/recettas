@@ -81,25 +81,18 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
 
   bool get _isAuthenticated => SupabaseService.currentUser != null;
 
-  /// Owners with a non-empty list; tabs only appear when more than one
-  /// list has items.
-  List<ListOwner> get _tabOwners {
-    final withItems = [
-      for (final o in _owners)
-        if (_allItems.any((i) => i.userId == o.id)) o
-    ];
-    return withItems.length > 1 ? withItems : const [];
-  }
+  /// Tabs appear whenever there is more than one list, even an empty one:
+  /// bought items vanish the next day, and a list with everything bought
+  /// must stay reachable to add to it.
+  List<ListOwner> get _tabOwners => _owners.length > 1 ? _owners : const [];
 
-  /// List being displayed: the picked tab, else the only non-empty
+  /// List being displayed: the picked tab, else the first non-empty
   /// list (so an invited user lands on the inviter's list), else the
   /// user's own list.
   ListOwner? get _activeOwner {
     if (_owners.isEmpty) return null;
-    final tabs = _tabOwners;
-    if (tabs.isNotEmpty) {
-      return tabs.firstWhere((o) => o.id == _selectedOwnerId,
-          orElse: () => tabs.first);
+    for (final o in _owners) {
+      if (o.id == _selectedOwnerId) return o;
     }
     for (final o in _owners) {
       if (_allItems.any((i) => i.userId == o.id)) return o;

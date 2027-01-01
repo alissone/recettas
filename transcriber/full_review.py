@@ -139,8 +139,9 @@ def meetings_text(items: list[bot_tools.Meeting], today: date) -> str:
     return "\n\n".join(parts)
 
 
-async def review_data(sb, user_id: str) -> tuple[str, str]:
-    """(everything for the model, "132 afazeres e 3 reuniões")."""
+async def review_data(sb, user_id: str) -> tuple[str, str, list[str]]:
+    """(everything for the model, "132 afazeres e 3 reuniões", the ids of the
+    numbered todos in order: item 1 is the first)."""
     now = datetime.now().astimezone()
     today = now.date()
     since = (now - timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
@@ -162,8 +163,10 @@ async def review_data(sb, user_id: str) -> tuple[str, str]:
         "<reunioes>\n" + meetings_text(meetings, today) + "\n</reunioes>",
     ])
     n, k = len(open_), len(meetings)
+    # Same order and filter as todos_text above.
+    numbered = [r["id"] for r in bot_tools.sort_todos(open_, today) if not bot_tools.is_daily(r)]
     return data, (f"{n} {'afazer' if n == 1 else 'afazeres'} e "
-                  f"{k} {'reunião' if k == 1 else 'reuniões'}")
+                  f"{k} {'reunião' if k == 1 else 'reuniões'}"), numbered
 
 
 def write(llm, data: str, covered: str) -> str:
@@ -195,7 +198,7 @@ async def _main() -> None:
 
     sb = await acreate_client(worker.SUPABASE_URL, worker.SUPABASE_KEY)
     uid = (await sb.table("bot_chats").select("user_id").limit(1).execute()).data[0]["user_id"]
-    data, covered = await review_data(sb, uid)
+    data, covered, _ = await review_data(sb, uid)
     print(data)
     print(f"\n--- {covered}; {len(data)} caracteres")
 

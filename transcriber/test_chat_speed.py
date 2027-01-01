@@ -35,6 +35,28 @@ class ChatSpeed(unittest.TestCase):
             self.assertIsNone(bot_chat.quick_shopping(dict(content=phrase)))
         self.assertIsNone(bot_chat.quick_shopping(dict(msg, context="data")))
 
+    def run_loop(self, final):
+        """A model that only repeats the same read, then `final` once stopped."""
+        call = locallm.ToolCall("get_todos", {"limit": 100})
+        model = Mock()
+        model.name = "qwen3.8-flash-next"
+        model.complete.side_effect = (
+            [locallm.Reply("", [call])] * (1 + bot_chat.STUCK_ROUNDS) + [final])
+        todos = Mock(return_value="1. Pagar a luz")
+        text = bot_chat.answer(model, [dict(role="user", content="minhas tarefas")],
+                               ctx=bot_tools.ToolContext(get_todos=todos))
+        todos.assert_called_once()  # repeats aren't run again
+        self.assertTrue(model.complete.call_args.kwargs["tools"])
+        return text
+
+    def test_last_round(self):
+        raw = "<tool_call>\n<function=get_todos>\n</function>\n</tool_call>"
+        self.assertEqual(self.run_loop(locallm.Reply("Pronto")), "Pronto")
+        self.assertEqual(self.run_loop(locallm.Reply("Pronto\n" + raw)), "Pronto")
+        self.assertEqual(self.run_loop(locallm.Reply(raw)), bot_chat.OUT_OF_ROUNDS)
+        again = locallm.Reply("", [locallm.ToolCall("get_todos", {})])
+        self.assertEqual(self.run_loop(again), bot_chat.OUT_OF_ROUNDS)
+
     @patch.object(bot_chat, "BOT_THINK", "")
     def test_adaptive(self):
         model = "qwen3.8-flash-next"

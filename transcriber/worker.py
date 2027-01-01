@@ -1251,7 +1251,8 @@ async def speak_reply(sb: AsyncClient, text: str, chat: dict, chat_id: str,
         return {}
 
 
-TODO_COLUMNS = "title, is_completed, category_id, sort_order, created_at, completed_at, today_on"
+TODO_COLUMNS = ("id, title, is_completed, category_id, sort_order, created_at, completed_at, "
+                "today_on")
 
 
 async def chat_files(sb: AsyncClient, user_id: str, chat_id: str, llm, name: str,
@@ -1318,10 +1319,36 @@ async def chat_read(sb: AsyncClient, user_id: str, name: str, args: dict) -> str
     return f"Ferramenta desconhecida: {name}"
 
 
+# Which todo each number of a chat's last full review was ("apaga o 37"):
+# {chat id: [todo ids in order]}. Only ids, only on this PC.
+REVIEW_NUMBERS = Path(__file__).with_name("review_numbers.json")
+REVIEW_CHATS = 20  # chats remembered
+
+
+def review_numbers() -> dict[str, list[str]]:
+    try:
+        return json.loads(REVIEW_NUMBERS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def save_review_numbers(chat_id: str, ids: list[str]) -> None:
+    saved = review_numbers()
+    saved.pop(chat_id, None)
+    saved[chat_id] = ids
+    try:
+        REVIEW_NUMBERS.write_text(json.dumps(dict(list(saved.items())[-REVIEW_CHATS:])),
+                                  encoding="utf-8")
+    except OSError as e:
+        log(f"Análise completa: números não salvos ({e})")
+
+
 async def fetch_todos_text(sb: AsyncClient, user_id: str, order: str = "app",
-                           limit: int = 40) -> str:
+                           limit: int = 40, page: int = 1, search: list | None = None,
+                           numbers: list[int] | None = None, chat_id: str = "") -> str:
     """The user's todo list for the chat model (bot_tools.get_todos): their
-    own plus the ones shared with them, open ones and those ticked today."""
+    own plus the ones shared with them, open ones and those ticked today.
+    search / numbers: only the items asked for, from the whole list."""
     mine = f"user_id.eq.{user_id},assignee_ids.cs.{{{user_id}}}"
     start = datetime.now().astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
     open_rows = await (sb.table("todos").select(TODO_COLUMNS).or_(mine)
@@ -1330,9 +1357,18 @@ async def fetch_todos_text(sb: AsyncClient, user_id: str, order: str = "app",
                        .eq("is_archived", False).eq("is_completed", True)
                        .gte("completed_at", start.isoformat()).execute())
     cats = await sb.table("todo_categories").select("id, name").eq("user_id", user_id).execute()
-    return bot_tools.todos_text(open_rows.data + done_rows.data,
-                                {c["id"]: c["name"] for c in cats.data},
-                                limit=limit, order=order)
+    names = {c["id"]: c["name"] for c in cats.data}
+    today = start.date()
+    parts = []
+    if numbers:
+        parts.append(bot_tools.numbered_todos(open_rows.data, names,
+                                              review_numbers().get(chat_id) or [], numbers, today))
+    if search:
+        parts.append(bot_tools.search_todos(open_rows.data, names, search, today))
+    if parts:
+        return "\n\n".join(parts)
+    return bot_tools.todos_text(open_rows.data + done_rows.data, names,
+                                limit=limit, order=order, page=page, refs=True)
 
 
 async def fetch_habits(sb: AsyncClient, user_id: str) -> tuple[list[dict], list[dict]]:
@@ -1408,6 +1444,11 @@ async def chat_action(sb: AsyncClient, user_id: str, owner_id: str, cats: list[d
     sent back to the model to ask about instead of being saved. Returns the
     text the model sees."""
     now = datetime.now().astimezone()
+    if name in bot_data.TODO_BATCHES:
+        fn = bot_data.edit_todos if name == "edit_todos" else bot_data.merge_todos
+        text = await fn(sb, user_id, args, actions)
+        log(f"Chat: {name}: {text}")
+        return text
     if name in ("log_weight", "log_meter") or name in bot_data.TODO_EDITS:
         if name == "log_weight":
             text, action = await bot_data.log_weight(sb, user_id, args)
@@ -1722,14 +1763,16 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
 
         def act(name: str, args: dict) -> str:
             data = habit_data() if name == "log_habit" else ([], [])
-            return on_loop(chat_action(sb, uid, owner_id, cats, name, args, actions, data, said))
+            return on_loop(chat_action(sb, uid, owner_id, cats, name, args, actions, data, said),
+                           300 if name in bot_data.TODO_BATCHES else 30)
 
         def on_tool(name: str, args: dict) -> None:
             log(f"Chat: {name}({json.dumps(args, ensure_ascii=False)})")
 
         ctx = bot_tools.ToolContext(
-            get_todos=lambda order="app", limit=40: on_loop(
-                fetch_todos_text(sb, chat["user_id"], order, limit)),
+            get_todos=lambda order="app", limit=40, **more: on_loop(
+                fetch_todos_text(sb, chat["user_id"], order, limit, chat_id=msg["chat_id"],
+                                 **more)),
             act=act, categories=[c["name"] for c in cats],
             get_habits=lambda: bot_tools.habits_text(*habit_data(), datetime.now().astimezone().date()),
             read=lambda name, args: on_loop(chat_read(sb, chat["user_id"], name, args), 60),
@@ -1768,8 +1811,9 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
         still = await (sb.table(BOT_TABLE).select("id").eq("id", msg_id)
                        .eq("status", "processing").execute())
         if not still.data:
-            # Nobody will see this reply: take back what it did.
-            for a in actions:
+            # Nobody will see this reply: take back what it did, newest first
+            # (two edits of the same todo must end at its original text).
+            for a in reversed(actions):
                 await bot_data.undo(sb, a)
             await drop_receipt_jobs(sb, receipt_jobs)
             log(f"Chat: cancelado no app {msg_id}")
@@ -1809,7 +1853,7 @@ async def answer_bot_message(sb: AsyncClient, msg: dict) -> None:
     except Exception as e:  # noqa: BLE001 - reported on the message
         log(f"Erro (chat) {msg_id}: {e}")
         # No reply to undo them from: don't leave half a request saved.
-        for a in actions:
+        for a in reversed(actions):
             try:
                 await bot_data.undo(sb, a)
             except Exception as undo_error:  # noqa: BLE001
@@ -1839,7 +1883,7 @@ async def full_review_task(sb: AsyncClient, msg: dict) -> None:
         if full_review is None:
             raise RuntimeError("Análise completa indisponível no PC (veja o log do worker)")
         chat = await bot_chat_settings(sb, msg["chat_id"])
-        data, covered = await full_review.review_data(sb, chat["user_id"])
+        data, covered, numbered = await full_review.review_data(sb, chat["user_id"])
         model = full_review.review_model(
             await assistant_model(sb, chat["user_id"], chat.get("model")))
         log(f"Análise completa {msg_id}: {covered}, {len(data)} caracteres ({model})...")
@@ -1863,6 +1907,7 @@ async def full_review_task(sb: AsyncClient, msg: dict) -> None:
             "chat_id": msg["chat_id"], "user_id": chat["user_id"], "role": "assistant",
             "content": text, "model": model,
         }).execute()
+        save_review_numbers(msg["chat_id"], numbered)
         await sb.table(BOT_TABLE).update({
             "status": "done", "error_message": None, "updated_at": now_iso(),
         }).eq("id", msg_id).execute()

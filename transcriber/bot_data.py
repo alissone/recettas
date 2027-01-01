@@ -10,6 +10,8 @@ Reads (text for the model):
 Actions (each returns (text for the model, action or None); an action has
 rows to delete or, for edits, a `restore` with the old values):
     log_weight, log_meter, edit_todo (complete / pin / move / archive)
+edit_todos and merge_todos change many todos in one call: they append one
+action per todo (or per merged group) to the list they are given.
 
 All take the async Supabase client (service role) and the user's id.
 """
@@ -18,13 +20,13 @@ from __future__ import annotations
 import asyncio
 import gzip
 import re
-import unicodedata
 import urllib.request
 import uuid
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
+import agent
 import bot_tools
 
 NEWS_FEED = "https://g1.globo.com/rss/g1/ma/maranhao/"
@@ -417,11 +419,9 @@ async def log_meter(sb, user_id: str, args: dict) -> tuple[str, dict | None]:
 # --- Editing todos ---
 
 TODO_EDITS = {"complete_todo", "pin_todo", "move_todo", "archive_todo"}
+TODO_BATCHES = {"edit_todos", "merge_todos"}
 
-
-def _norm(s: str) -> str:
-    s = unicodedata.normalize("NFKD", s.casefold())
-    return re.sub(r"[^\w ]+", " ", "".join(c for c in s if not unicodedata.combining(c))).strip()
+_norm = bot_tools._norm
 
 
 def todo_label(row: dict) -> str:
@@ -436,6 +436,10 @@ def todo_label(row: dict) -> str:
 
 def find_todo(rows: list[dict], text: str) -> tuple[dict | None, list[dict]]:
     """(match, candidates): one clear match, or the candidates to ask about."""
+    # The code get_todos gives ("#a1b2c3", maybe with the text after it).
+    if m := re.match(r"\s*#([0-9a-fA-F]{6})\b", text):
+        hits = [r for r in rows if bot_tools.todo_ref(r) == "#" + m[1].lower()]
+        return (hits[0] if len(hits) == 1 else None), hits
     key = _norm(text)
     if not key:
         return None, []
@@ -457,12 +461,16 @@ def find_todo(rows: list[dict], text: str) -> tuple[dict | None, list[dict]]:
     return None, hits
 
 
-async def edit_todo(sb, user_id: str, tool: str, args: dict) -> tuple[str, dict | None]:
+async def open_todos(sb, user_id: str) -> list[dict]:
     mine = f"user_id.eq.{user_id},assignee_ids.cs.{{{user_id}}}"
-    open_rows = (await sb.table("todos")
-                 .select("id, user_id, title, sort_order, today_on, is_completed, completed_at")
-                 .or_(mine).eq("is_archived", False).eq("is_completed", False)
-                 .execute()).data
+    return (await sb.table("todos")
+            .select("id, user_id, title, sort_order, today_on, is_completed, completed_at")
+            .or_(mine).eq("is_archived", False).eq("is_completed", False)
+            .execute()).data
+
+
+async def edit_todo(sb, user_id: str, tool: str, args: dict) -> tuple[str, dict | None]:
+    open_rows = await open_todos(sb, user_id)
     row, cands = find_todo(open_rows, str(args.get("todo") or ""))
     if row is None:
         if not cands:
@@ -497,3 +505,279 @@ async def edit_todo(sb, user_id: str, tool: str, args: dict) -> tuple[str, dict 
     await sb.table("todos").update(fields).eq("id", row["id"]).execute()
     return f"Feito: {summary}", _action(
         tool, summary, [{"table": "todos", "id": row["id"], "restore": restore}])
+
+
+# --- Many todos at once ---
+
+CLEAR = {"none", "null", "nenhuma", "nenhum", "remover"}
+TEXT_FIELDS = ("text", "add_notes", "notes", "date", "start", "end", "urgency")
+
+
+def _short(text: str, limit: int = 70) -> str:
+    return text if len(text) <= limit else text[:limit - 1].rstrip() + "…"
+
+
+def _no_urgency(text: str) -> str:
+    return bot_tools._URGENCY.sub("", text).rstrip()
+
+
+def _split_todo(title: str) -> tuple[str, dict, str, str, int]:
+    """(kind, meta, headline, description, urgency) of a todo's text, the
+    "!" that mark the urgency taken out."""
+    kind, meta, body = bot_tools._card(title)
+    level = bot_tools.urgency(kind, meta, body)
+    if kind == "move":
+        return (kind, meta, f"Levar de {meta.get('from') or '?'} para {meta.get('to') or '?'}",
+                body.strip("\n"), 0)
+    if kind == "event" and meta.get("title"):
+        return kind, meta, _no_urgency(meta["title"]), body.strip("\n"), level
+    head, _, notes = (_no_urgency(body) if level else body).strip().partition("\n")
+    return kind, meta, head.strip(), notes.strip("\n"), level
+
+
+def _hour(value) -> str:
+    m = agent.HHMM.match(str(value).strip())
+    if not m:
+        raise ValueError(f"hora inválida: {value} (use HH:MM)")
+    return f"{int(m[1]):02d}:{m[2]}"
+
+
+def edited_title(title: str, args: dict, today: date) -> str:
+    """A todo's text (todos.title, front matter included; see
+    lib/models/todo_card.dart) with edit_todos' fields applied. What isn't
+    in args stays. ValueError: the reason it can't be done, for the model."""
+    kind, old_meta, head, notes, level = _split_todo(title)
+    meta = dict(old_meta)
+
+    text = str(args.get("text") or "").strip()
+    if text:
+        if kind == "move":
+            raise ValueError("é um cartão 'Levar de/para': o título dele só muda no app")
+        level = bot_tools.urgency("todo", {}, text) or level
+        head, _, rest = _no_urgency(text).partition("\n")
+        head = head.strip()
+        if rest.strip():
+            notes = rest.strip("\n")
+    if args.get("notes") is not None:
+        notes = str(args["notes"]).strip()
+    if str(args.get("add_notes") or "").strip():
+        notes = (notes.rstrip() + "\n" + str(args["add_notes"]).strip()).strip("\n")
+    if args.get("urgency") not in (None, ""):
+        try:
+            level = max(0, min(4, int(args["urgency"])))
+        except (TypeError, ValueError):
+            raise ValueError(f"urgência inválida: {args['urgency']}") from None
+
+    day = str(args.get("date") or "").strip()
+    if day.lower() in CLEAR:
+        if kind == "event":
+            kind, meta = "todo", {}
+    elif day:
+        when = agent.resolve_day(day, today, future=True)
+        if when is None:
+            raise ValueError(f"data inválida: {day} (use YYYY-MM-DD)")
+        if when < today:
+            raise ValueError(f"data no passado: {when}; confirme com o usuário")
+        if kind != "event":
+            kind, meta = "event", {"title": head}
+        meta["date"] = when.isoformat()
+        if meta.get("monthday"):
+            meta["monthday"] = str(when.day)
+    for key in ("start", "end"):
+        value = str(args.get(key) or "").strip()
+        if not value:
+            continue
+        if value.lower() in CLEAR:
+            meta.pop(key, None)
+        elif kind != "event":
+            raise ValueError("para ter hora precisa de uma data (date)")
+        else:
+            meta[key] = _hour(value)
+
+    marks = "!" * level
+    if kind == "todo":
+        new = head + ("\n" + notes if notes.strip() else "") + marks
+        if not _norm(new):
+            raise ValueError("o texto ficaria vazio")
+        return new
+    if kind == "event":
+        meta = {"title": (head or "Evento") + marks,
+                **{k: v for k, v in meta.items() if k != "title"}}
+    lines = [f"type: {kind}"] + [f"{k}: {' '.join(str(v).split())}"
+                                 for k, v in meta.items() if str(v).strip()]
+    return "---\n" + "\n".join(lines) + "\n---\n" + notes
+
+
+def merged_title(titles: list[str], text: str, add_notes: str, today: date) -> str:
+    """The first todo's text with the headline and description of the others
+    added to its description (lines it already has aren't repeated)."""
+    _, _, head, notes, level = _split_todo(titles[0])
+    text = " ".join(_no_urgency(text).split())
+    seen = {_norm(ln) for ln in [text or head, *notes.split("\n")]}
+    extra: list[str] = []
+
+    def add(block: str) -> None:
+        for ln in block.split("\n"):
+            key = _norm(ln)
+            if key and key in seen:
+                continue
+            seen.add(key)
+            if ln.strip():
+                extra.append(ln.rstrip())
+
+    if text:
+        add(head)  # the title being replaced
+    for title in titles[1:]:
+        kind, meta, other, body, urgent = _split_todo(title)
+        level = max(level, urgent)
+        when = " ".join(x for x in (meta.get("date"), meta.get("start")) if x)
+        add(other + (f" ({when})" if kind == "event" and when else ""))
+        add(body)
+    if add_notes.strip():
+        extra.append(add_notes.strip())
+    return edited_title(titles[0], {"text": text, "add_notes": "\n".join(extra),
+                                    **({"urgency": level} if level else {})}, today)
+
+
+def _pick(rows: list[dict], name) -> dict:
+    row, cands = find_todo(rows, str(name or ""))
+    if row is not None:
+        return row
+    if cands:
+        raise ValueError("mais de um combina: " + "; ".join(
+            f"{bot_tools.todo_ref(r)} {_short(todo_label(r))}" for r in cands[:8])
+            + ". Use o código do certo, ou pergunte")
+    raise ValueError("não achei afazer aberto assim; procure com get_todos(search=[...])")
+
+
+def _batch_result(done: list[str], failed: list[str]) -> str:
+    out = []
+    if done:
+        out.append(f"Feito ({len(done)}):\n" + "\n".join(f"- {d}" for d in done))
+    if failed:
+        out.append(f"NÃO feito ({len(failed)}), corrija só estes e chame de novo:\n"
+                   + "\n".join(f"- {f}" for f in failed))
+    return "\n".join(out)
+
+
+def _change(row: dict, rows: list[dict], user_id: str, args: dict) -> tuple[str, dict, str]:
+    """(action's tool name, columns to write, summary) for one change."""
+    today = _now().date()
+    op = str(args.get("action") or "edit").strip().lower()
+    label = _short(todo_label(row))
+    if op == "complete":
+        return ("complete_todo", {"is_completed": True,
+                                  "completed_at": datetime.now(timezone.utc).isoformat()},
+                f"Concluído: {label}")
+    if op == "archive":
+        if row["user_id"] != user_id:
+            raise ValueError("é de outra pessoa (compartilhado): só dá para sair dele pelo app")
+        return "archive_todo", {"is_archived": True}, f"Apagado: {label}"
+    if op not in ("edit", "pin", "unpin", "top", "bottom"):
+        raise ValueError(f"ação desconhecida: {op}")
+
+    fields: dict = {}
+    tool, parts = "edit_todo", []
+    if op in ("pin", "unpin"):
+        fields["today_on"] = today.isoformat() if op == "pin" else None
+        tool, parts = "pin_todo", ["Fixado para hoje" if op == "pin" else "Desafixado"]
+    elif op in ("top", "bottom"):
+        orders = [r.get("sort_order") or 0 for r in rows]
+        fields["sort_order"] = min(orders) - 1 if op == "top" else max(orders) + 1
+        tool, parts = "move_todo", ["Para o topo" if op == "top" else "Para o fim"]
+    if any(args.get(k) not in (None, "") for k in TEXT_FIELDS) or args.get("notes") == "":
+        new = edited_title(row["title"], args, today)
+        if new != row["title"]:
+            fields["title"] = new
+            tool = "edit_todo"
+            parts.append("Editado")
+            _, meta, _ = bot_tools._card(new)
+            label = _short(todo_label({"title": new}))
+            if args.get("date") and meta.get("date"):
+                label += f" ({_dm(date.fromisoformat(meta['date']))})"
+    if not fields:
+        raise ValueError("nada para mudar: diga o campo (text, add_notes, date...) ou a action")
+    return tool, fields, f"{' e '.join(parts)}: {label}"
+
+
+async def edit_todos(sb, user_id: str, args: dict, actions: list[dict]) -> str:
+    """Each change on its own: one that fails doesn't stop the others."""
+    changes = bot_tools.as_list(args.get("changes"))
+    if not changes:
+        return "Nada feito: mande as mudanças em 'changes'."
+    rows = await open_todos(sb, user_id)
+    done, failed = [], []
+    for change in changes:
+        name = change.get("todo") if isinstance(change, dict) else change
+        try:
+            if not isinstance(change, dict):
+                raise ValueError("cada mudança precisa ser um objeto com 'todo' e os campos")
+            row = _pick(rows, name)
+            tool, fields, summary = _change(row, rows, user_id, change)
+            restore = {k: row.get(k, False) for k in fields}
+            await sb.table("todos").update(fields).eq("id", row["id"]).execute()
+        except Exception as e:  # noqa: BLE001 - told to the model, the rest goes on
+            failed.append(f"{_short(str(name))}: {e}")
+            continue
+        actions.append(_action(tool, summary,
+                               [{"table": "todos", "id": row["id"], "restore": restore}]))
+        done.append(f"{bot_tools.todo_ref(row)} {summary}")
+        row.update(fields)
+        if row.get("is_completed") or row.get("is_archived"):
+            rows.remove(row)
+    return _batch_result(done, failed)
+
+
+async def merge_todos(sb, user_id: str, args: dict, actions: list[dict]) -> str:
+    """One action per group: undoing it brings every original back."""
+    groups = bot_tools.as_list(args.get("groups"))
+    if not groups:
+        return "Nada feito: mande os grupos em 'groups'."
+    rows = await open_todos(sb, user_id)
+    done, failed = [], []
+    for group in groups:
+        names = bot_tools.as_list(group.get("todos") if isinstance(group, dict) else group)
+        extra = group if isinstance(group, dict) else {}
+        try:
+            picked: list[dict] = []
+            for name in names:
+                try:
+                    row = _pick(rows, name)
+                except ValueError as e:
+                    raise ValueError(f"'{_short(str(name))}' {e}") from None
+                if row not in picked:
+                    picked.append(row)
+            if len(picked) < 2:
+                raise ValueError("precisa de pelo menos dois afazeres diferentes")
+            # An event keeps its date only if it is the one that stays.
+            keep = next((r for r in picked
+                         if bot_tools._card(r["title"] or "")[0] == "event"), picked[0])
+            others = [r for r in picked if r is not keep]
+            if any(r["user_id"] != user_id for r in others):
+                raise ValueError("um deles é de outra pessoa (compartilhado)")
+            title = merged_title([r["title"] or "" for r in [keep, *others]],
+                                 str(extra.get("text") or ""), str(extra.get("add_notes") or ""),
+                                 _now().date())
+            fields = {"title": title}
+            if not keep.get("today_on"):
+                pin = max((r["today_on"] for r in others if r.get("today_on")), default=None)
+                if pin:
+                    fields["today_on"] = pin
+            undo_rows = [{"table": "todos", "id": keep["id"],
+                          "restore": {k: keep.get(k) for k in fields}}]
+            label = _short(todo_label({"title": title}))
+            # Recorded between the writes: if the second fails, the first can be undone.
+            action = _action("merge_todos", f"Juntados {len(picked)}: {label}", undo_rows)
+            await sb.table("todos").update(fields).eq("id", keep["id"]).execute()
+            actions.append(action)
+            await (sb.table("todos").update({"is_archived": True})
+                   .in_("id", [r["id"] for r in others]).execute())
+            undo_rows += [{"table": "todos", "id": r["id"], "restore": {"is_archived": False}}
+                          for r in others]
+        except Exception as e:  # noqa: BLE001
+            failed.append(f"{_short(', '.join(map(str, names)))}: {e}")
+            continue
+        done.append(f"{bot_tools.todo_ref(keep)} {action['summary']}")
+        keep.update(fields)
+        rows = [r for r in rows if r not in others]
+    return _batch_result(done, failed)

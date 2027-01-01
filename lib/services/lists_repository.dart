@@ -103,11 +103,21 @@ class ListsRepository {
     return rows.map(Purchase.fromDb).toList();
   }
 
+  /// Start of the local day, in UTC as purchased_at is stored.
+  static String _todayStartUtc() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day).toUtc().toIso8601String();
+  }
+
+  /// Pending items of any date, plus the ones bought today.
   Future<List<ShoppingItem>> getShoppingItems() async {
     if (_userId == null) return [];
     final db = await LocalDb.instance;
     final rows = await db.query(
       'shopping_items',
+      // The cache may still hold items bought before today.
+      where: 'is_purchased = 0 OR purchased_at >= ?',
+      whereArgs: [_todayStartUtc()],
       orderBy: 'is_purchased ASC, created_at DESC',
     );
     return rows.map(ShoppingItem.fromDb).toList();
@@ -471,7 +481,9 @@ class ListsRepository {
     if (_userId == null) return true;
     final results = await Future.wait<Object>([
       _fetchAllPurchases(),
-      _client.from('shopping_items').select(),
+      // Older bought items stay on the server only.
+      _client.from('shopping_items').select().or(
+          'is_purchased.eq.false,purchased_at.gte.${_todayStartUtc()}'),
       _client.from('purchase_categories').select().order('created_at'),
       SupabaseService.getListOwners(),
     ]);

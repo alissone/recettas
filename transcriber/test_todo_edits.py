@@ -167,6 +167,31 @@ class Reading(unittest.TestCase):
 
 
 class Loop(unittest.TestCase):
+    request = [dict(role="user", content=(
+        "Anota pra mandar o app pra revisão quando chegar de reunião. "
+        "Atualiza os 66/67 e junta os cards. O chá de bebê 37 mudou pra 9 de fevereiro, ajusta."))]
+    promise = locallm.Reply("Vou fazer tudo o que dá com os códigos que já tenho.")
+
+    def test_promise_before_and_after_lookup(self):
+        read = locallm.Reply("", [locallm.ToolCall("get_todos", {"numbers": [37]})])
+        args = {"changes": [{"todo": "#000037", "date": "2027-02-09"}]}
+        write = locallm.Reply("", [locallm.ToolCall("edit_todos", args)])
+        model = self.model([self.promise, read, self.promise, write, locallm.Reply("Ajustei o chá.")])
+        ctx = bot_tools.ToolContext(get_todos=Mock(return_value="37 = #000037 Chá"),
+                                    act=Mock(return_value="Feito (1): chá"))
+        self.assertEqual(bot_chat.answer(model, self.request, ctx=ctx), "Ajustei o chá.")
+        self.assertIn("Consulte get_todos", model.complete.call_args_list[0].args[0][1]["content"])
+        ctx.act.assert_called_once_with("edit_todos", args)
+
+    def test_no_progress_is_bounded(self):
+        ctx = bot_tools.ToolContext(act=Mock())
+        model = self.model([self.promise] * 3)
+        self.assertEqual(bot_chat.answer(model, self.request, ctx=ctx), bot_chat.NO_TODO_CHANGES)
+        question = "Quais cards devo juntar?"
+        self.assertIn(question, bot_chat.answer(self.model([locallm.Reply(question)]),
+                                               self.request, ctx=ctx))
+        ctx.act.assert_not_called()
+
     def model(self, replies):
         model = Mock()
         model.name, model.via_queue = "qwen3.8-flash-next", True

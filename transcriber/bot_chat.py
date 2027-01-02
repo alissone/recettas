@@ -392,6 +392,15 @@ REPEATED_CALL = (
     "Você já fez esta mesma consulta e o resultado está acima. Não repita: siga com o pedido.")
 # Tools that only read: repeating one with the same arguments brings nothing new.
 READ_PREFIXES = ("get_", "list_", "read_", "search_")
+TODO_WRITES = {"add_todos", "create_event", "edit_todos", "merge_todos", "complete_todo",
+               "pin_todo", "move_todo", "archive_todo"}
+NO_TODO_CHANGES = "Nenhuma alteração nos afazeres foi confirmada."
+TODO_STEP = (
+    "(Nota do app) Não termine com uma promessa. Para as alterações autorizadas e claras, "
+    "chame as ferramentas agora. Use get_todos com numbers da análise e search por nomes "
+    "para obter códigos que faltam. Com os códigos, use edit_todos, merge_todos ou add_todos. "
+    "Respeite as exceções do pedido. Não repita alterações já feitas. "
+    "Se não puder agir, explique o bloqueio ou peça esclarecimento.")
 
 
 def visible_text(text: str) -> str:
@@ -472,8 +481,13 @@ def answer(llm: LocalLLM, history: list[dict], now: datetime | None = None,
         return ctx.act("add_shopping_items", args)
 
     need = None if history and history[-1].get("context") else bot_tools.needed_tool(asked, available)
+    bulk = need == "get_todos" and bot_tools.bulk_todo_request(asked)
+    todo_changed = False
+    retries = 0
     used_tool = nudged = False
     messages = build_messages(history, now or datetime.now().astimezone(), spoken, model, available)
+    if bulk and isinstance(messages[-1]["content"], str):
+        messages[-1]["content"] += "\n" + TODO_STEP
     effort = chat_effort(model, asked, spoken)
     context = ctx_tokens(llm)
     max_tokens = max(BOT_MAX_TOKENS, LONG_MAX_TOKENS) if context >= 32768 else BOT_MAX_TOKENS
@@ -491,7 +505,7 @@ def answer(llm: LocalLLM, history: list[dict], now: datetime | None = None,
         drop_old_results(messages, int(room * chars_per_token) - tool_chars, seen)
         sent_chars = _prompt_chars(messages) + tool_chars
         preview = {}
-        if (on_text and (not need or used_tool or nudged or last)
+        if (on_text and not bulk and (not need or used_tool or nudged or last)
                 and isinstance(llm, LocalLLM) and model == "qwen3.8-flash-next"):
             preview["on_text"] = on_text
         try:
@@ -517,6 +531,22 @@ def answer(llm: LocalLLM, history: list[dict], now: datetime | None = None,
         usage = reply.raw.get("usage") if isinstance(reply.raw, dict) else None
         if isinstance(usage, dict) and (usage.get("prompt_tokens") or 0) > 1000:
             chars_per_token = sent_chars / usage["prompt_tokens"]
+        if bulk and not reply.tool_calls:
+            answer_text = visible_text(reply.content)
+            promise = re.match(r"^(?:vou|vamos|irei)\b", answer_text, re.I) and "?" not in answer_text
+            claimed = re.match(r"^(?:pronto|feito|ajustei|atualizei|juntei|adicionei)\b",
+                               answer_text, re.I)
+            if not todo_changed and not last and retries < 2 and (
+                    promise or claimed or not answer_text or "<tool_call>" in reply.content):
+                retries += 1
+                messages.append({"role": "user", "content":
+                                 f"Nenhuma alteração confirmada (tentativa {retries}). " + TODO_STEP})
+                continue
+            if promise:
+                return STOPPED_HALFWAY if todo_changed else NO_TODO_CHANGES
+            if not todo_changed:
+                return NO_TODO_CHANGES if claimed else (NO_TODO_CHANGES + " " + answer_text).strip()
+            break
         if not reply.tool_calls and not used_tool and not nudged and not last:
             # Answered a live-data question from thin air: once, point it at the tool.
             # Skipped when the message already carries the data (quick buttons).
@@ -554,6 +584,8 @@ def answer(llm: LocalLLM, history: list[dict], now: datetime | None = None,
                 seen.clear()  # something may have changed: reading again is fine
                 message["content"] = bot_tools.run(c.name, c.arguments, ctx)
                 changed = changed or message["content"].startswith("Feito")
+                if c.name in TODO_WRITES and message["content"].startswith("Feito"):
+                    todo_changed = True
             elif key in seen:
                 repeated += 1
                 message["content"] = REPEATED_CALL

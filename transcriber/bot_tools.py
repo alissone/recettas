@@ -585,7 +585,17 @@ NEEDS_TOOL = [
 ]
 
 
+def bulk_todo_request(text: str) -> bool:
+    """Several edit instructions anchored to cards or a numbered review."""
+    return bool(re.search(r"\b(?:cards?|afazeres|tarefas|duplicados|item \d+|os \d+/\d+)\b",
+                          text, re.I) and
+                len(re.findall(r"\b(?:anota|junta|atualiza|ajusta|apaga|adiciona|transforma|"
+                               r"substitui|conclui|elimina|muda|converte)\b", text, re.I)) >= 2)
+
+
 def needed_tool(text: str, available: set[str]) -> str | None:
+    if "get_todos" in available and "edit_todos" in available and bulk_todo_request(text):
+        return "get_todos"
     for pattern, name in NEEDS_TOOL:
         if name in available and pattern.search(text or ""):
             return name
